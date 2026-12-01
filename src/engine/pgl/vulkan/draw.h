@@ -3,35 +3,90 @@
 #pragma once
 #include "platform/vulkan/context.h"
 #include "engine/pgl/native/pgl_uniforms.h"
+#include "engine/pgl/native/pgl_state_gs.h"
+#include "engine/pgl/native/vif_model.h"
 #include <map>
+#include <tuple>
 
 namespace gt3vk {
+enum class Effect : uint8_t {None,Present,Color,Plane,Flare,Fxaa};
+struct OverlayVertex {float x,y;uint32_t color;};
+struct PipelineState {
+    VkFormat colorFormat=VK_FORMAT_UNDEFINED;
+    VkFormat depthFormat=VK_FORMAT_UNDEFINED;
+    pgl::gs::Blend blend{};
+    uint8_t writeMask=pgl::gs::WRITE_RGBA;
+    bool depthTest=false,depthWrite=false;
+    pgl::gs::Compare depthFunc=pgl::gs::Compare::Always;
+    bool model=false,clip=true,flat=false;
+    VkCullModeFlags cull=VK_CULL_MODE_NONE;
+    Effect effect=Effect::None;
+    bool half=false;
+    bool overlay=false;
+    bool depthFrame=false,depthColor=false;
+};
+struct SamplerState {
+    bool linear=false;
+    bool repeatU=false,repeatV=false;
+};
 class DrawRenderer {
 public:
     explicit DrawRenderer(Context &context):context_(context){}
     ~DrawRenderer();
     void init(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &fragment);
+    void init_vu1(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &geometry,
+                  const std::vector<uint32_t> &direct,const std::vector<uint32_t> &flat);
+    void init_effects(const std::vector<uint32_t> &vertex,const std::map<Effect,std::vector<uint32_t>> &fragments);
+    void init_overlay(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &fragment);
+    void init_depth(const std::vector<uint32_t> &copy,const std::vector<uint32_t> &color);
     void shutdown();
     // Call after Context::begin_frame has waited for this frame's fence.
     void begin_frame();
     void upload_rgba(VkCommandBuffer commands,Image &image,const uint8_t *pixels);
     void draw_gs(VkCommandBuffer commands,VkFormat targetFormat,const pglr::GsVtx *vertices,size_t count,
                  const pglr::CbGs &vs,const pglr::CbPs &ps,const Image &texture,bool blend);
+    void draw_gs(VkCommandBuffer commands,const PipelineState &state,const pglr::GsVtx *vertices,size_t count,
+                 const pglr::CbGs &vs,const pglr::CbPs &ps,const Image &texture,
+                 const Image *destination=nullptr,SamplerState sampler={});
+    void draw_vu1(VkCommandBuffer commands,const PipelineState &state,const gt3vif::Vertex *vertices,size_t vertexCount,
+                  const uint32_t *indices,size_t indexCount,const pglr::CbVu1 &vs,const pglr::Vu1Inst &instance,
+                  const pglr::CbPs &ps,const Image &texture,const Image *destination=nullptr,SamplerState sampler={},
+                  const Image *flare=nullptr);
+    void draw_effect(VkCommandBuffer commands,Effect effect,PipelineState state,const void *constants,size_t bytes,
+                     const Image &source,const Image *auxiliary=nullptr,SamplerState sampler={});
+    void draw_overlay(VkCommandBuffer commands,VkFormat format,const OverlayVertex *vertices,size_t count,const Image &dummy);
 private:
     struct Upload {Buffer *buffer;VkDeviceSize offset;void *data;};
     Upload upload(size_t size,VkDeviceSize alignment);
-    VkPipeline pipeline(VkFormat format,bool blend);
+    VkPipeline pipeline(const PipelineState &state);
+    VkSampler sampler(SamplerState state);
+    VkDescriptorPool descriptor_pool();
+    VkDescriptorSet descriptor_set();
+    void record(VkCommandBuffer commands,const PipelineState &state,const void *vertices,size_t vertexBytes,
+                size_t vertexCount,const void *constants,size_t constantBytes,const void *pixelConstants,size_t pixelBytes,
+                const Image &texture,const Image *destination,SamplerState sampler,
+                const pglr::Vu1Inst *instance=nullptr,const uint32_t *indices=nullptr,size_t indexCount=0,
+                const Image *vertexTexture=nullptr);
     Context &context_;
     VkDescriptorSetLayout descriptors_=VK_NULL_HANDLE;
     VkPipelineLayout layout_=VK_NULL_HANDLE;
     VkShaderModule vertex_=VK_NULL_HANDLE,fragment_=VK_NULL_HANDLE;
-    VkSampler sampler_=VK_NULL_HANDLE;
+    VkShaderModule vu1_=VK_NULL_HANDLE,geometry_=VK_NULL_HANDLE,direct_=VK_NULL_HANDLE,flat_=VK_NULL_HANDLE;
+    VkShaderModule full_=VK_NULL_HANDLE;
+    VkShaderModule overlayVertex_=VK_NULL_HANDLE,overlay_=VK_NULL_HANDLE;
+    VkShaderModule depthCopy_=VK_NULL_HANDLE,depthColor_=VK_NULL_HANDLE;
+    std::map<Effect,VkShaderModule> effects_;
+    Buffer dummy_;
+    VkBufferView dummyUint_=VK_NULL_HANDLE,dummyFloat_=VK_NULL_HANDLE;
     struct Frame {
-        VkDescriptorPool pool=VK_NULL_HANDLE;
+        std::vector<VkDescriptorPool> pools;
+        size_t pool=0,sets=0;
         std::vector<Buffer> chunks;
         size_t chunk=0;
         VkDeviceSize offset=0;
     } frames_[2];
-    std::map<uint64_t,VkPipeline> pipelines_;
+    using PipelineKey=std::tuple<uint32_t,uint32_t,uint32_t,uint32_t,uint32_t>;
+    std::map<PipelineKey,VkPipeline> pipelines_;
+    std::map<unsigned,VkSampler> samplers_;
 };
 }

@@ -338,7 +338,7 @@ int race_frame(const char *title, const char *head, const Row *rows, int count)
     return g_action.exchange(kNone);
 }
 
-void present(ID3D11RenderTargetView *bb)
+void present(PcRenderTarget *bb)
 {
     using overlay::rgba;
     if (bb == nullptr || !g_active.load() || !live())
@@ -351,7 +351,7 @@ void present(ID3D11RenderTargetView *bb)
     const settings::SplitScreen split = settings::split_screen();
     const bool ownScreens = two && split == settings::SplitScreen::monitors && gpu::screen_count() > 1 &&
                             !gpu::span_active();
-    ID3D11RenderTargetView *target = bb;
+    PcRenderTarget *target = bb;
     bool began;
     if (ownScreens && who == 1) {
         target = gpu::screen_backbuffer(1);

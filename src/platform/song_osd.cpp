@@ -172,7 +172,7 @@ void set_song(const char *title, const char *artist, int number, int count)
     g_count = count;
 }
 
-void present(ID3D11RenderTargetView *bb)
+void present(PcRenderTarget *bb)
 {
     using overlay::rgba;
     if (bb == nullptr || !g_open.load() || !live() || !overlay::begin())

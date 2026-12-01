@@ -31,7 +31,7 @@
 
 #include <stdint.h>
 
-struct ID3D11RenderTargetView;
+#include "platform/render_target.h"
 
 namespace texture_menu {
 
@@ -81,6 +81,6 @@ bool shown();
 bool key(int vk, bool repeat);
 /* The output (pgl_targets' present), on the back buffer just before
  * Present. */
-void present(ID3D11RenderTargetView *backbuffer);
+void present(PcRenderTarget *backbuffer);
 
 } // namespace texture_menu

@@ -15,7 +15,7 @@
  * No Windows headers: game code can include it. */
 #pragma once
 
-struct ID3D11RenderTargetView;
+#include "platform/render_target.h"
 
 namespace song_osd {
 
@@ -37,6 +37,6 @@ void set_song(const char *title, const char *artist, int number, int count);
 
 /* The panel over the picture while it is open in a live race (the present,
  * as the other overlays). */
-void present(ID3D11RenderTargetView *backbuffer);
+void present(PcRenderTarget *backbuffer);
 
 } // namespace song_osd

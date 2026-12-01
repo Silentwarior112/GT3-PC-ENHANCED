@@ -72,12 +72,14 @@ public:
     uint32_t lookup(uint32_t psm, uint32_t csa, uint32_t i, const Texa &texa) const;
     uint32_t cpsm() const { return cpsm_; }
     bool loaded() const { return loaded_; }
+    uint64_t revision() const { return revision_; }
 
 private:
     uint32_t cpsm_ = PSMCT32;
     bool loaded_ = false;
     uint32_t e32_[256] = {};
     uint16_t e16_[512] = {};
+    uint64_t revision_ = 0;
 };
 
 /* The TEX2 pgl writes to load the CLUT of a texture (see ClutBuffer). */

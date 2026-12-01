@@ -13,6 +13,22 @@ void check(VkResult result,const char *operation)
     if(result!=VK_SUCCESS)throw std::runtime_error(std::string(operation)+": Vulkan result "+std::to_string(result));
 }
 
+void image_barrier(VkCommandBuffer commands,Image &image,VkImageLayout layout)
+{
+    VkImageMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
+    const bool initialized=image.layout!=VK_IMAGE_LAYOUT_UNDEFINED;
+    barrier.srcStageMask=initialized?VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT:VK_PIPELINE_STAGE_2_NONE;
+    barrier.srcAccessMask=initialized?VK_ACCESS_2_MEMORY_READ_BIT|VK_ACCESS_2_MEMORY_WRITE_BIT:0;
+    barrier.dstStageMask=VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+    barrier.dstAccessMask=VK_ACCESS_2_MEMORY_READ_BIT|VK_ACCESS_2_MEMORY_WRITE_BIT;
+    barrier.oldLayout=image.layout;barrier.newLayout=layout;
+    barrier.srcQueueFamilyIndex=barrier.dstQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED;
+    barrier.image=image.image;barrier.subresourceRange={image.aspect,0,1,0,1};
+    VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+    dependency.imageMemoryBarrierCount=1;dependency.pImageMemoryBarriers=&barrier;
+    vkCmdPipelineBarrier2(commands,&dependency);image.layout=layout;
+}
+
 VKAPI_ATTR VkBool32 VKAPI_CALL Context::debug_message(VkDebugUtilsMessageSeverityFlagBitsEXT severity,
     VkDebugUtilsMessageTypeFlagsEXT,const VkDebugUtilsMessengerCallbackDataEXT *data,void *user)
 {
@@ -31,6 +47,9 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
     auto required=SDL_Vulkan_GetInstanceExtensions(&count);
     if(!required)throw std::runtime_error(SDL_GetError());
     std::vector<const char *> extensions(required,required+count),layers;
+    VkValidationFeatureEnableEXT synchronizationValidation=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT;
+    VkValidationFeaturesEXT validationFeatures{VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT};
+    validationFeatures.enabledValidationFeatureCount=1;validationFeatures.pEnabledValidationFeatures=&synchronizationValidation;
     VkDebugUtilsMessengerCreateInfoEXT debugInfo{VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT};
     debugInfo.messageSeverity=VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT|VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
     debugInfo.messageType=VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT|VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT|VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
@@ -42,6 +61,8 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
         if(std::none_of(available.begin(),available.end(),[](auto &layer){return strcmp(layer.layerName,"VK_LAYER_KHRONOS_validation")==0;}))
             throw std::runtime_error("The Vulkan validation layer for this executable's architecture is not installed");
         layers.push_back("VK_LAYER_KHRONOS_validation");extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+        extensions.push_back(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME);
+        debugInfo.pNext=&validationFeatures;
     }
     VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
     app.pApplicationName="GT3 PC";app.applicationVersion=1;app.pEngineName="GT3 native Vulkan";app.apiVersion=VK_API_VERSION_1_4;
@@ -50,6 +71,8 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
     instanceInfo.enabledLayerCount=(uint32_t)layers.size();instanceInfo.ppEnabledLayerNames=layers.data();
     if(validation)instanceInfo.pNext=&debugInfo;
     check(vkCreateInstance(&instanceInfo,nullptr,&instance_),"create Vulkan 1.4 instance");
+    // The validation settings are part of instance creation, not messenger creation.
+    debugInfo.pNext=nullptr;
     if(validation){
         auto create=(PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(instance_,"vkCreateDebugUtilsMessengerEXT");
         if(!create)throw std::runtime_error("Vulkan debug utilities are unavailable");
@@ -84,6 +107,8 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
     enable13.shaderDemoteToHelperInvocation=VK_TRUE;
     VkPhysicalDeviceVulkan12Features enable12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
     enable12.timelineSemaphore=VK_TRUE;enable12.pNext=&enable13;
+    if(!features.features.dualSrcBlend || !features.features.geometryShader)
+        throw std::runtime_error("The game renderer requires Vulkan dual-source blending and geometry shaders");
     VkPhysicalDeviceFeatures base{};base.samplerAnisotropy=features.features.samplerAnisotropy;
     base.dualSrcBlend=features.features.dualSrcBlend;base.independentBlend=features.features.independentBlend;
     base.sampleRateShading=features.features.sampleRateShading;
@@ -114,6 +139,12 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
 }
 
 void Context::wait_idle(){if(device_)check(vkDeviceWaitIdle(device_),"wait for Vulkan device");}
+void Context::set_vsync(bool enabled)
+{
+    if(enabled==vsync_)return;
+    if(recording_)throw std::runtime_error("Change the present mode between Vulkan frames");
+    vsync_=enabled;create_swapchain();
+}
 void Context::destroy_swapchain()
 {
     for(auto view:views_)vkDestroyImageView(device_,view,nullptr);
@@ -182,21 +213,70 @@ VkCommandBuffer Context::begin_frame()
     if(result!=VK_SUBOPTIMAL_KHR)check(result,"acquire KMS image");
     check(vkResetCommandPool(device_,frame.pool,0),"reset command pool");
     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};begin.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    check(vkBeginCommandBuffer(frame.commands,&begin),"begin frame commands");recording_=true;
+    check(vkBeginCommandBuffer(frame.commands,&begin),"begin frame commands");recording_=true;acquireConsumed_=false;
     transition(initialized_[image_]?VK_IMAGE_LAYOUT_PRESENT_SRC_KHR:VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        VK_PIPELINE_STAGE_2_NONE,0,VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+        // Chain the layout transition to the acquire semaphore's wait stage.
+        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,0,
+        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
     return frame.commands;
 }
-void Context::begin_rendering(const VkClearColorValue &clear)
+void Context::begin_rendering(const VkClearColorValue &clear,bool load)
 {
     VkRenderingAttachmentInfo attachment{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
     attachment.imageView=image_view();attachment.imageLayout=VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    attachment.loadOp=VK_ATTACHMENT_LOAD_OP_CLEAR;attachment.storeOp=VK_ATTACHMENT_STORE_OP_STORE;attachment.clearValue.color=clear;
+    attachment.loadOp=load?VK_ATTACHMENT_LOAD_OP_LOAD:VK_ATTACHMENT_LOAD_OP_CLEAR;attachment.storeOp=VK_ATTACHMENT_STORE_OP_STORE;attachment.clearValue.color=clear;
     VkRenderingInfo info{VK_STRUCTURE_TYPE_RENDERING_INFO};info.renderArea.extent=extent_;info.layerCount=1;
     info.colorAttachmentCount=1;info.pColorAttachments=&attachment;
     vkCmdBeginRendering(commands(),&info);rendering_=true;
 }
 void Context::end_rendering(){if(rendering_){vkCmdEndRendering(commands());rendering_=false;}}
+
+void Context::submit_and_wait()
+{
+    if(!recording_)throw std::runtime_error("Readback requires an active Vulkan frame");
+    end_rendering();auto &frame=frames_[frame_];
+    check(vkEndCommandBuffer(frame.commands),"end readback commands");
+    VkSemaphoreSubmitInfo acquired{VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO};
+    acquired.semaphore=frame.acquired;acquired.stageMask=VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+    VkCommandBufferSubmitInfo command{VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO};command.commandBuffer=frame.commands;
+    VkSubmitInfo2 submit{VK_STRUCTURE_TYPE_SUBMIT_INFO_2};
+    submit.commandBufferInfoCount=1;submit.pCommandBufferInfos=&command;
+    if(!acquireConsumed_){submit.waitSemaphoreInfoCount=1;submit.pWaitSemaphoreInfos=&acquired;}
+    check(vkResetFences(device_,1,&frame.fence),"reset readback fence");
+    check(vkQueueSubmit2(queue_,1,&submit,frame.fence),"submit game readback");acquireConsumed_=true;
+    check(vkWaitForFences(device_,1,&frame.fence,VK_TRUE,UINT64_MAX),"wait for game readback");
+    check(vkResetCommandPool(device_,frame.pool,0),"reset readback command pool");
+    VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};begin.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    check(vkBeginCommandBuffer(frame.commands,&begin),"resume frame after readback");
+}
+std::vector<uint8_t> Context::read_image(Image &image,VkRect2D rectangle)
+{
+    if(rectangle.offset.x<0 || rectangle.offset.y<0 ||
+       rectangle.extent.width>image.extent.width || rectangle.extent.height>image.extent.height ||
+       (uint32_t)rectangle.offset.x>image.extent.width-rectangle.extent.width ||
+       (uint32_t)rectangle.offset.y>image.extent.height-rectangle.extent.height)
+        throw std::runtime_error("Image readback rectangle is out of bounds");
+    if(!rectangle.extent.width || !rectangle.extent.height)return {};
+    if(image.format!=VK_FORMAT_R8G8B8A8_UNORM && image.format!=VK_FORMAT_B8G8R8A8_UNORM && image.format!=VK_FORMAT_D32_SFLOAT)
+        throw std::runtime_error("Unsupported game readback format");
+    auto staging=create_buffer((VkDeviceSize)rectangle.extent.width*rectangle.extent.height*4,VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    try{
+        image_barrier(commands(),image,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+        VkBufferImageCopy copy{};copy.imageSubresource={image.aspect,0,0,1};
+        copy.imageOffset={rectangle.offset.x,rectangle.offset.y,0};copy.imageExtent={rectangle.extent.width,rectangle.extent.height,1};
+        vkCmdCopyImageToBuffer(commands(),image.image,image.layout,staging.buffer,1,&copy);
+        VkBufferMemoryBarrier2 host{VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2};
+        host.srcStageMask=VK_PIPELINE_STAGE_2_COPY_BIT;host.srcAccessMask=VK_ACCESS_2_TRANSFER_WRITE_BIT;
+        host.dstStageMask=VK_PIPELINE_STAGE_2_HOST_BIT;host.dstAccessMask=VK_ACCESS_2_HOST_READ_BIT;
+        host.srcQueueFamilyIndex=host.dstQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED;host.buffer=staging.buffer;host.size=VK_WHOLE_SIZE;
+        VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};dependency.bufferMemoryBarrierCount=1;dependency.pBufferMemoryBarriers=&host;
+        vkCmdPipelineBarrier2(commands(),&dependency);submit_and_wait();
+        std::vector<uint8_t> result((size_t)staging.size);memcpy(result.data(),staging.mapped,result.size());destroy_buffer(staging);
+        if(image.format==VK_FORMAT_B8G8R8A8_UNORM)for(size_t i=0;i<result.size();i+=4)std::swap(result[i],result[i+2]);
+        return result;
+    }catch(...){destroy_buffer(staging);throw;}
+}
 
 std::vector<uint8_t> Context::end_frame(bool capture)
 {
@@ -223,7 +303,8 @@ std::vector<uint8_t> Context::end_frame(bool capture)
     VkSemaphoreSubmitInfo acquired{VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO};acquired.semaphore=frame.acquired;acquired.stageMask=VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
     VkSemaphoreSubmitInfo rendered{VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO};rendered.semaphore=presented_[image_];rendered.stageMask=VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
     VkCommandBufferSubmitInfo command{VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO};command.commandBuffer=frame.commands;
-    VkSubmitInfo2 submit{VK_STRUCTURE_TYPE_SUBMIT_INFO_2};submit.waitSemaphoreInfoCount=1;submit.pWaitSemaphoreInfos=&acquired;
+    VkSubmitInfo2 submit{VK_STRUCTURE_TYPE_SUBMIT_INFO_2};
+    if(!acquireConsumed_){submit.waitSemaphoreInfoCount=1;submit.pWaitSemaphoreInfos=&acquired;}
     submit.commandBufferInfoCount=1;submit.pCommandBufferInfos=&command;submit.signalSemaphoreInfoCount=1;submit.pSignalSemaphoreInfos=&rendered;
     check(vkResetFences(device_,1,&frame.fence),"reset frame fence");check(vkQueueSubmit2(queue_,1,&submit,frame.fence),"submit frame");
     initialized_[image_]=true;
@@ -267,9 +348,9 @@ void Context::destroy_buffer(Buffer &buffer)
     if(buffer.buffer)vkDestroyBuffer(device_,buffer.buffer,nullptr);
     if(buffer.memory)vkFreeMemory(device_,buffer.memory,nullptr);buffer={};
 }
-Image Context::create_image(VkExtent2D extent,VkFormat format,VkImageUsageFlags usage)
+Image Context::create_image(VkExtent2D extent,VkFormat format,VkImageUsageFlags usage,VkImageAspectFlags aspect)
 {
-    Image image;image.extent=extent;image.format=format;
+    Image image;image.extent=extent;image.format=format;image.aspect=aspect;
     try{
         VkImageCreateInfo info{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};info.imageType=VK_IMAGE_TYPE_2D;info.format=format;
         info.extent={extent.width,extent.height,1};info.mipLevels=info.arrayLayers=1;info.samples=VK_SAMPLE_COUNT_1_BIT;
@@ -281,7 +362,7 @@ Image Context::create_image(VkExtent2D extent,VkFormat format,VkImageUsageFlags 
         check(vkAllocateMemory(device_,&allocate,nullptr,&image.memory),"allocate GPU image memory");
         check(vkBindImageMemory(device_,image.image,image.memory,0),"bind GPU image memory");
         VkImageViewCreateInfo view{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};view.image=image.image;view.viewType=VK_IMAGE_VIEW_TYPE_2D;view.format=format;
-        view.subresourceRange={VK_IMAGE_ASPECT_COLOR_BIT,0,1,0,1};
+        view.subresourceRange={aspect,0,1,0,1};
         check(vkCreateImageView(device_,&view,nullptr,&image.view),"create GPU image view");
     }catch(...){destroy_image(image);throw;}
     return image;

@@ -20,13 +20,14 @@ The Linux port is under development. It builds native 32-bit x86 executables
 and uses **KMS/DRM only** for display output. X11, Wayland, offscreen and dummy
 video backends are disabled. Run the game from an active text console with
 access to the DRM card and input devices. SDL3 handles the console, input and
-audio; DXVK Native translates the renderer's D3D11 calls to Vulkan. The shader
-compiler is standalone vkd3d-shader, fonts use FreeType, and mod movie/image
-decoding uses FFmpeg. These are native Linux libraries.
+audio. A **direct Vulkan 1.4 renderer is being implemented**. The game executable
+currently still uses DXVK Native and standalone vkd3d-shader while that migration
+is in progress. Fonts use FreeType; mod movie/image decoding uses FFmpeg.
 
 Build requirements are CMake 3.25+, Ninja, GCC/G++ with 32-bit multilib support,
-Make, Flex, Bison, patch, EGL headers, and 32-bit libdrm, GBM, zlib and C/C++
-runtime development libraries. Runtime needs a 32-bit Vulkan loader/driver,
+Make, Flex, Bison, patch, EGL headers, Vulkan 1.4 headers, glslc, DXC (the
+`directx-shader-compiler` package on Arch), spirv-val, and 32-bit libdrm, GBM,
+zlib and C/C++ runtime development libraries. Runtime needs a 32-bit Vulkan loader/driver,
 DRM/GBM, and an SDL-supported audio backend. CMake downloads the remaining
 pinned dependencies with SHA-256 verification into `third_party/`.
 
@@ -36,6 +37,27 @@ cmake --build --preset linux -j
 ctest --test-dir build/linux --output-on-failure
 build/linux/bin/gt3pc --video-info
 ```
+
+The direct Vulkan backend has a separate KMS test executable with no DXVK or
+D3D runtime linkage. Run it from the text console:
+
+```sh
+build/linux/bin/vulkan_test --game-shaders
+build/linux/bin/vulkan_test --commands
+build/linux/bin/vulkan_test --vu1
+```
+
+The first test checks the game's shared shaders with texture sampling and
+dual-source blending. The second executes the shared GS command-list format:
+texture uploads, depth clears and tests, alpha-test failure passes, destination
+alpha tests, blending, channel write masks, target copies and resize retirement.
+It also checks recorded Tex1 uploads and texture sources against live tables
+that have moved since recording. The third checks the VU1 model shaders and
+executes an original-format VIF model packet through the command executor.
+All verify GPU pixel readback and enable Vulkan synchronization validation by
+default; install the 32-bit validation layers for this 32-bit executable.
+DXC compiles HLSL to SPIR-V at build time. Post-processing, GIF packets and
+the game/platform connection remain to be ported to the new backend.
 
 The native launcher is a command-line installer and starter. To prepare a disc
 for direct playback, or extract and convert it, use one of:

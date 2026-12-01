@@ -196,7 +196,7 @@ bool key(int vk, bool repeat)
     return false;
 }
 
-void present(ID3D11RenderTargetView *bb)
+void present(PcRenderTarget *bb)
 {
     using overlay::rgba;
     if (bb == nullptr)

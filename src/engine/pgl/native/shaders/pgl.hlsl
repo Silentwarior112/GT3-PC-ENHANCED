@@ -778,6 +778,15 @@ float ps_depth_copy(PsIn i) : SV_Depth
     float2 uv = (tc - texRect.xy) * texRect.zw;
     return tex0.SampleLevel(samp0, uv, 0).r;
 }
+float ps_depth_color(PsIn i) : SV_Depth
+{
+    uint4 c = (uint4)clamp(floor(i.color + 0.001), 0, 255);
+    uint bits = (uint)ta1.z;
+    uint z = c.r | (c.g << 8) | (c.b << 16) | (c.a << 24);
+    if (bits == 24) z &= 0xFFFFFF;
+    if (bits == 16) z = (c.r >> 3) | ((c.g >> 3) << 5) | ((c.b >> 3) << 10) | ((c.a >> 7) << 15);
+    return (float)z * exp2(-(float)bits);
+}
 #endif
 
 /* ---- Presentation ---------------------------------------------------------- */
@@ -837,7 +846,7 @@ cbuffer CbPlane : register(b0) {
 float4 ps_plane(FullOut i) : SV_Target
 {
     float4 s = capTex.Load(int3(i.pos.xy, 0));
-    float b = sel.x == 0 ? s.r : sel.x == 1 ? s.g : s.b;
+    float b = sel.x == 0 ? s.r : sel.x == 1 ? s.g : sel.x == 2 ? s.b : s.a;
     uint idx = ((uint)round(b * 255.0) >> (uint)sel.y) & (uint)sel.z;
     return palTex.Load(int3((int)idx, 0, 0));
 }

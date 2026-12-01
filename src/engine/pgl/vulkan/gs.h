@@ -1,0 +1,127 @@
+// Direct Vulkan executor for the GS portion of the shared command stream.
+// VU1 model draws share the GS state and texture paths. Post-processing and
+// the platform will be connected before replacing the game's current backend.
+#pragma once
+#include "engine/pgl/vulkan/draw.h"
+#include "engine/pgl/vulkan/targets.h"
+#include "engine/pgl/native/pgl_commands.h"
+#include "engine/pgl/native/gs_tex_decode.h"
+#include <array>
+#include <functional>
+#include <optional>
+#include <mutex>
+
+namespace gt3vk {
+class GsRenderer {
+public:
+    struct HostImage {PglrHostImage *image;std::mutex *lock;uint64_t tex0;};
+    struct Capture {std::vector<uint8_t> pixels;int width=0,height=0;};
+    using HostLookup=std::function<const HostImage *(uint32_t)>;
+    using SubLookup=std::function<const pglr::CmdList *(const void *)>;
+    using ReadbackCallback=std::function<void(PglrReadbackFunc,uint32_t,uint32_t)>;
+    explicit GsRenderer(Context &context):context_(context),draw_(context),targets_(context),memory_(0,gstex::GS_MEM_BLOCKS){}
+    ~GsRenderer();
+    void init(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &fragment);
+    void init_vu1(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &geometry,
+                  const std::vector<uint32_t> &direct,const std::vector<uint32_t> &flat)
+        {draw_.init_vu1(vertex,geometry,direct,flat);}
+    void init_effects(const std::vector<uint32_t> &vertex,const std::map<Effect,std::vector<uint32_t>> &fragments)
+        {draw_.init_effects(vertex,fragments);}
+    void set_fxaa(bool enabled){fxaa_=enabled;}
+    void set_host_lookup(HostLookup lookup){hostLookup_=std::move(lookup);}
+    void set_readback_callback(ReadbackCallback callback){readbackCallback_=std::move(callback);}
+    void target_stats(int *alive,unsigned *created,unsigned *retired)const{targets_.stats(alive,created,retired);}
+    void init_overlay(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &fragment){draw_.init_overlay(vertex,fragment);}
+    void init_depth(const std::vector<uint32_t> &copy,const std::vector<uint32_t> &color){draw_.init_depth(copy,color);}
+    void overlay(const OverlayVertex *vertices,size_t count);
+    void model_written(const void *model){models_.erase(model);}
+    void begin_frame();
+    void execute(const pglr::CmdList &commands,const SubLookup &subList={});
+    // Present the entire GS color surface into the current swapchain image.
+    void display(uint32_t base,VkRect2D rectangle={},float aspect=0);
+    Capture capture(uint32_t base,VkRect2D rectangle={});
+    void shutdown();
+private:
+    struct TargetSize {int w=0,h=0;};
+    struct Texture {Image image;gstex::Rect rect;};
+    struct Draw {
+        pgl::gs::DrawState state;
+        RenderTarget *color,*depth;
+        const Image *image,*destination;
+        pglr::CbPs ps;
+        SamplerState sampler;
+        VkExtent2D size;
+        VkRect2D scissor;
+        float texW,texH;
+        bool depthFrame;
+    };
+    std::optional<Draw> prepare(uint32_t prim);
+    void passes(const Draw &draw,const std::function<void(PipelineState,const pglr::CbPs &)> &submit);
+    void write_register(uint32_t address,uint64_t value);
+    void raw_register(uint32_t address,uint64_t value);
+    void raw_vertex(uint16_t x,uint16_t y,uint32_t z,uint8_t fog,bool kick);
+    void gif(const pglr::CmdGif &command);
+    void packed(uint32_t address,const uint8_t *data);
+    void image_data(const uint8_t *data,size_t bytes);
+    void readback(const pglr::CmdReadback &command);
+    void pfx_color(const pglr::CmdPfxColor &command);
+    void pfx_split(const pglr::CmdPfxSplit &command);
+    void half_blend(const pglr::CmdHalfBlend &command);
+    void flare_query(const PglrFlareQuery &command);
+    void post_aa(const pglr::CmdPostAa &command);
+    Image palette(uint32_t psm,uint32_t csa,const gstex::Texa &texa);
+    void effect(RenderTarget &target,Effect effect,const void *constants,size_t bytes,const Image &source,
+                const Image *auxiliary=nullptr,uint8_t mask=15,bool half=false);
+    void primitives(const pglr::CmdPrim &command);
+    void strip(const pglr::CmdStrip &command);
+    void tri16(const pglr::CmdTri16 &command);
+    void model(const pglr::CmdModel &command);
+    void vu1(const PglrVu1 &vu,uint32_t prim,const gt3vif::Vertex *vertices,size_t vertexCount,
+              const uint32_t *indices,size_t indexCount,const PglrModelPart *part=nullptr,int format=0);
+    void upload(const pglr::CmdUpload &command);
+    void tex1(const void *image,uint32_t base,const void *copy,size_t copyBytes,bool source=false,uint64_t tex0=0);
+    void invalidate_textures();
+    const Image &texture(const pgl::gs::Regs &regs,pglr::CbPs &ps,SamplerState &sampler,
+                         float &width,float &height);
+    Context &context_;
+    DrawRenderer draw_;
+    TargetStore targets_;
+    pgl::gs::Regs regs_[2]{};
+    std::map<uint32_t,TargetSize> sizes_;
+    gstex::TexSpace memory_;
+    gstex::ClutBuffer clut_;
+    std::map<std::array<uint64_t,4>,Texture> textures_;
+    std::map<const void *,gt3vif::Mesh> models_;
+    struct HostTexture {Image image;uint32_t generation=0;};
+    std::map<uint32_t,HostTexture> hosts_;
+    HostLookup hostLookup_;
+    ReadbackCallback readbackCallback_;
+    bool skipTexture_=false;
+    bool targetTexture_=false;
+    float designX_=1,designY_=1;
+    unsigned subDepth_=0;
+    std::unique_ptr<gstex::TexSpace> sourceSpace_;
+    uint64_t sourceTex0_=0;
+    struct RawVertex {
+        uint16_t x,y;
+        uint32_t z,rgba;
+        float s,t,q;
+        uint16_t u,v;
+        uint8_t fog;
+    };
+    std::vector<RawVertex> queue_;
+    uint32_t prim_=0,prmode_=0,rgba_=0x80808080,primitiveFlags_=0;
+    uint16_t u_=0,v_=0;
+    uint8_t fog_=255;
+    float s_=0,t_=0,q_=1,lineWidth_=1;
+    uint64_t bitblt_=0,trxpos_=0,trxreg_=0;
+    pglr::CmdUpload transfer_{};
+    size_t transferBytes_=0;
+    std::vector<uint8_t> transferData_;
+    Image halfSnapshot_;
+    uint32_t halfBase_=0;
+    bool fxaa_=false;
+    void sprite_bias(pglr::GsVtx &a,pglr::GsVtx &b);
+    Image white_;
+};
+}

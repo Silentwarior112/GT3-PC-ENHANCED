@@ -17,6 +17,7 @@
 #include <mutex>
 #include <string.h>
 #include <unordered_map>
+#include <vector>
 
 namespace overlay {
 namespace {
@@ -28,6 +29,7 @@ namespace {
 constexpr int kMaxVertices = 6 * 65536;
 
 bool g_ready, g_failed;
+#if !defined(GT3PC_NATIVE_VULKAN)
 ID3D11VertexShader *g_vs;
 ID3D11PixelShader *g_ps;
 ID3D11InputLayout *g_layout;
@@ -35,16 +37,21 @@ ID3D11Buffer *g_vb;
 ID3D11BlendState *g_blend;
 ID3D11RasterizerState *g_raster;
 ID3D11DepthStencilState *g_depth;
+#endif
 
 struct Vertex {
     float x, y;                                 /* clip space */
     uint32_t color;
 };
 Vertex *g_v;                                    /* the mapped buffer while building */
+#if defined(GT3PC_NATIVE_VULKAN)
+std::vector<Vertex> g_vertices;
+#endif
 int g_n;
 int g_bw, g_bh;
 float g_toX, g_toY;                             /* pixels to clip space */
 
+#if !defined(GT3PC_NATIVE_VULKAN)
 const char kShader[] = R"(
 struct VsOut { float4 pos : SV_Position; float4 color : COLOR; };
 VsOut vs_main(float2 pos : POSITION, float4 color : COLOR)
@@ -104,6 +111,9 @@ bool init()
 
     return g_layout && g_vb && g_blend && g_raster && g_depth;
 }
+#else
+bool init(){g_vertices.resize(kMaxVertices);return true;}
+#endif
 
 /* ---- the font: platform/overlay_font.h (PC 2026-11-16: its tables moved there) */
 
@@ -298,10 +308,14 @@ bool begin_sized(int w, int h)
     g_bh = h;
     if (g_bw <= 0 || g_bh <= 0)
         return false;
+#if defined(GT3PC_NATIVE_VULKAN)
+    g_v=g_vertices.data();
+#else
     D3D11_MAPPED_SUBRESOURCE m;
     if (FAILED(gpu::context()->Map(g_vb, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
         return false;
     g_v = (Vertex *)m.pData;
+#endif
     g_n = 0;
     g_toX = 2.0f / (float)g_bw;
     g_toY = 2.0f / (float)g_bh;
@@ -370,8 +384,13 @@ float text(float x, float y, int s, const char *str, uint32_t c)
     return x;
 }
 
-void end(ID3D11RenderTargetView *bb)
+void end(PcRenderTarget *bb)
 {
+#if defined(GT3PC_NATIVE_VULKAN)
+    if(!g_v)return;
+    if(bb && g_n)gpu::draw_overlay((const gpu::OverlayVertex *)g_v,g_n,g_bw,g_bh);
+    g_v=nullptr;
+#else
     ID3D11DeviceContext *dc = gpu::context();
     if (g_v == nullptr)
         return;
@@ -393,6 +412,7 @@ void end(ID3D11RenderTargetView *bb)
     dc->GSSetShader(nullptr, nullptr, 0);
     dc->PSSetShader(g_ps, nullptr, 0);
     dc->Draw((UINT)g_n, 0);
+#endif
 }
 
 } // namespace overlay

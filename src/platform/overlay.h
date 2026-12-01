@@ -7,7 +7,7 @@
 
 #include <stdint.h>
 
-struct ID3D11RenderTargetView;
+#include "platform/render_target.h"
 
 namespace overlay {
 
@@ -38,6 +38,6 @@ int text_cells(const char *str);
  * Returns the x after it. */
 float text(float x, float y, int s, const char *str, uint32_t color);
 /* Draws what was built on the back buffer. */
-void end(ID3D11RenderTargetView *backbuffer);
+void end(PcRenderTarget *backbuffer);
 
 } // namespace overlay

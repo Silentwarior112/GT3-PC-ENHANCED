@@ -42,7 +42,7 @@ void set_shown(bool shown)
     g_shown = shown;
 }
 
-void present(ID3D11RenderTargetView *bb)
+void present(PcRenderTarget *bb)
 {
     using overlay::rgba;
     if (bb == nullptr || !g_shown.load())

@@ -21,7 +21,7 @@
  * memory card) go on.  No Windows headers. */
 #pragma once
 
-struct ID3D11RenderTargetView;
+#include "platform/render_target.h"
 
 namespace frame_step {
 
@@ -34,6 +34,6 @@ bool paused();
 bool take_step();
 /* The indicator over the picture while paused, for 3 s after each F5 (the
  * present, as the other overlays). */
-void present(ID3D11RenderTargetView *backbuffer);
+void present(PcRenderTarget *backbuffer);
 
 } // namespace frame_step

@@ -31,7 +31,7 @@ void show(const char *text)
     g_shownUntil = (Clock::now() + kShownFor).time_since_epoch().count();
 }
 
-void present(ID3D11RenderTargetView *bb)
+void present(PcRenderTarget *bb)
 {
     using overlay::rgba;
     if (bb == nullptr || Clock::now().time_since_epoch().count() >= g_shownUntil.load() || !overlay::begin())

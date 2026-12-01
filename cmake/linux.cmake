@@ -5,10 +5,10 @@ include(${GT3PC_ROOT}/cmake/linux-dependencies.cmake)
 include(${GT3PC_ROOT}/cmake/vulkan.cmake)
 add_library(gt3_linux_host STATIC platform/linux/host.cpp platform/linux/keys.cpp)
 target_include_directories(gt3_linux_host PUBLIC
-    ${GT3PC_ROOT}/src/platform/linux/compat ${GT3PC_ROOT}/src)
+    ${GT3PC_ROOT}/src/platform/linux/compat ${GT3PC_ROOT}/src ${GT3_DXVK_ROOT}/include/dxvk)
 target_compile_options(gt3_linux_host PUBLIC -include ${GT3PC_ROOT}/src/platform/linux/crt.h)
 target_compile_definitions(gt3_linux_host PUBLIC _FILE_OFFSET_BITS=64 _TIME_BITS=64)
-target_link_libraries(gt3_linux_host PUBLIC SDL3::SDL3 gt3_dxvk_d3d11 gt3_dxvk_dxgi Threads::Threads)
+target_link_libraries(gt3_linux_host PUBLIC SDL3::SDL3 Threads::Threads)
 
 include(${GT3PC_ROOT}/cmake/sqlite.cmake)
 include(${GT3PC_ROOT}/cmake/chd.cmake)
@@ -27,6 +27,7 @@ add_library(gt3_platform STATIC ${platform_sources}
 target_include_directories(gt3_platform PUBLIC ${GT3PC_ROOT}/include ${GT3PC_ROOT}/src)
 target_link_libraries(gt3_platform PUBLIC gt3_linux_host gt3_sqlite gt3_chd gt3_sound_native
     gt3_vkd3d_shader gt3_ffmpeg freetype ${CMAKE_DL_LIBS})
+target_link_libraries(gt3_platform PUBLIC gt3_dxvk_d3d11 gt3_dxvk_dxgi)
 add_dependencies(gt3_platform gt3_ffmpeg_build)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/engine/media/native/sources.cmake)
@@ -57,6 +58,33 @@ set_target_properties(gt3launcher PROPERTIES INSTALL_RPATH "$ORIGIN/../lib/gt3pc
 add_custom_command(TARGET gt3launcher POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${GT3PC_ROOT}/demo" "$<TARGET_FILE_DIR:gt3launcher>/demo"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${GT3PC_ROOT}/lang" "$<TARGET_FILE_DIR:gt3launcher>/lang")
+
+# Bring up the direct renderer independently while retaining the existing
+# executable for comparisons. No DXVK or D3D runtime is linked by this target.
+add_library(gt3_platform_vk STATIC ${platform_sources}
+    platform/linux/audio.cpp platform/linux/crash.cpp platform/linux/file_alert.cpp
+    platform/vulkan/gpu.cpp platform/linux/log.cpp platform/linux/memstat.cpp platform/linux/paths.cpp
+    platform/linux/png_image.cpp platform/linux/sample_prof.cpp platform/linux/window.cpp
+    platform/linux/util.cpp
+    launcher/iso9660.cpp launcher/chd_image.cpp launcher/volume.cpp launcher/inflate.cpp)
+target_include_directories(gt3_platform_vk PUBLIC ${GT3PC_ROOT}/include ${GT3PC_ROOT}/src)
+target_compile_definitions(gt3_platform_vk PUBLIC GT3PC_NATIVE_VULKAN=1)
+target_link_libraries(gt3_platform_vk PUBLIC gt3_linux_host gt3_sqlite gt3_chd gt3_sound_native
+    gt3_vulkan gt3_ffmpeg freetype ${CMAKE_DL_LIBS})
+add_dependencies(gt3_platform_vk gt3_ffmpeg_build)
+add_library(gt3_media_vk STATIC ${GT3_MEDIA_NATIVE_SOURCES} ${GT3_MEDIA_SERVICE_SOURCES}
+    platform/linux/mp4_movie.cpp platform/linux/mp4_gpu.cpp)
+target_link_libraries(gt3_media_vk PUBLIC gt3_platform_vk)
+add_library(gt3_render_vk STATIC engine/pgl/vulkan/bridge.cpp engine/pgl/vulkan/host_images.cpp
+    engine/pgl/native/pgl_vfont.cpp)
+target_link_libraries(gt3_render_vk PUBLIC gt3_platform_vk)
+add_executable(gt3pc_vk main/linux_main.cpp main/static_inits.cpp
+    $<TARGET_OBJECTS:gt3_game> $<TARGET_OBJECTS:gt3_engine>)
+target_link_libraries(gt3pc_vk PRIVATE -Wl,--start-group gt3_platform_vk gt3_media_vk gt3_render_vk -Wl,--end-group)
+target_link_options(gt3pc_vk PRIVATE -rdynamic)
+add_dependencies(gt3pc_vk gt3_vulkan_shaders)
+add_custom_command(TARGET gt3pc_vk POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${GT3PC_ROOT}/lang" "$<TARGET_FILE_DIR:gt3pc_vk>/lang")
 
 if(BUILD_TESTING)
     add_executable(linux_host_test ${GT3PC_ROOT}/tools/linux_host/main.cpp)

@@ -42,7 +42,7 @@
 
 #include <stdint.h>
 
-struct ID3D11RenderTargetView;
+#include "platform/render_target.h"
 
 namespace frame_monitor {
 
@@ -98,7 +98,7 @@ void note_frame(int tick, int between);
 /* The output (pgl_targets' present), on the back buffer just before
  * Present: draws the monitor when shown (its own D3D state; the renderer
  * forgets its bindings after). */
-void present(ID3D11RenderTargetView *backbuffer);
+void present(PcRenderTarget *backbuffer);
 /* gpu::present, once Present returned: the frame's time is recorded (the
  * cadence the display, the GPU or an outside limiter gives). */
 void presented();

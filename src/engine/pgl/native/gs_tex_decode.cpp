@@ -50,6 +50,7 @@ void ClutBuffer::load(const TexSpace &space, const Tex0 &t, const TexClut *texcl
     uint32_t n = psm_t8_family(t.psm) ? 256 : 16;
     uint32_t base = t.csa * 16;
 
+    bool changed=!loaded_ || cpsm_!=(ct32?PSMCT32:t.cpsm);
     cpsm_ = ct32 ? PSMCT32 : t.cpsm;
     loaded_ = true;
     for (uint32_t i = 0; i < n; i++) {
@@ -69,11 +70,15 @@ void ClutBuffer::load(const TexSpace &space, const Tex0 &t, const TexClut *texcl
             psm = PSMCT16;
         }
         uint32_t v = space.read(psm, t.cbp, bw, x, y);
-        if (ct32)
+        if (ct32) {
+            changed |= e32_[(base+i)&255]!=v;
             e32_[(base + i) & 255] = v;
-        else
+        } else {
+            changed |= e16_[(base+i)&511]!=(uint16_t)v;
             e16_[(base + i) & 511] = (uint16_t)v;
+        }
     }
+    if(changed)++revision_;
 }
 
 uint32_t ClutBuffer::lookup_raw(uint32_t psm, uint32_t csa, uint32_t i) const

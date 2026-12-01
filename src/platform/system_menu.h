@@ -17,7 +17,7 @@
  * cancels.  Drawn with platform/overlay.h.  No Windows headers. */
 #pragma once
 
-struct ID3D11RenderTargetView;
+#include "platform/render_target.h"
 
 namespace system_menu {
 
@@ -32,7 +32,7 @@ void key(int vk, bool repeat);
 /* The output (pgl_targets' present), on the back buffer just before
  * Present: the game controllers read, a pending action done once the memory
  * cards are idle, the menu drawn when shown. */
-void present(ID3D11RenderTargetView *backbuffer);
+void present(PcRenderTarget *backbuffer);
 /* Restart was chosen (main.cpp, once the window has closed). */
 bool restart_requested();
 /* That restart was Restart as new game. */

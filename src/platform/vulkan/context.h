@@ -22,9 +22,14 @@ struct Image {
     VkDeviceMemory memory=VK_NULL_HANDLE;
     VkImageView view=VK_NULL_HANDLE;
     VkFormat format=VK_FORMAT_UNDEFINED;
+    VkImageAspectFlags aspect=VK_IMAGE_ASPECT_COLOR_BIT;
     VkExtent2D extent{};
     VkImageLayout layout=VK_IMAGE_LAYOUT_UNDEFINED;
 };
+
+// Record outside a rendering scope. Layout and access dependencies belong to
+// the image, including when it is reused by a later frame on the same queue.
+void image_barrier(VkCommandBuffer commands,Image &image,VkImageLayout layout);
 
 class Context {
 public:
@@ -38,12 +43,18 @@ public:
     VkCommandBuffer begin_frame();
     // Capture is synchronous and intended for diagnostics/screenshots.
     std::vector<uint8_t> end_frame(bool capture=false);
-    void begin_rendering(const VkClearColorValue &clear);
+    void begin_rendering(const VkClearColorValue &clear,bool load=false);
+    void set_vsync(bool enabled);
     void end_rendering();
+    // Complete recorded work for a synchronous game readback, then resume
+    // recording in the same frame without consuming the acquire twice.
+    void submit_and_wait();
+    std::vector<uint8_t> read_image(Image &image,VkRect2D rectangle);
     void wait_idle();
     Buffer create_buffer(VkDeviceSize size,VkBufferUsageFlags usage,VkMemoryPropertyFlags properties);
     void destroy_buffer(Buffer &buffer);
-    Image create_image(VkExtent2D extent,VkFormat format,VkImageUsageFlags usage);
+    Image create_image(VkExtent2D extent,VkFormat format,VkImageUsageFlags usage,
+                       VkImageAspectFlags aspect=VK_IMAGE_ASPECT_COLOR_BIT);
     void destroy_image(Image &image);
     uint32_t memory_type(uint32_t bits,VkMemoryPropertyFlags properties)const;
 
@@ -95,7 +106,7 @@ private:
     std::vector<VkSemaphore> presented_;
     std::vector<bool> initialized_;
     unsigned frame_=0,image_=0;
-    bool vsync_=true,recording_=false,rendering_=false;
+    bool vsync_=true,recording_=false,rendering_=false,acquireConsumed_=false;
     std::atomic<unsigned> validationErrors_{0},validationWarnings_{0};
 };
 }

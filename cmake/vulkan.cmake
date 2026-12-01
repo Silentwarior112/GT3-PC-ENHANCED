@@ -4,7 +4,25 @@ find_library(GT3PC_VULKAN_LIBRARY vulkan HINTS ${CMAKE_C_IMPLICIT_LINK_DIRECTORI
 set(Vulkan_LIBRARY "${GT3PC_VULKAN_LIBRARY}" CACHE FILEPATH "Vulkan loader for the target architecture" FORCE)
 find_package(Vulkan 1.4 REQUIRED COMPONENTS glslc)
 add_library(gt3_vulkan STATIC ${GT3PC_ROOT}/src/platform/vulkan/context.cpp
-    ${GT3PC_ROOT}/src/engine/pgl/vulkan/draw.cpp)
+    ${GT3PC_ROOT}/src/engine/pgl/vulkan/draw.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/vulkan/targets.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/vulkan/gs.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/vulkan/gif.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/vulkan/models.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/vulkan/textures.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/vulkan/readback.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/vulkan/effects.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/native/pgl_commands.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/native/pgl_state_gs.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/native/pgl_state_prim.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/native/pgl_math.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/native/vif_model.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/native/gs_tex_decode.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/native/gs_tex1.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/native/gs_imgs.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/native/gs_tex_format.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/native/gs_tex_layout.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/native/gs_tex_space.cpp)
 target_include_directories(gt3_vulkan PUBLIC ${GT3PC_ROOT}/src)
 target_link_libraries(gt3_vulkan PUBLIC Vulkan::Vulkan SDL3::SDL3)
 set(vk_shader_dir "${CMAKE_BINARY_DIR}/vulkan-shaders")
@@ -18,17 +36,53 @@ foreach(stage vert frag)
         DEPENDS "${source}" VERBATIM)
     list(APPEND vk_shader_outputs "${output}")
 endforeach()
+foreach(stage vert frag)
+    set(overlay_source "${GT3PC_ROOT}/src/engine/pgl/vulkan/shaders/overlay.${stage}")
+    set(overlay_output "${vk_shader_dir}/overlay.${stage}.spv")
+    add_custom_command(OUTPUT "${overlay_output}"
+        COMMAND Vulkan::glslc --target-env=vulkan1.4 -O "${overlay_source}" -o "${overlay_output}"
+        DEPENDS "${overlay_source}" VERBATIM)
+    list(APPEND vk_shader_outputs "${overlay_output}")
+endforeach()
 find_program(GT3PC_DXC dxc REQUIRED)
 find_program(GT3PC_SPIRV_VAL spirv-val REQUIRED)
-foreach(stage vs_gs ps_main)
+foreach(stage vs_gs vs_vu1 vs_vu1_direct gs_vu1 ps_main ps_main_flat ps_depth_copy ps_depth_color vs_full ps_present ps_pfx_color ps_plane ps_flare ps_fxaa)
     if(stage STREQUAL vs_gs)
         set(profile vs_6_0)
         set(section SEC_GS)
         set(uniform_base 0)
+        set(texture_base 96)
+    elseif(stage MATCHES "^vs_vu1")
+        set(profile vs_6_0)
+        set(section SEC_VU1)
+        set(uniform_base 0)
+        set(texture_base 96)
+    elseif(stage STREQUAL gs_vu1)
+        set(profile gs_6_0)
+        set(section SEC_VU1)
+        set(uniform_base 0)
+        set(texture_base 96)
+    elseif(stage STREQUAL vs_full)
+        set(profile vs_6_0)
+        set(section SEC_FULL)
+        set(uniform_base 0)
+        set(texture_base 96)
     else()
         set(profile ps_6_0)
         set(section SEC_PS)
+        if(stage STREQUAL ps_present)
+            set(section SEC_PRESENT)
+        elseif(stage STREQUAL ps_pfx_color)
+            set(section SEC_PFX)
+        elseif(stage STREQUAL ps_plane)
+            set(section SEC_PLANE)
+        elseif(stage STREQUAL ps_flare)
+            set(section SEC_FLARE)
+        elseif(stage STREQUAL ps_fxaa)
+            set(section SEC_FXAA)
+        endif()
         set(uniform_base 4)
+        set(texture_base 32)
     endif()
     set(source "${GT3PC_ROOT}/src/engine/pgl/native/shaders/pgl.hlsl")
     set(output "${vk_shader_dir}/${stage}.spv")
@@ -37,13 +91,15 @@ foreach(stage vs_gs ps_main)
     add_custom_command(OUTPUT "${output}"
         COMMAND "${GT3PC_DXC}" -spirv -fspv-target-env=vulkan1.3 -T ${profile} -E ${stage}
             -D${section}=1 -DGT3_VULKAN=1 -fvk-use-dx-layout -fvk-stage-io-order=decl -fspv-preserve-interface
-            -fvk-b-shift ${uniform_base} 0 -fvk-t-shift 32 0 -fvk-s-shift 64 0 "${source}" -Fo "${output}"
+            -fvk-b-shift ${uniform_base} 0 -fvk-t-shift ${texture_base} 0 -fvk-s-shift 64 0 "${source}" -Fo "${output}"
         COMMAND "${GT3PC_SPIRV_VAL}" --target-env vulkan1.4 "${output}"
         DEPENDS "${source}" VERBATIM)
     list(APPEND vk_shader_outputs "${output}")
 endforeach()
 add_custom_target(gt3_vulkan_shaders DEPENDS ${vk_shader_outputs})
-add_executable(vulkan_test ${GT3PC_ROOT}/tools/vulkan/main.cpp)
+add_executable(vulkan_test ${GT3PC_ROOT}/tools/vulkan/main.cpp ${GT3PC_ROOT}/tools/vulkan/commands.cpp
+    ${GT3PC_ROOT}/tools/vulkan/models.cpp)
+target_sources(vulkan_test PRIVATE ${GT3PC_ROOT}/tools/vulkan/effects.cpp)
 target_link_libraries(vulkan_test PRIVATE gt3_vulkan)
 target_compile_definitions(vulkan_test PRIVATE GT3PC_VULKAN_SHADER_DIR="${vk_shader_dir}")
 add_dependencies(vulkan_test gt3_vulkan_shaders)

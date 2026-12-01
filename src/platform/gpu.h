@@ -9,6 +9,10 @@
  * from HLSL text (d3dcompiler_47, part of Windows). */
 #pragma once
 
+#if defined(GT3PC_NATIVE_VULKAN)
+#include "platform/vulkan/gpu.h"
+#else
+
 #include <d3d11.h>
 #include <dxgi1_2.h>
 
@@ -78,3 +82,4 @@ ID3D11VertexShader *compile_vs(const char *name, const char *source, const char 
 ID3D11PixelShader *compile_ps(const char *name, const char *source, const char *entry);
 
 } // namespace gpu
+#endif

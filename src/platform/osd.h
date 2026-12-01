@@ -4,7 +4,7 @@
  * shows.  No Windows headers: game code can include it. */
 #pragma once
 
-struct ID3D11RenderTargetView;
+#include "platform/render_target.h"
 
 namespace osd {
 
@@ -12,6 +12,6 @@ namespace osd {
 void show(const char *text);
 /* The message over the picture, while it lasts (the present, as the other
  * overlays). */
-void present(ID3D11RenderTargetView *backbuffer);
+void present(PcRenderTarget *backbuffer);
 
 } // namespace osd

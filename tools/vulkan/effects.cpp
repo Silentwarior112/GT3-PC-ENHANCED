@@ -1,0 +1,116 @@
+#include "effects.h"
+#include "engine/pgl/vulkan/gs.h"
+#include <SDL3/SDL.h>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <stdexcept>
+
+namespace {
+namespace ir=pglr;
+namespace gs=pgl::gs;
+std::vector<uint32_t> code(const char *name)
+{
+    std::ifstream file(std::string(GT3PC_VULKAN_SHADER_DIR)+"/"+name,std::ios::binary|std::ios::ate);
+    if(!file)throw std::runtime_error(std::string("Cannot open shader: ")+name);
+    auto bytes=file.tellg();if(bytes<=0 || bytes%4)throw std::runtime_error("Invalid SPIR-V size");
+    std::vector<uint32_t> result((size_t)bytes/4);file.seekg(0);file.read((char *)result.data(),bytes);return result;
+}
+template<class T>T &add(ir::CmdList &list,ir::CmdType type)
+{
+    auto p=(T *)list.add(type,sizeof(T));*p={};return *p;
+}
+void reg(ir::CmdList &list,unsigned index,uint64_t value)
+{
+    auto &r=add<ir::CmdRegs>(list,ir::CMD_REGS);r.mask=1ull<<index;r.reg[index]=value;
+}
+void sprite(ir::CmdList &list,unsigned width,unsigned height,uint32_t color,uint32_t z=0,uint32_t attributes=0)
+{
+    auto c=(ir::CmdPrim *)list.add(ir::CMD_PRIM,sizeof(ir::CmdPrim)+2*sizeof(pgl::prim::GsVertex));
+    *c={pgl::prim::PRIM_SPRITE|attributes,0,2};auto v=(pgl::prim::GsVertex *)(c+1);
+    v[0]={0,0,z,255,color,0,0,false};v[1]={(uint16_t)(width*16),(uint16_t)(height*16),z,255,color,1024,1024,true};
+}
+uint32_t pixel(gt3vk::GsRenderer &renderer,uint32_t base)
+{
+    uint32_t result=0;ir::CmdList commands;auto &c=add<ir::CmdReadback>(commands,ir::CMD_READBACK);
+    c={base,1,0,16,16,1,1,&result,nullptr,0,0,0};renderer.execute(commands);return result;
+}
+}
+std::vector<uint8_t> effects_test(gt3vk::Context &context,bool &correct)
+{
+    gt3vk::GsRenderer renderer(context);renderer.init(code("vs_gs.spv"),code("ps_main.spv"));
+    renderer.init_effects(code("vs_full.spv"),{{gt3vk::Effect::Present,code("ps_present.spv")},
+        {gt3vk::Effect::Color,code("ps_pfx_color.spv")},{gt3vk::Effect::Plane,code("ps_plane.spv")},
+        {gt3vk::Effect::Flare,code("ps_flare.spv")},{gt3vk::Effect::Fxaa,code("ps_fxaa.spv")}});
+    renderer.set_fxaa(true);correct=true;std::vector<uint8_t> capture;
+    renderer.init_depth(code("ps_depth_copy.spv"),code("ps_depth_color.spv"));
+    auto verify=[&](const char *name,uint32_t value,uint32_t expected){
+        bool match=value==expected;correct&=match;fprintf(stderr,"Vulkan %s: %08x%s\n",name,value,match?"":" FAILED");
+    };
+    uint32_t palette[256];for(unsigned i=0;i<256;i++){
+        // The GS's CSM1 CLUT swaps index bits 3 and 4 in its 16x16 image.
+        unsigned position=(i&~24u)|((i&8)<<1)|((i&16)>>1);palette[position]=i|(i<<8)|(i<<16)|0x80000000;
+    }
+    for(unsigned frame=0;frame<3;frame++){
+        SDL_PumpEvents();context.begin_frame();renderer.begin_frame();
+        ir::CmdList setup;for(uint32_t base:{0u,0x2000u})add<ir::CmdTarget>(setup,ir::CMD_TARGET)={base,1,0,64,64,0,0};
+        auto &r=add<ir::CmdRegs>(setup,ir::CMD_REGS);r.mask=((1ull<<gs::REG_COUNT)-1)|(((1ull<<gs::GEN_COUNT)-1)<<32);
+        r.reg[gs::REG_FRAME]=1ull<<16;r.reg[gs::REG_SCISSOR]=(63ull<<16)|(63ull<<48);r.reg[gs::REG_ZBUF]=1ull<<32;
+        r.gen[gs::GEN_PRMODECONT]=1;r.gen[gs::GEN_COLCLAMP]=1;r.gen[gs::GEN_TEXA]=128ull<<32;
+        sprite(setup,64,64,0x80806040);
+        add<ir::CmdHalfBlend>(setup,ir::CMD_HALF_BLEND)={1,0,1,0,64,64};
+        sprite(setup,64,64,0x504020c0);add<ir::CmdHalfBlend>(setup,ir::CMD_HALF_BLEND)={0,0,1,0,64,64};
+        renderer.execute(setup);verify("half-strength blend",pixel(renderer,0),0x50604080);
+
+        ir::CmdList correction;auto &pfx=add<ir::CmdPfxColor>(correction,ir::CMD_PFX_COLOR);
+        pfx.src=pfx.dst=0;pfx.fbw=1;pfx.w=pfx.h=64;pfx.colR=128;pfx.colG=128<<8;pfx.colB=128<<16;
+        for(unsigned i=0;i<256;i++)for(unsigned c=0;c<3;c++)pfx.curve[3*i+c]=255-i;
+        renderer.execute(correction);verify("color curve/alpha preservation",pixel(renderer,0),0x509fbf7f);
+
+        ir::CmdList split;add<ir::CmdPfxSplit>(split,ir::CMD_PFX_SPLIT)={0,0x800,0x1000,0x1800,64,64};renderer.execute(split);
+        verify("red byte plane",pixel(renderer,0x800),0x7f000000);
+        verify("green byte plane",pixel(renderer,0x1000),0xbf000000);
+        verify("blue byte plane",pixel(renderer,0x1800),0x9f000000);
+
+        ir::CmdList plane;
+        add<ir::CmdUpload>(plane,ir::CMD_UPLOAD)={0x3000,1,0,0,0,16,16,palette};
+        reg(plane,gs::REG_FRAME,(1ull<<16)|(0x2000/32));reg(plane,gs::REG_CLAMP,5);
+        gstex::Tex0 tex;tex.tbp0=0x800;tex.tbw=1;tex.psm=gstex::PSMT8H;tex.tw=tex.th=6;tex.tcc=1;tex.tfx=1;
+        tex.cbp=0x3000;tex.cld=1;reg(plane,gs::REG_TEX0,tex.encode());
+        sprite(plane,64,64,0x80808080,0,pgl::prim::PRIM_TME|pgl::prim::PRIM_FST);
+        renderer.execute(plane);verify("GPU byte-plane palette lookup",pixel(renderer,0x2000),0x807f7f7f);
+
+        ir::CmdList queries;
+        reg(queries,gs::REG_FRAME,(1ull<<16)|(0x2000/32)|(0xffffffffull<<32));
+        reg(queries,gs::REG_ZBUF,0x2800/32);reg(queries,gs::REG_TEST,(1ull<<16)|(1ull<<17));
+        sprite(queries,32,64,0,0xc0000000);
+        for(unsigned q=0;q<3;q++){
+            auto &c=add<PglrFlareQuery>(queries,ir::CMD_FLARE_QUERY);c.frameBlock=0x2000;c.fbw=1;c.frameW=c.frameH=64;
+            c.zBlock=0x2800;c.zpsm=0x30;c.ztest=2;c.z=0x80000000;
+            c.box[0]=q==0?30:q==1?40:10;c.box[1]=10;c.box[2]=c.box[3]=4;
+            c.rect[0][2]=c.rect[0][3]=64;c.nRects=1;c.cs=128;c.resultBlock=0x2c00;c.resultH=1;c.q=q;
+        }
+        renderer.execute(queries);
+        uint32_t visibility[3]{};ir::CmdList read;
+        add<ir::CmdReadback>(read,ir::CMD_READBACK)={0x2c00,1,0,0,0,3,1,visibility,nullptr,0,0,0};renderer.execute(read);
+        verify("half-visible flare",visibility[0],0x80808080);verify("visible flare",visibility[1],0xffffffff);verify("occluded flare",visibility[2],0);
+
+        ir::CmdList depthCopy;
+        add<ir::CmdTarget>(depthCopy,ir::CMD_TARGET)={0x3400,1,0x30,64,64,0,0};
+        reg(depthCopy,gs::REG_FRAME,(1ull<<16)|(0x3400/32)|(0x30ull<<24));
+        reg(depthCopy,gs::REG_ZBUF,1ull<<32);reg(depthCopy,gs::REG_TEST,0);
+        gstex::Tex0 ztex;ztex.tbp0=0x2800;ztex.tbw=1;ztex.psm=0x30;ztex.tw=ztex.th=6;
+        reg(depthCopy,gs::REG_TEX0,ztex.encode());sprite(depthCopy,64,64,0x80808080,0,pgl::prim::PRIM_TME|pgl::prim::PRIM_FST);
+        uint32_t copiedDepth=0;
+        add<ir::CmdReadback>(depthCopy,ir::CMD_READBACK)={0x3400,1,0x30,16,16,1,1,&copiedDepth,nullptr,0,0,0};
+        renderer.execute(depthCopy);verify("depth framebuffer copy",copiedDepth,0xc0000000);
+        ir::CmdList depthClear;sprite(depthClear,64,64,0x40000000);
+        add<ir::CmdReadback>(depthClear,ir::CMD_READBACK)={0x3400,1,0x30,16,16,1,1,&copiedDepth,nullptr,0,0,0};
+        renderer.execute(depthClear);verify("depth framebuffer color clear",copiedDepth,0x40000000);
+
+        ir::CmdList aa;add<ir::CmdPostAa>(aa,ir::CMD_POST_AA)={0x2000,64,64};renderer.execute(aa);
+        verify("FXAA on a constant image",pixel(renderer,0x2000),0x807f7f7f);
+        renderer.display(0x2000);capture=context.end_frame(frame==2);
+    }
+    context.wait_idle();renderer.shutdown();return capture;
+}

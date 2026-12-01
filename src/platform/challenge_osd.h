@@ -8,7 +8,7 @@
  * Windows headers: game code can include it. */
 #pragma once
 
-struct ID3D11RenderTargetView;
+#include "platform/render_target.h"
 
 namespace challenge_osd {
 
@@ -24,6 +24,6 @@ void set_status(int c, const char *const lines[kStatusLines]);
 void set_shown(bool shown);
 
 /* The panel over the picture (the present, as the other overlays). */
-void present(ID3D11RenderTargetView *backbuffer);
+void present(PcRenderTarget *backbuffer);
 
 } // namespace challenge_osd

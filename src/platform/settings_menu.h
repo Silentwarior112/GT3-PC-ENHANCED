@@ -26,7 +26,7 @@
  * Drawn with platform/overlay.h.  No Windows headers. */
 #pragma once
 
-struct ID3D11RenderTargetView;
+#include "platform/render_target.h"
 
 namespace settings_menu {
 
@@ -42,7 +42,7 @@ void key(int vk, bool repeat);
 /* The output (pgl_targets' present), on the back buffer just before
  * Present: the game controllers read, the menu drawn when shown, else a
  * notice while it lasts. */
-void present(ID3D11RenderTargetView *backbuffer);
+void present(PcRenderTarget *backbuffer);
 /* A notice at the top of the picture for `seconds' from its first frame
  * (lines split by '\n', up to 4; a newer one replaces it).  Any thread. */
 void notice(const char *text, double seconds);

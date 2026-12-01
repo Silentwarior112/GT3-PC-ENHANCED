@@ -1,6 +1,9 @@
 // KMS validation of the direct Vulkan backend, independent of the game/DXVK.
 #include "platform/vulkan/context.h"
 #include "engine/pgl/vulkan/draw.h"
+#include "commands.h"
+#include "models.h"
+#include "effects.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <cstdio>
@@ -60,12 +63,15 @@ std::vector<uint8_t> game_shader_test(gt3vk::Context &context,bool &correct)
 }
 int main(int argc,char **argv)
 {
-    bool validation=true,game=false;const char *output="/tmp/gt3pc-vulkan14.ppm";
+    bool validation=true,game=false,commands=false,models=false,effects=false;const char *output="/tmp/gt3pc-vulkan14.ppm";
     for(int i=1;i<argc;i++){
         if(strcmp(argv[i],"--no-validation")==0)validation=false;
         else if(strcmp(argv[i],"--game-shaders")==0)game=true;
+        else if(strcmp(argv[i],"--commands")==0)commands=true;
+        else if(strcmp(argv[i],"--vu1")==0)models=true;
+        else if(strcmp(argv[i],"--effects")==0)effects=true;
         else if(strcmp(argv[i],"--output")==0 && i+1<argc)output=argv[++i];
-        else{fprintf(stderr,"Usage: vulkan_test [--no-validation] [--game-shaders] [--output <capture.ppm>]\n");return 2;}
+        else{fprintf(stderr,"Usage: vulkan_test [--no-validation] [--game-shaders | --commands | --vu1 | --effects] [--output <capture.ppm>]\n");return 2;}
     }
     auto scanout=getenv("GT3PC_KMS_SCANOUT");
     if(!scanout || strcmp(scanout,"native")!=0){auto current=getenv("MESA_VK_WSI_DEBUG");std::string value=current?current:"";if(!value.empty())value+=',';value+="buffer";setenv("MESA_VK_WSI_DEBUG",value.c_str(),1);}
@@ -80,7 +86,10 @@ int main(int argc,char **argv)
         SDL_HideCursor();
         gt3vk::Context context;context.init(window,validation);
         std::vector<uint8_t> capture;VkExtent2D size=context.extent();bool correct=false;
-        if(game)capture=game_shader_test(context,correct);
+        if(effects)capture=effects_test(context,correct);
+        else if(models)capture=model_test(context,correct);
+        else if(commands)capture=command_test(context,correct);
+        else if(game)capture=game_shader_test(context,correct);
         else {
         VkDevice device=context.device();auto vertex=shader(device,"smoke.vert.spv"),fragment=shader(device,"smoke.frag.spv");
         VkPipelineLayoutCreateInfo layoutInfo{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};VkPipelineLayout layout;

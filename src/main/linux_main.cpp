@@ -95,11 +95,20 @@ void renderer_test()
     pclog::write("renderer test: GS sprite pixel 0x%08x",gsPixel);
     if((gsPixel&0x00ffffff)!=0x00463c28)pclog::fatal("renderer test: game sprite shader output is incorrect");
     auto backbuffer=gpu::backbuffer();const float clear[]={0.04f,0.08f,0.15f,1.0f};
+#if defined(GT3PC_NATIVE_VULKAN)
+    gpu::clear(clear);
+#else
     gpu::context()->ClearRenderTargetView(backbuffer,clear);
+#endif
     if(!overlay::begin())pclog::fatal("renderer test: overlay initialization failed");
     overlay::rect(32,32,440,100,overlay::rgba(20,40,70,255));
     overlay::text(48,55,3,"GT3 PC / NATIVE LINUX",overlay::rgba(240,245,255,255));
     overlay::end(backbuffer);
+    unsigned width,height;
+#if defined(GT3PC_NATIVE_VULKAN)
+    int outputWidth,outputHeight;gpu::backbuffer_size(&outputWidth,&outputHeight);
+    width=outputWidth;height=outputHeight;auto pixels=gpu::capture();
+#else
     ID3D11Resource *resource=nullptr;ID3D11Texture2D *texture=nullptr,*staging=nullptr;
     backbuffer->GetResource(&resource);resource->QueryInterface(__uuidof(ID3D11Texture2D),(void **)&texture);resource->Release();
     D3D11_TEXTURE2D_DESC desc{};texture->GetDesc(&desc);desc.Usage=D3D11_USAGE_STAGING;desc.BindFlags=0;
@@ -110,10 +119,12 @@ void renderer_test()
     std::vector<uint8_t> pixels((size_t)desc.Width*desc.Height*4);
     for(unsigned y=0;y<desc.Height;y++)memcpy(pixels.data()+(size_t)y*desc.Width*4,(const char *)map.pData+(size_t)y*map.RowPitch,desc.Width*4);
     gpu::context()->Unmap(staging,0);staging->Release();
+    width=desc.Width;height=desc.Height;
+#endif
     std::filesystem::create_directories(paths::screenshots_dir());
     auto file=paths::screenshots_dir()+"renderer-test.png";
-    png_image::encode_file(linux_host::wide(file),pixels.data(),desc.Width,desc.Height);
-    auto pixel=pixels.data()+((size_t)110*desc.Width+40)*4;
+    png_image::encode_file(linux_host::wide(file),pixels.data(),width,height);
+    auto pixel=pixels.data()+((size_t)110*width+40)*4;
     pclog::write("renderer test: panel pixel %u,%u,%u; capture %s",pixel[0],pixel[1],pixel[2],file.c_str());
     if(abs((int)pixel[0]-20)>1 || abs((int)pixel[1]-40)>1 || abs((int)pixel[2]-70)>1)
         pclog::fatal("renderer test: overlay shader output did not match the expected panel colour");

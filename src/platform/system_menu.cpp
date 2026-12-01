@@ -272,7 +272,7 @@ void key(int vk, bool repeat)
     }
 }
 
-void present(ID3D11RenderTargetView *bb)
+void present(PcRenderTarget *bb)
 {
     if (!g_shown.load(std::memory_order_relaxed))
         return;

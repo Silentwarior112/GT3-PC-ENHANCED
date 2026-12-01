@@ -2049,7 +2049,7 @@ std::atomic<bool> g_noticeOn{false};
 char g_noticeText[1024];                        /* PC (2026-11-16): 320 before (UTF-8 translations) */
 ULONGLONG g_noticeMs, g_noticeEnd;
 
-void draw_notice(ID3D11RenderTargetView *bb)
+void draw_notice(PcRenderTarget *bb)
 {
     std::lock_guard<std::mutex> l(g_noticeLock);
     const ULONGLONG now = GetTickCount64();
@@ -2137,7 +2137,7 @@ void key(int vk, bool repeat)
     }
 }
 
-void present(ID3D11RenderTargetView *bb)
+void present(PcRenderTarget *bb)
 {
     if (bb == nullptr)
         return;

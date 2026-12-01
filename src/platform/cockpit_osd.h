@@ -56,7 +56,7 @@
  * edit the one in view, delete it). */
 #pragma once
 
-struct ID3D11RenderTargetView;
+#include "platform/render_target.h"
 
 namespace cockpit_osd {
 
@@ -148,6 +148,6 @@ int take_steps();
 int race_frame(const char *title, const char *head, const Row *rows, int count);
 
 /* The panel over the picture (the present, as the other overlays). */
-void present(ID3D11RenderTargetView *backbuffer);
+void present(PcRenderTarget *backbuffer);
 
 } // namespace cockpit_osd
