@@ -16,6 +16,10 @@
 #include "platform/ui_text.h"  /* PC (2026-11-16): the interface's languages */
 
 #include <windows.h>
+#if defined(__linux__)
+#include "platform/linux/host.h"
+#include <filesystem>
+#endif
 
 #include <string.h>
 
@@ -327,11 +331,13 @@ std::wstring full_folder(const std::wstring &folder_in)
  * src/launcher/CMakeLists.txt). */
 constexpr const wchar_t *kDemoResource = L"GT3DEMO";
 
+#if !defined(__linux__)
 BOOL CALLBACK list_demo(HMODULE, LPCWSTR, LPWSTR name, LONG_PTR names)
 {
     reinterpret_cast<std::vector<std::wstring> *>(names)->push_back(name);
     return TRUE;
 }
+#endif
 
 /* Reads the whole file `path` into `out` (false when it cannot be, or is
  * larger than `max`).  Below (read_small_file). */
@@ -353,9 +359,18 @@ bool read_small_file(const std::wstring &path, size_t max, std::vector<uint8_t> 
 bool write_demos(const std::wstring &data, bool changed, int *count, std::wstring *message,
                  const std::vector<std::wstring> *discFiles = nullptr)
 {
-    HMODULE inst = GetModuleHandleW(nullptr);
     std::vector<std::wstring> names;
+#if defined(__linux__)
+    auto resources=std::filesystem::path(linux_host::exe_folder())/"demo";
+    if(!std::filesystem::is_directory(resources))resources=std::filesystem::path(linux_host::exe_folder())/"../share/gt3pc/demo";
+    std::error_code ec;
+    for(auto &entry:std::filesystem::directory_iterator(resources,ec))
+        if(entry.is_regular_file())names.push_back(linux_host::wide(entry.path().filename().string()));
+    if(ec || names.empty()){*message=L"The bundled demo replay directory was not found.";return false;}
+#else
+    HMODULE inst = GetModuleHandleW(nullptr);
     EnumResourceNamesW(inst, kDemoResource, list_demo, reinterpret_cast<LONG_PTR>(&names));
+#endif
     const std::wstring folder = util::with_slash(data) + L"demo";
     if (!names.empty() && !util::make_folders(folder)) {
         *message = trf(L"The folder %s could not be created: %s.", folder.c_str(),
@@ -364,10 +379,18 @@ bool write_demos(const std::wstring &data, bool changed, int *count, std::wstrin
     }
     int written = 0;
     for (const std::wstring &name : names) {
+#if defined(__linux__)
+        std::vector<uint8_t> resource;
+        if(!read_small_file(linux_host::wide((resources/linux_host::utf8(name)).string()),16u<<20,&resource)) {
+            *message=L"A bundled demo replay could not be read.";return false;
+        }
+        const void *p=resource.data();const DWORD size=(DWORD)resource.size();
+#else
         HRSRC r = FindResourceW(inst, name.c_str(), kDemoResource);
         HGLOBAL res = r ? LoadResource(inst, r) : nullptr;
         const void *p = res ? LockResource(res) : nullptr;
         const DWORD size = r ? SizeofResource(inst, r) : 0;
+#endif
         if (p == nullptr || size == 0) {
             *message = trf(L"The demo replay %s is missing from the launcher.", name.c_str());
             return false;

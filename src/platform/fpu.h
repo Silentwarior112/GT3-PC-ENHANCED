@@ -10,8 +10,56 @@
 #pragma once
 
 #include <float.h>
+#if defined(__linux__)
+#include <fpu_control.h>
+#include <xmmintrin.h>
+#endif
 
 namespace fpu {
+
+#if defined(__linux__)
+// Keep both units: SSE handles normal arithmetic, but library code can
+// still use x87. Packing their control words also lets callbacks restore
+// the precise mode of their caller.
+inline unsigned int mode()
+{
+    fpu_control_t cw;
+    _FPU_GETCW(cw);
+    return (unsigned int)cw | (_mm_getcsr() << 16);
+}
+inline void set_mode(unsigned int value)
+{
+    fpu_control_t cw = (fpu_control_t)value;
+    _FPU_SETCW(cw);
+    _mm_setcsr(value >> 16);
+}
+inline void set_game_mode()
+{
+    unsigned int value = mode();
+    value = (value & ~0x0f00u) | 0x0e00u; // x87: truncate, 53-bit precision as on MSVC x86.
+    value |= 0xffc00000u; // SSE: exceptions masked, truncate, flush/DAZ.
+    set_mode(value);
+}
+class DefaultFpuMode {
+public:
+    DefaultFpuMode() : saved_(mode()) { set_mode(0x1f80037fu); }
+    ~DefaultFpuMode() { set_mode(saved_); }
+    DefaultFpuMode(const DefaultFpuMode &) = delete;
+    DefaultFpuMode &operator=(const DefaultFpuMode &) = delete;
+    unsigned int saved() const { return saved_; }
+private:
+    unsigned int saved_;
+};
+class ScopedFpuMode {
+public:
+    explicit ScopedFpuMode(unsigned int value) : saved_(mode()) { set_mode(value); }
+    ~ScopedFpuMode() { set_mode(saved_); }
+    ScopedFpuMode(const ScopedFpuMode &) = delete;
+    ScopedFpuMode &operator=(const ScopedFpuMode &) = delete;
+private:
+    unsigned int saved_;
+};
+#else
 
 class DefaultFpuMode {
 public:
@@ -60,5 +108,7 @@ public:
 private:
     unsigned int saved_ = 0;
 };
+
+#endif
 
 } // namespace fpu

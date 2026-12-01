@@ -19,8 +19,12 @@
 
 #include "platform/settings.h"
 
+#if defined(__linux__)
+typedef void *HWND; // DXVK Native's window handle carries an SDL_Window*.
+#else
 struct HWND__;
 typedef HWND__ *HWND;
+#endif
 
 namespace window {
 

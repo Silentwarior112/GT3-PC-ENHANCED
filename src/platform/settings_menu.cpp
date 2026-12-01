@@ -612,7 +612,11 @@ int audio_out_get() { return (int)settings::audio_output(); }
 void audio_out_set(int v) { settings::set_audio_output((settings::AudioOutput)v); }
 const char *audio_out_value(int v)
 {
+#if defined(__linux__)
+    static const char *const names[settings::kAudioOutputCount] = {"SDL SYSTEM DEFAULT"};
+#else
     static const char *const names[settings::kAudioOutputCount] = {N_("AUTO"), N_("LOW LATENCY KERNEL STREAMING"), "WINDOWS WASAPI"};
+#endif
     return v >= 0 && v < settings::kAudioOutputCount ? names[v] : "?";
 }
 
@@ -1353,8 +1357,10 @@ const char kFfbLossHelp[] = N_("FOR A WHEEL WHOSE FORCES STOP PARTWAY INTO A RAC
  * and the longest line of them all) */
 const Item kItems[] = {
     {0, N_("DISPLAY"), N_("SCREEN MODE, MENU ASPECT, VERTICAL SYNC, FRAME RATE\nAND FRAME TIMES."), kCategory},
+#if !defined(__linux__)
     {1, N_("SCREEN MODE"), N_("WINDOWED: A RESIZABLE WINDOW.\nBORDERLESS: A WINDOW COVERING THE MONITOR.\nFULLSCREEN: EXCLUSIVE, THE MONITOR'S DISPLAY MODE."),
      3, screen_get, screen_set, screen_value},
+#endif
     {1, N_("MENU ASPECT"), "",
      settings::kMenuAspectCount, menu_aspect_get, menu_aspect_set, menu_aspect_value},
     {1, N_("MOVIE ASPECT"), "",
@@ -1455,7 +1461,11 @@ const Item kItems[] = {
     {2, N_("MENU SOUND EFFECTS"), N_("THE MENUS' SOUNDS: CURSOR, DECIDE, CANCEL.\nENTER: 100%."), VOLUME(menuSe)},
     {2, N_("RACE SOUND EFFECTS"), N_("A RACE'S CARS AND COURSE. ENTER: 100%."), VOLUME(raceSe)},
     {2, N_("REPLAY SOUND EFFECTS"), N_("A REPLAY'S CARS AND COURSE. ENTER: 100%."), VOLUME(replaySe)},
+#if defined(__linux__)
+    {1, N_("AUDIO OUTPUT"), "USES THE SYSTEM'S DEFAULT AUDIO DEVICE.\nFOLLOWS DEVICE CHANGES THROUGH SDL.",
+#else
     {1, N_("AUDIO OUTPUT"), N_("KS: DIRECT-TO-DRIVER AUDIO, BEST LATENCY.\nOTHER PROGRAMS MAY NOT HAVE AUDIO\nIF YOUR AUDIO DEVICE IS NOT SHAREABLE.\nWASAPI: NORMAL WINDOWS WASAPI, WORSE AUDIO LATENCY\nAUTO: TRIES KS, ELSE WASAPI."),
+#endif
      settings::kAudioOutputCount, audio_out_get, audio_out_set, audio_out_value},
     {1, N_("AUDIO BUFFER"), N_("SHORTER: LESS LATENCY.\n AUTOMATICALLY ADJUSTS IF A CRACKLE IS DETECTED."),
      0, nullptr, nullptr, nullptr, buffer_text, buffer_step, buffer_edges},

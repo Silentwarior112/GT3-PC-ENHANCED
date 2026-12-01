@@ -35,18 +35,6 @@ namespace pglr {
 /* Command lists                                                            */
 /* ======================================================================== */
 
-void *CmdList::add(CmdType t, size_t bytes)
-{
-    size_t at = data_.size();
-    size_t total = 16 + ((bytes + 15) & ~(size_t)15);
-
-    data_.resize(at + total);
-    data_[at] = (uint8_t)t;
-    offs_.push_back((uint32_t)at);
-    keys_.push_back(0);                     /* PC: (set_last_key: the resolved runs' structure keys) */
-    return &data_[at + 16];
-}
-
 namespace {
 
 /* Frame timing (logged every GT3PC_PGL_STATS frames, default 600):
@@ -97,6 +85,9 @@ uint64_t thread_cycles()
  * over the run (-1 for its first 200 ms: not known yet). */
 double cycles_ms(uint64_t cycles)
 {
+#if defined(__linux__)
+    return (double)cycles * 1e-6; // CLOCK_THREAD_CPUTIME_ID reports nanoseconds.
+#else
     static int64_t q0;
     static uint64_t r0;
     const int64_t q = qpc();
@@ -110,6 +101,7 @@ double cycles_ms(uint64_t cycles)
     if (ms < 200.0 || r <= r0)
         return -1.0;
     return (double)cycles * ms / (double)(r - r0);
+#endif
 }
 
 CmdList g_frame;                    /* being recorded */

@@ -2,7 +2,11 @@
 #include "platform/heap_arena.h"
 #include "platform/log.h"
 
+#if defined(__linux__)
+#include <sys/mman.h>
+#else
 #include <windows.h>
+#endif
 
 #include <stdlib.h>                         /* PC (2026-11-07): getenv (GT3PC_HEAP_MB) */
 
@@ -21,9 +25,20 @@ uint32_t g_size;
 
 void *reserve(uint32_t bytes, bool low)
 {
+#if defined(__linux__)
+    void *p = mmap(low ? reinterpret_cast<void *>(0x20000000u) : nullptr, bytes,
+                   PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (p == MAP_FAILED)
+        return nullptr;
+#else
     void *p = VirtualAlloc(nullptr, bytes, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+#endif
     if (p != nullptr && low && (uintptr_t)p + bytes > 0x80000000u) {
+#if defined(__linux__)
+        munmap(p, bytes);
+#else
         VirtualFree(p, 0, MEM_RELEASE);
+#endif
         return nullptr;
     }
     return p;

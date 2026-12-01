@@ -7,7 +7,12 @@
 # /Zc:threadSafeInit-: function-local statics without the C++11 guard (its
 # lock would deadlock when the game scheduler switches threads inside a
 # static's constructor; one game thread runs at a time, as on the EE).
-set(GT3_DECOMP_OPTIONS /FI${GT3PC_ROOT}/include/pc_prelude.h /permissive /bigobj /EHsc /W0 /Zc:threadSafeInit-)
+if(MSVC)
+    set(GT3_DECOMP_OPTIONS /FI${GT3PC_ROOT}/include/pc_prelude.h /permissive /bigobj /EHsc /W0 /Zc:threadSafeInit-)
+else()
+    set(GT3_DECOMP_OPTIONS -include ${GT3PC_ROOT}/include/pc_prelude.h
+        -fno-threadsafe-statics -fpermissive -Wno-narrowing -w)
+endif()
 
 # ---- the game: the decompiled C++ of src/game --------------------------------
 file(GLOB_RECURSE GT3_GAME_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/game/*.cpp)
@@ -123,6 +128,10 @@ target_compile_options(gt3_engine PRIVATE ${GT3_DECOMP_OPTIONS})
 target_compile_definitions(gt3_engine PRIVATE GT3_PC=1)
 
 # ---- the platform layer -------------------------------------------------------
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    include(${GT3PC_ROOT}/cmake/linux.cmake)
+    return()
+endif()
 add_library(gt3_platform STATIC
     platform/log.cpp
     platform/pc_libc.cpp
@@ -220,6 +229,7 @@ target_link_libraries(gt3_media PUBLIC gt3_platform gt3_sound_native)
 # decomp's prelude; docs/renderer.md) ------------------------------------------------
 add_library(gt3_render STATIC
     engine/pgl/native/pgl_render.cpp
+    engine/pgl/native/pgl_commands.cpp
     engine/pgl/native/pgl_exec.cpp
     engine/pgl/native/pgl_targets.cpp
     engine/pgl/native/pgl_textures.cpp
@@ -245,6 +255,8 @@ add_library(gt3_render STATIC
     engine/pgl/native/vif_model.cpp
 )
 target_include_directories(gt3_render PUBLIC ${GT3PC_ROOT}/src)
+include(${GT3PC_ROOT}/cmake/pgl-shaders.cmake)
+gt3pc_embed_pgl_shaders(gt3_render)
 target_link_libraries(gt3_render PUBLIC gt3_platform dbghelp dwrite)
 
 # ---- the executable -------------------------------------------------------------

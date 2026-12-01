@@ -6,6 +6,13 @@
 #include "platform/log.h"
 
 #include <windows.h>
+#if defined(__linux__)
+#include "platform/linux/host.h"
+#include <filesystem>
+#include <cstdlib>
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#endif
 
 #include <mutex>
 #include <string.h>
@@ -113,6 +120,45 @@ struct Wide {
 };
 std::mutex g_wideLock;
 std::unordered_map<uint32_t, Wide> g_wide;
+#if defined(__linux__)
+const Wide &wide_glyph(uint32_t c)
+{
+    std::lock_guard<std::mutex> lock(g_wideLock);
+    auto it=g_wide.find(c);if(it!=g_wide.end())return it->second;
+    static FT_Library library=nullptr;static FT_Face face=nullptr;static bool tried=false;
+    if(!tried){
+        tried=true;std::string path;
+        if(auto chosen=getenv("GT3PC_UI_FONT"))path=chosen;
+        else {
+            std::error_code ec;
+            std::filesystem::recursive_directory_iterator files("/usr/share/fonts",std::filesystem::directory_options::skip_permission_denied,ec),end;
+            for(;!ec && files!=end;files.increment(ec)) {
+                auto name=files->path().filename().string();
+                for(char &ch:name)ch=(char)tolower((unsigned char)ch);
+                if((name.find("cjk")!=name.npos || name.find("gothic")!=name.npos || name.find("ipag")!=name.npos)
+                   && (files->path().extension()==".ttc" || files->path().extension()==".otf" || files->path().extension()==".ttf")) {
+                    path=files->path().string();break;
+                }
+            }
+        }
+        if(!path.empty() && FT_Init_FreeType(&library)==0 && FT_New_Face(library,path.c_str(),0,&face)==0)
+            FT_Set_Pixel_Sizes(face,0,12);
+        else pclog::write("overlay: no CJK font found; GT3PC_UI_FONT can name a TrueType/OpenType font");
+    }
+    Wide w{};w.advance=c>=0x2e80?12:6;
+    if(face && FT_Get_Char_Index(face,c)!=0 && FT_Load_Char(face,c,FT_LOAD_RENDER|FT_LOAD_TARGET_MONO|FT_LOAD_MONOCHROME)==0){
+        auto glyph=face->glyph;auto &bitmap=glyph->bitmap;
+        w.advance=glyph->advance.x>6*64?12:6;
+        for(unsigned y=0;y<bitmap.rows;y++)for(unsigned x=0;x<bitmap.width;x++){
+            int dx=(int)x+glyph->bitmap_left,dy=(int)y+10-glyph->bitmap_top;
+            if(dx>=0 && dx<12 && dy>=0 && dy<12 && (bitmap.buffer[(int)y*bitmap.pitch+x/8]&(0x80>>(x%8))))
+                w.rows[dy]|=(uint16_t)(0x800>>dx);
+        }
+        w.drawn=true;
+    }
+    return g_wide.emplace(c,w).first->second;
+}
+#else
 HDC g_wideDc;
 HBITMAP g_wideBmp;
 HFONT g_wideFont;
@@ -174,6 +220,7 @@ const Wide &wide_glyph(uint32_t c)
     }
     return g_wide.emplace(c, w).first->second;
 }
+#endif
 
 /* The next character of a UTF-8 string (a byte that starts no valid sequence:
  * itself, as Latin-1). */

@@ -244,7 +244,9 @@ void still_cache_prepare()
     host_file_list(kStills, add_still, nullptr);
     /* The decoder's code in memory, and kept there: the first still shown does
      * not read it from the disk either. */
+#if defined(_WIN32)
     LoadLibraryW(L"windowscodecs.dll");
+#endif
     if (!g_stills.empty()) {
         const Still &s = g_stills.begin()->second;
         std::vector<uint8_t> rgba;

@@ -21,7 +21,11 @@
 
 #include <windows.h>
 #include <dxgi.h>
+#if defined(__linux__)
+#include "platform/png_image.h"
+#else
 #include <wincodec.h>
+#endif
 
 #include "platform/log.h"
 #include "platform/settings.h"
@@ -245,6 +249,7 @@ struct Image {
 constexpr uint32_t kMaxSide = 8192;
 
 /* (a worker's: COM is its own) */
+#if !defined(__linux__)
 IWICImagingFactory *wic()
 {
     static thread_local IWICImagingFactory *f = nullptr;
@@ -254,10 +259,17 @@ IWICImagingFactory *wic()
     }
     return f;
 }
+#endif
 
 /* A .png / .jpg file (any format WIC reads). */
 bool wic_decode(const std::wstring &path, Image &out)
 {
+#if defined(__linux__)
+    std::vector<uint8_t> bytes;int w=0,h=0;
+    if(!read_file(path,bytes) || !png_image::decode(bytes.data(),bytes.size(),&out.px,&w,&h))return false;
+    if((uint32_t)w>kMaxSide || (uint32_t)h>kMaxSide){out.px.clear();return false;}
+    flight_take((size_t)w*h*10);out.w=(uint32_t)w;out.h=(uint32_t)h;return true;
+#else
     IWICImagingFactory *f = wic();
     if (f == nullptr)
         return false;
@@ -285,12 +297,18 @@ bool wic_decode(const std::wstring &path, Image &out)
     if (dec != nullptr)
         dec->Release();
     return ok;
+#endif
 }
 
 /* w x h texels (the GS's alpha) as a PNG with the usual alpha: min(2 a,
  * 255). */
 bool png_write(const std::wstring &path, const uint32_t *px, uint32_t w, uint32_t h)
 {
+#if defined(__linux__)
+    std::vector<uint32_t> rgba(px,px+(size_t)w*h);
+    for(auto &p:rgba){auto a=p>>24;p=(p&0xffffff)|((a>=128?255:a*2)<<24);}
+    return png_image::encode_file(path,(const uint8_t *)rgba.data(),(int)w,(int)h,1.0,true);
+#else
     IWICImagingFactory *f = wic();
     if (f == nullptr)
         return false;
@@ -330,6 +348,7 @@ bool png_write(const std::wstring &path, const uint32_t *px, uint32_t w, uint32_
     if (!ok)
         DeleteFileW(part.c_str());
     return ok;
+#endif
 }
 
 /* The next mip level: 2 x 2 texels averaged, each channel by itself.  (Not
@@ -1645,7 +1664,7 @@ size_t budget_bytes()
     if (budget == 0) {
         uint64_t vram = 0;
         IDXGIDevice *dx = nullptr;
-        if (SUCCEEDED(dev()->QueryInterface(IID_PPV_ARGS(&dx)))) {
+        if (SUCCEEDED(dev()->QueryInterface(__uuidof(IDXGIDevice), (void **)&dx))) {
             IDXGIAdapter *ad = nullptr;
             if (SUCCEEDED(dx->GetAdapter(&ad))) {
                 DXGI_ADAPTER_DESC d;

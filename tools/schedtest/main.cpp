@@ -22,6 +22,7 @@
 #include <atomic>
 #include <string>
 #include <vector>
+#include <cstdlib>
 
 static std::vector<std::string> g_trace;
 static int g_failures;
@@ -280,5 +281,12 @@ int main()
     sched::start_main_thread(game_main, nullptr, 1, 1 << 20);
     for (int i = 0; i < 200 && !g_done; i++)
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    return g_failures ? 1 : 0;
+    if (!g_done) {
+        printf("FAIL: scheduler timed out\n");
+        g_failures++;
+    }
+    // The scheduler's game threads live until process exit; do not destroy
+    // their condition variables underneath them.
+    fflush(nullptr);
+    std::_Exit(g_failures ? 1 : 0);
 }

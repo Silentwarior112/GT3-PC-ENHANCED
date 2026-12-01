@@ -10,6 +10,9 @@
 #include <thread>
 
 #include <float.h>                              /* __control87_2 */
+#if defined(__linux__)
+#include <fpu_control.h>
+#endif
 #include <stdlib.h>                             /* getenv, atoi */
 #include <emmintrin.h>                          /* _mm_pause, _mm_getcsr, _mm_setcsr */
 
@@ -20,7 +23,11 @@ enum { kMaxWorkers = 16 };
 /* The x87 control word bits a job takes from its caller: the exception
  * masks, the rounding and the precision.  (The SSE unit's MXCSR is copied
  * whole: its rounding, flush-to-zero and denormals-are-zero.) */
+#if defined(__linux__)
+const unsigned int kX87Mask = 0x0f3f;
+#else
 const unsigned int kX87Mask = _MCW_EM | _MCW_RC | _MCW_PC;
+#endif
 
 /* The pool's job (one at a time).  The plain fields are written under mtx
  * while no worker is inside a job; a worker copies them under mtx. */
@@ -49,7 +56,14 @@ void use_fpu_mode(unsigned int x87, unsigned int csr)
 {
     unsigned int cur = 0;
 
+#if defined(__linux__)
+    fpu_control_t cw;
+    _FPU_GETCW(cw);
+    cw = (fpu_control_t)((cw & ~kX87Mask) | (x87 & kX87Mask));
+    _FPU_SETCW(cw);
+#else
     __control87_2(x87, kX87Mask, &cur, nullptr);
+#endif
     _mm_setcsr(csr);
 }
 
@@ -154,7 +168,13 @@ void pc_physics_run(PcCarJob job, void *ctx, int first, int last)
             job(ctx, i);
         return;
     }
+#if defined(__linux__)
+    fpu_control_t cw;
+    _FPU_GETCW(cw);
+    x87 = cw;
+#else
     __control87_2(0, 0, &x87, nullptr);
+#endif
     {
         std::lock_guard<std::mutex> lock(p->mtx);
 

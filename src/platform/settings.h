@@ -691,7 +691,11 @@ void set_replay_depth_of_field(ReplayDepthOfField d);
  * auto | ks | wasapi; PC (2026-11-15, user request) wasapi by default (was
  * auto). */
 enum class AudioOutput { automatic, ks, wasapi };
+#if defined(__linux__)
+constexpr int kAudioOutputCount = 1;
+#else
 constexpr int kAudioOutputCount = 3;
+#endif
 AudioOutput audio_output();
 void set_audio_output(AudioOutput out);
 const char *audio_output_name(AudioOutput out);     /* the ini value */

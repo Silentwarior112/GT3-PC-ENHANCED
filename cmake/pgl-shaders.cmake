@@ -1,0 +1,8 @@
+function(gt3pc_embed_pgl_shaders target)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${GT3PC_ROOT}/src/engine/pgl/native/shaders/pgl.hlsl")
+    file(READ "${GT3PC_ROOT}/src/engine/pgl/native/shaders/pgl.hlsl" GT3PC_PGL_HLSL)
+    set(dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    file(MAKE_DIRECTORY "${dir}")
+    configure_file("${GT3PC_ROOT}/cmake/pgl_shaders.inc.in" "${dir}/pgl_shaders.inc" @ONLY)
+    target_include_directories(${target} PRIVATE "${dir}")
+endfunction()

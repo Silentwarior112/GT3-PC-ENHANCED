@@ -14,6 +14,72 @@ Then open the launcher, extract the game files from any of the three main versio
 or run the game from a disc file directly,
 configure the settings, and play.
 
+## Native Linux port
+
+The Linux port is under development. It builds native 32-bit x86 executables
+and uses **KMS/DRM only** for display output. X11, Wayland, offscreen and dummy
+video backends are disabled. Run the game from an active text console with
+access to the DRM card and input devices. SDL3 handles the console, input and
+audio; DXVK Native translates the renderer's D3D11 calls to Vulkan. The shader
+compiler is standalone vkd3d-shader, fonts use FreeType, and mod movie/image
+decoding uses FFmpeg. These are native Linux libraries.
+
+Build requirements are CMake 3.25+, Ninja, GCC/G++ with 32-bit multilib support,
+Make, Flex, Bison, patch, EGL headers, and 32-bit libdrm, GBM, zlib and C/C++
+runtime development libraries. Runtime needs a 32-bit Vulkan loader/driver,
+DRM/GBM, and an SDL-supported audio backend. CMake downloads the remaining
+pinned dependencies with SHA-256 verification into `third_party/`.
+
+```sh
+cmake --preset linux
+cmake --build --preset linux -j
+ctest --test-dir build/linux --output-on-failure
+build/linux/bin/gt3pc --video-info
+```
+
+The native launcher is a command-line installer and starter. To prepare a disc
+for direct playback, or extract and convert it, use one of:
+
+```sh
+build/linux/bin/gt3launcher --disc /path/to/game.iso
+build/linux/bin/gt3launcher --install /path/to/game.iso
+```
+
+ISO and CHD images are supported. Then, from the text console, run
+`build/linux/bin/gt3launcher --play`. F2 opens the game's settings and bindings.
+`SDL_KMSDRM_DEVICE_INDEX=1` selects `/dev/dri/card1` if the automatic selection
+needs overriding. `[Display] Width`, `Height` and `Refresh` in the INI select a
+supported mode; zero uses the display's default mode.
+Mesa uses linear scanout buffers by default to avoid a tiled-framebuffer
+rejection observed with 32-bit RADV on the RX 9070 XT. Scene rendering stays
+on the GPU. `GT3PC_KMS_SCANOUT=native` selects the driver's usual scanout path.
+
+Settings are in `$XDG_CONFIG_HOME/gt3pc/gt3pc.ini` (normally
+`~/.config/gt3pc/gt3pc.ini`). Data, saves, screenshots and logs are in
+`$XDG_DATA_HOME/gt3pc/` (normally `~/.local/share/gt3pc/`). `--data` selects an
+existing installed data folder and `--shared` selects a settings folder.
+
+`cmake --install build/linux --prefix /your/prefix` installs the executables,
+bundled native libraries, language catalogues, demo overrides and licence
+notices. Keep that tree together when moving it. The system's 32-bit Vulkan
+driver and DRM/audio libraries remain runtime requirements.
+
+For diagnostics, `gt3pc --renderer-test --run-for 10` compiles the renderer's
+shaders, verifies an overlay pixel through GPU readback, presents a KMS frame,
+and writes `screenshots/renderer-test.png`. `gt3pc --run-for 30 --capture-on-exit` bounds
+a real-disc boot and requests a screenshot before closing. During a bounded
+test, `--test-keys '8:Return,12:Z'` injects short keyboard presses at those times.
+The automated host,
+scheduler and backend checks pass, including separately tested PNG and
+H.264/AAC decoding. Direct KMS presentation and a bounded real-disc boot pass
+with the scanout workaround; complete menu/race graphics and gameplay remain
+under validation.
+
+The Windows launcher GUI and its managers are not ported yet; mod movie
+decoding currently uses FFmpeg on the CPU. Hardware controller force feedback,
+multiple displays and console switching still need live testing. Windows-only
+development tools are outside the default Linux build.
+
 
 
 # Perfect 1:1 parity with the PlayStation 2 original, only better:

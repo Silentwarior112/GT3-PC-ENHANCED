@@ -20,7 +20,7 @@
  * C++ ABI (no virtual functions): the plain records read from the game's
  * files and saves must keep the PS2 layout.  Polymorphic classes have
  * MSVC's own layout (vptr first). */
-#if defined(__cplusplus) && defined(_MSC_VER)
+#if defined(__cplusplus) && (defined(_MSC_VER) || defined(__linux__))
 #include <type_traits>
 #define EGCS_SIZE(T, n) \
     static_assert(std::is_polymorphic<T>::value || sizeof(T) == (n), "PS2 size of " #T)

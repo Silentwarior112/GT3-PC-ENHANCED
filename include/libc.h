@@ -85,7 +85,9 @@ float  pc_tanf(float x);
 #define tanf        pc_tanf
 #undef  RAND_MAX
 #define RAND_MAX    0x7FFFFFFF
+#ifdef _WIN32
 #define strcasecmp  _stricmp
 #define strncasecmp _strnicmp
+#endif
 
 #endif /* BOOT_LIBC_H */

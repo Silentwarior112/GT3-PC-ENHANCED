@@ -5,6 +5,11 @@
 #include "platform/ui_text_check.h"           /* the rule a translation keeps (tools/lang_sync's too) */
 
 #include <windows.h>
+#if defined(__linux__)
+#include "platform/linux/host.h"
+#include <fstream>
+#include <iterator>
+#endif
 
 #include <atomic>
 #include <cctype>
@@ -202,6 +207,14 @@ const Catalogue *load(int lang)
         for (; code[i] != '\0' && i + 1 < sizeof(name); i++)
             name[i] = (char)toupper((unsigned char)code[i]);
         name[i] = '\0';
+#if defined(__linux__)
+        std::ifstream stream(linux_host::exe_folder()+"lang/"+code+".po",std::ios::binary);
+        if(!stream){stream.clear();stream.open(linux_host::exe_folder()+"../share/gt3pc/lang/"+code+".po",std::ios::binary);}
+        if(stream) {
+            std::string bytes((std::istreambuf_iterator<char>(stream)),std::istreambuf_iterator<char>());
+            parse(*c,bytes.data(),bytes.size(),code);c->present=true;
+        }
+#else
         HMODULE m = GetModuleHandleA(nullptr);
         HRSRC r = FindResourceA(m, name, "GT3LANG");
         HGLOBAL h = r != nullptr ? LoadResource(m, r) : nullptr;
@@ -210,6 +223,7 @@ const Catalogue *load(int lang)
             parse(*c, data, SizeofResource(m, r), code);
             c->present = true;
         }
+#endif
         pclog::write("ui_text: %s: %d translations%s", code, c->count, c->present ? "" : " (no catalogue built in)");
     }
     g_cats[lang] = c;
@@ -268,11 +282,19 @@ const wchar_t *native_name_w(int lang)
 
 int windows_language()
 {
+#if defined(__linux__)
+    const char *locale=getenv("LC_ALL");
+    if(!locale || !*locale)locale=getenv("LC_MESSAGES");
+    if(!locale || !*locale)locale=getenv("LANG");
+    if(locale)for(int i=0;i<kCount;i++)if(strncmp(locale,kLangs[i].code,2)==0)return i;
+    return kEnglish;
+#else
     const WORD primary = PRIMARYLANGID(GetUserDefaultUILanguage());
     for (int i = 0; i < kCount; i++)
         if (kLangs[i].primary == primary)
             return i;
     return kEnglish;
+#endif
 }
 
 int resolve(int setting)
@@ -327,7 +349,11 @@ std::string trf(const char *english, ...)
     const char *f = ui_text::tr(english);
     va_list ap;
     va_start(ap, english);
+#if defined(__linux__)
+    const int n = vsnprintf(nullptr,0,f,ap);
+#else
     const int n = _vscprintf(f, ap);
+#endif
     va_end(ap);
     if (n <= 0)
         return std::string();
@@ -341,6 +367,27 @@ std::string trf(const char *english, ...)
 std::wstring trf(const wchar_t *english, ...)
 {
     const wchar_t *f = ui_text::tr(english);
+#if defined(__linux__)
+    // MSVC's wide printf treats %s as wchar_t*. POSIX requires %ls.
+    std::wstring format;
+    bool conversion=false,length=false;
+    for(auto p=f;*p;++p) {
+        if(!conversion){format+=*p;if(*p==L'%'){conversion=true;length=false;}continue;}
+        if(*p==L'%'){format+=*p;conversion=false;continue;}
+        if(*p==L'l' || *p==L'h')length=true;
+        if(wcschr(L"diouxXfFeEgGaAcCsSpn",*p)) {
+            if(*p==L's' && !length)format+=L'l';
+            format+=*p==L'S'?L's':*p;
+            conversion=false;
+        }else format+=*p;
+    }
+    for(size_t size=256;size<=4u*1024*1024;size*=2) {
+        std::wstring out(size,L'\0');va_list ap;va_start(ap,english);
+        int n=vswprintf(out.data(),size,format.c_str(),ap);va_end(ap);
+        if(n>=0){out.resize((size_t)n);return out;}
+    }
+    return {};
+#else
     va_list ap;
     va_start(ap, english);
     const int n = _vscwprintf(f, ap);
@@ -352,4 +399,5 @@ std::wstring trf(const wchar_t *english, ...)
     vswprintf(&out[0], (size_t)n + 1, f, ap);
     va_end(ap);
     return out;
+#endif
 }

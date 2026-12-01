@@ -23,8 +23,12 @@ static RaceRandom g_00353250;                   /* 0x00353250 */
  * CPU's time-stamp counter (docs/system.md 2.5).  The intrinsic is declared
  * here, not through <intrin.h> (game files include no compiler library
  * headers). */
+#ifdef _MSC_VER
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
+#else
+#include <x86intrin.h>
+#endif
 static inline u32 cop0_random(void)
 {
     return (u32)(__rdtsc() % 48);

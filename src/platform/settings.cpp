@@ -104,8 +104,13 @@ const char *const kAaNames[kAntiAliasingCount] = {"off",   "fxaa",  "msaa2", "ms
                                                   "msaa8", "agss2", "agss4", "agss8"};     /* (PC 2026-11-15: AGSS) */
 
 const char kAudio[] = "Audio";
+#if defined(__linux__)
+const char *const kAudioNames[kAudioOutputCount] = {"auto"};
+std::atomic<int> g_audioOut{(int)AudioOutput::automatic};
+#else
 const char *const kAudioNames[kAudioOutputCount] = {"auto", "ks", "wasapi"};
 std::atomic<int> g_audioOut{(int)AudioOutput::wasapi};     /* (PC 2026-11-15: the default; was automatic) */
+#endif
 std::atomic<double> g_audioBuffer{2.0};
 std::atomic<int> g_audioGen{0};
 
@@ -365,6 +370,9 @@ void load()
         d.mode = DisplayMode::borderless;
     else if (_stricmp(mode, "fullscreen") == 0)
         d.mode = DisplayMode::fullscreen;
+#if defined(__linux__)
+    d.mode = DisplayMode::fullscreen; // Direct KMS scanout.
+#endif
     d.width = read_int("Width", 0);
     d.height = read_int("Height", 0);
     if (d.width < 640 || d.height < 480)
@@ -629,8 +637,13 @@ void load()
         char out[16] = "", buf[32] = "";
         /* PC (2026-11-15, user request: "Audio Output: Windows Wasapi is the
          * default"): no key, or a value not known, wasapi (was auto) */
+#if defined(__linux__)
+        GetPrivateProfileStringA(kAudio, "Output", "auto", out, sizeof(out), ini_path().c_str());
+        int v = (int)AudioOutput::automatic;
+#else
         GetPrivateProfileStringA(kAudio, "Output", "wasapi", out, sizeof(out), ini_path().c_str());
         int v = (int)AudioOutput::wasapi;
+#endif
         for (int i = 0; i < kAudioOutputCount; i++)
             if (_stricmp(out, kAudioNames[i]) == 0)
                 v = i;
@@ -2396,6 +2409,9 @@ void set_interface_language(int lang)
 
 void set_display_mode(DisplayMode m)
 {
+#if defined(__linux__)
+    m = DisplayMode::fullscreen;
+#endif
     if (m != DisplayMode::windowed && m != DisplayMode::borderless && m != DisplayMode::fullscreen)
         return;
     if (m == g_display.mode)

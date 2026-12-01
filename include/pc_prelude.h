@@ -7,6 +7,15 @@
 #ifndef PC_PRELUDE_H
 #define PC_PRELUDE_H
 
+#include <stdint.h>
+#if defined(__linux__)
+#include <strings.h>
+#include <x86intrin.h>
+#define _stricmp strcasecmp
+#define _strnicmp strncasecmp
+#define _byteswap_ulong __builtin_bswap32
+#endif
+
 #ifdef _MSC_VER
 #include <malloc.h>                 /* _alloca */
 #ifdef __cplusplus

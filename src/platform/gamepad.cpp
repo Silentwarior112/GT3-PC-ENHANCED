@@ -625,20 +625,30 @@ void thread_main(std::promise<bool> *started)
 {
     /* no SDL window: the controllers count whatever window has the focus */
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+#if !defined(__linux__)
     if (!SDL_Init(SDL_INIT_GAMEPAD)) {
         pclog::write("pad: SDL3 did not start (%s): keyboard only", SDL_GetError());
         started->set_value(false);
         return;
     }
+#endif
     /* PC (2026-11-20): the wheels' force feedback (wheel_ffb.h) */
+#if defined(__linux__)
+    g_haptic = SDL_WasInit(SDL_INIT_HAPTIC) != 0;
+#else
     g_haptic = SDL_InitSubSystem(SDL_INIT_HAPTIC);
+#endif
     if (!g_haptic)
         pclog::write("wheel: SDL's haptics did not start (%s): no force feedback", SDL_GetError());
     started->set_value(true);
 
     while (!g_quit) {
         SDL_Event e;
+#if defined(__linux__)
+        while (SDL_PeepEvents(&e, 1, SDL_GETEVENT, SDL_EVENT_JOYSTICK_AXIS_MOTION, SDL_EVENT_FINGER_DOWN - 1) > 0) {
+#else
         while (SDL_PollEvent(&e)) {
+#endif
             if (e.type == SDL_EVENT_GAMEPAD_ADDED)
                 plug(e.gdevice.which);
             else if (e.type == SDL_EVENT_GAMEPAD_REMOVED)
@@ -737,13 +747,22 @@ void thread_main(std::promise<bool> *started)
             SDL_CloseJoystick(g_devSlots[d].joy);
             g_devSlots[d] = DeviceSlot();
         }
+#if !defined(__linux__)
     SDL_Quit();
+#endif
 }
 
 } // namespace
 
 bool init()
 {
+#if defined(__linux__)
+    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
+        pclog::write("SDL controllers: %s", SDL_GetError());
+        return false;
+    }
+    SDL_InitSubSystem(SDL_INIT_HAPTIC);
+#else
     /* SDL3.dll is delay-loaded: loaded here from the game's folder (not the
      * working folder), no SDL function is called without it */
     HMODULE dll = LoadLibraryExW(L"SDL3.dll", nullptr, LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
@@ -751,6 +770,7 @@ bool init()
         pclog::write("pad: SDL3.dll not found next to the game: keyboard only");
         return false;
     }
+#endif
     int v = SDL_GetVersion();
     if (SDL_VERSIONNUM_MAJOR(v) != 3 || SDL_VERSIONNUM_MINOR(v) < SDL_MINOR_VERSION) {
         pclog::write("pad: SDL3.dll is version %d.%d.%d, %d.%d or later is needed: keyboard only",

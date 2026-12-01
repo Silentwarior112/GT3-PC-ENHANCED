@@ -159,7 +159,8 @@ public:
      * it, updateMode0 sets its target and reads it. */
     CameraZoomSpring     zoomSpring;        /* 0x2484 */
 };
-EGCS_SIZE(CameraView, 0x3780);              /* PC: PS2 0x24C0 (the selector's and chooser's tables of 7) */
+/* Contains polymorphic cameras whose layout follows the host C++ ABI. */
+EGCS_SIZE_ABI(CameraView, 0x3780);          /* PC: PS2 0x24C0 (the selector's and chooser's tables of 7) */
 
 /* RaceCameraBase (typeinfo __tf14RaceCameraBase 0x0020A290, T383): its own
  * header, which the race display's includes too (its type name's place). */

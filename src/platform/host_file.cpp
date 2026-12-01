@@ -127,6 +127,10 @@ bool narrow(const std::wstring &w, std::string *out)
 /* A Windows path given whole, not a path of the data folder (host_file.h). */
 bool system_path(const char *p)
 {
+#if defined(__linux__)
+    if (p[0] == '/')
+        return true;
+#endif
     return (p[0] == '\\' && p[1] == '\\') ||
            (isalpha((unsigned char)p[0]) && p[1] == ':' && (p[2] == '\\' || p[2] == '/'));
 }

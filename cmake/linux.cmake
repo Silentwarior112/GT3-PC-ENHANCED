@@ -1,0 +1,70 @@
+# Native Linux targets. The decompiled game keeps its original 32-bit ABI.
+find_package(Threads REQUIRED)
+add_subdirectory(${GT3PC_ROOT}/tools/schedtest ${CMAKE_BINARY_DIR}/tools/schedtest)
+include(${GT3PC_ROOT}/cmake/linux-dependencies.cmake)
+include(${GT3PC_ROOT}/cmake/vulkan.cmake)
+add_library(gt3_linux_host STATIC platform/linux/host.cpp platform/linux/keys.cpp)
+target_include_directories(gt3_linux_host PUBLIC
+    ${GT3PC_ROOT}/src/platform/linux/compat ${GT3PC_ROOT}/src)
+target_compile_options(gt3_linux_host PUBLIC -include ${GT3PC_ROOT}/src/platform/linux/crt.h)
+target_compile_definitions(gt3_linux_host PUBLIC _FILE_OFFSET_BITS=64 _TIME_BITS=64)
+target_link_libraries(gt3_linux_host PUBLIC SDL3::SDL3 gt3_dxvk_d3d11 gt3_dxvk_dxgi Threads::Threads)
+
+include(${GT3PC_ROOT}/cmake/sqlite.cmake)
+include(${GT3PC_ROOT}/cmake/chd.cmake)
+add_subdirectory(engine/sound/native)
+
+file(GLOB platform_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/platform/*.cpp")
+foreach(name audio audio_ks crash file_alert gpu log memstat paths png_image sample_prof window)
+    list(REMOVE_ITEM platform_sources "${CMAKE_CURRENT_SOURCE_DIR}/platform/${name}.cpp")
+endforeach()
+add_library(gt3_platform STATIC ${platform_sources}
+    platform/linux/audio.cpp platform/linux/crash.cpp platform/linux/file_alert.cpp
+    platform/linux/gpu.cpp platform/linux/log.cpp platform/linux/memstat.cpp platform/linux/paths.cpp
+    platform/linux/png_image.cpp platform/linux/sample_prof.cpp platform/linux/window.cpp
+    platform/linux/shader.cpp platform/linux/util.cpp
+    launcher/iso9660.cpp launcher/chd_image.cpp launcher/volume.cpp launcher/inflate.cpp)
+target_include_directories(gt3_platform PUBLIC ${GT3PC_ROOT}/include ${GT3PC_ROOT}/src)
+target_link_libraries(gt3_platform PUBLIC gt3_linux_host gt3_sqlite gt3_chd gt3_sound_native
+    gt3_vkd3d_shader gt3_ffmpeg freetype ${CMAKE_DL_LIBS})
+add_dependencies(gt3_platform gt3_ffmpeg_build)
+
+include(${CMAKE_CURRENT_SOURCE_DIR}/engine/media/native/sources.cmake)
+list(REMOVE_ITEM GT3_MEDIA_SERVICE_SOURCES
+    "${GT3_MEDIA_NATIVE_DIR}/mp4_movie.cpp" "${GT3_MEDIA_NATIVE_DIR}/mp4_gpu.cpp")
+add_library(gt3_media STATIC ${GT3_MEDIA_NATIVE_SOURCES} ${GT3_MEDIA_SERVICE_SOURCES}
+    platform/linux/mp4_movie.cpp platform/linux/mp4_gpu.cpp)
+target_link_libraries(gt3_media PUBLIC gt3_platform)
+
+file(GLOB render_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/engine/pgl/native/*.cpp")
+add_library(gt3_render STATIC ${render_sources})
+include(${GT3PC_ROOT}/cmake/pgl-shaders.cmake)
+gt3pc_embed_pgl_shaders(gt3_render)
+target_link_libraries(gt3_render PUBLIC gt3_platform)
+
+add_executable(gt3pc main/linux_main.cpp main/static_inits.cpp
+    $<TARGET_OBJECTS:gt3_game> $<TARGET_OBJECTS:gt3_engine>)
+target_link_libraries(gt3pc PRIVATE -Wl,--start-group gt3_platform gt3_media gt3_render -Wl,--end-group)
+target_link_options(gt3pc PRIVATE -rdynamic)
+set_target_properties(gt3pc PROPERTIES INSTALL_RPATH "$ORIGIN/../lib/gt3pc")
+add_custom_command(TARGET gt3pc POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${GT3PC_ROOT}/lang" "$<TARGET_FILE_DIR:gt3pc>/lang")
+
+add_executable(gt3launcher launcher/linux_main.cpp launcher/install.cpp launcher/disc_files.cpp
+    launcher/gameconf.cpp launcher/databases.cpp launcher/music.cpp launcher/stills.cpp launcher/image_packs.cpp)
+target_link_libraries(gt3launcher PRIVATE -Wl,--start-group gt3_platform gt3_media gt3_render -Wl,--end-group)
+set_target_properties(gt3launcher PROPERTIES INSTALL_RPATH "$ORIGIN/../lib/gt3pc")
+add_custom_command(TARGET gt3launcher POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${GT3PC_ROOT}/demo" "$<TARGET_FILE_DIR:gt3launcher>/demo"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${GT3PC_ROOT}/lang" "$<TARGET_FILE_DIR:gt3launcher>/lang")
+
+if(BUILD_TESTING)
+    add_executable(linux_host_test ${GT3PC_ROOT}/tools/linux_host/main.cpp)
+    target_link_libraries(linux_host_test PRIVATE -Wl,--start-group gt3_platform gt3_media gt3_render -Wl,--end-group)
+    add_test(NAME linux_host COMMAND linux_host_test)
+    add_test(NAME scheduler COMMAND schedtest)
+    add_test(NAME kms_backend COMMAND gt3pc --video-info)
+    set_tests_properties(linux_host scheduler kms_backend PROPERTIES TIMEOUT 30)
+endif()
+
+include(${GT3PC_ROOT}/cmake/linux-install.cmake)

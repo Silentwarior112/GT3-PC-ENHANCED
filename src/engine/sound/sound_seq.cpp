@@ -530,6 +530,7 @@ int snd_voice_alloc(int priority)
     }
 
     if (best != NULL) {
+        {
         s8 *owner = best->owner;
 
         if (owner != NULL) {
@@ -541,6 +542,7 @@ int snd_voice_alloc(int priority)
         best->dirty = 0;
         best->keyOffReq = 1;
         best->keyOnReq = 0;
+        }
     take:
         best->priority = priority;
     }

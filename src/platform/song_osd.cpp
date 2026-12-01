@@ -46,6 +46,9 @@ bool live()
  * and signs spelled out, anything else '?'. */
 std::string fold(const char *text)
 {
+#if defined(__linux__)
+    return text ? text : ""; // The native panel font accepts UTF-8 directly.
+#else
     std::string out;
     if (text == nullptr)
         return out;
@@ -89,6 +92,7 @@ std::string fold(const char *text)
         }
     }
     return out;
+#endif
 }
 
 /* "UP (,) PREVIOUS": hotkey h's device and key, then what it does (PC

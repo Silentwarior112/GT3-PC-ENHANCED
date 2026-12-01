@@ -82,6 +82,7 @@ public:
 };
 
 } /* namespace gt2k_game */
-EGCS_SIZE(gt2k_game::MenuStatus, 0x4A48);
+/* The two polymorphic GarageCar members follow the host compiler's ABI. */
+EGCS_SIZE_ABI(gt2k_game::MenuStatus, 0x4A48);
 
 #endif /* GAME_T427_MENU_STATUS_H */

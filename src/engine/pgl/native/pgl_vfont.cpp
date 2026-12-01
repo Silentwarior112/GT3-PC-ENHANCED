@@ -41,8 +41,16 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#if defined(__linux__)
+#include "platform/linux/host.h"
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#include FT_OUTLINE_H
+#include FT_TRUETYPE_TABLES_H
+#else
 #include <d2d1.h>
 #include <dwrite_1.h>
+#endif
 
 #include "engine/pgl/native/gs_tex1.h"
 #include "engine/pgl/native/gs_tex_space.h"
@@ -108,10 +116,15 @@ struct Outline {
 
 struct FontFile {
     std::string path;               /* the host path (the log) */
+#if defined(__linux__)
+    FT_Face face=nullptr;
+    struct {unsigned designUnitsPerEm=0,capHeight=0,ascent=0,descent=0;} m;
+#else
     IDWriteFontFace *face = nullptr;
     IDWriteFontFace1 *face1 = nullptr;
-    bool kerns = false;
     DWRITE_FONT_METRICS m = {};
+#endif
+    bool kerns = false;
     std::unordered_map<uint16_t, Outline> outlines;
     std::unordered_map<uint32_t, float> kern;   /* (a << 16 | b) -> ems */
 };
@@ -152,7 +165,11 @@ struct VFace {
 constexpr uint32_t kKanjiKey = 0x10000u;
 constexpr int kTimeDash = 0x7F;             /* race_format_time's "-'--.---" */
 
+#if defined(__linux__)
+FT_Library g_dw;
+#else
 IDWriteFactory *g_dw;
+#endif
 bool g_dwFailed;
 std::unordered_map<std::string, std::unique_ptr<FontFile>> g_files;     /* host path (lower) -> font, null: unusable */
 std::unordered_map<std::string, std::unique_ptr<VFace>> g_faces;        /* "path|face" */
@@ -189,8 +206,12 @@ bool dw_init()
         return true;
     if (g_dwFailed)
         return false;
+#if defined(__linux__)
+    if(FT_Init_FreeType(&g_dw)!=0) {
+#else
     if (FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
                                    reinterpret_cast<IUnknown **>(&g_dw)))) {
+#endif
         g_dwFailed = true;
         pclog::write("PC: vector fonts: DirectWrite is not available: the bitmap fonts are drawn");
         return false;
@@ -216,6 +237,17 @@ FontFile *load_font(const std::string &hostPath)
     if (host_file_full_path(hostPath.c_str(), full, sizeof(full)) != 0 ||
         MultiByteToWideChar(CP_ACP, 0, full, -1, wide, 1024) <= 0)
         return nullptr;
+#if defined(__linux__)
+    FT_Face face;
+    if(FT_New_Face(g_dw,linux_host::path(full).c_str(),0,&face)!=0)return nullptr;
+    auto f=std::make_unique<FontFile>();f->path=hostPath;f->face=face;
+    f->m.designUnitsPerEm=face->units_per_EM;f->m.capHeight=(unsigned)(face->units_per_EM*7/10);
+    f->m.ascent=(unsigned)std::max<FT_Short>(0,face->ascender);
+    f->m.descent=(unsigned)std::max(0,-face->descender);
+    if(auto os2=(TT_OS2 *)FT_Get_Sfnt_Table(face,ft_sfnt_os2);os2 && os2->version>=2 && os2->sCapHeight>0)
+        f->m.capHeight=os2->sCapHeight;
+    f->kerns=FT_HAS_KERNING(face)!=0;
+#else
     IDWriteFontFile *file = nullptr;
     IDWriteFontFace *face = nullptr;
     BOOL supported = FALSE;
@@ -237,6 +269,7 @@ FontFile *load_font(const std::string &hostPath)
     face->GetMetrics(&f->m);
     if (SUCCEEDED(face->QueryInterface(__uuidof(IDWriteFontFace1), reinterpret_cast<void **>(&f->face1))))
         f->kerns = f->face1->HasKerningPairs() != FALSE;
+#endif
     if (f->m.designUnitsPerEm == 0) {
         pclog::write("PC: vector font: %s has no em: not used", hostPath.c_str());
         return nullptr;
@@ -262,22 +295,73 @@ FontFile *find_font(const std::string &folder, const char *name)
 
 uint16_t glyph_index(FontFile *f, uint32_t ucs)
 {
+#if defined(__linux__)
+    return (uint16_t)FT_Get_Char_Index(f->face,ucs);
+#else
     UINT16 index = 0;
     const UINT32 cp = ucs;
     if (ucs == 0 || FAILED(f->face->GetGlyphIndices(&cp, 1, &index)))
         return 0;
     return index;
+#endif
 }
 
 float glyph_advance(FontFile *f, uint16_t index)
 {
+#if defined(__linux__)
+    if(FT_Load_Glyph(f->face,index,FT_LOAD_NO_SCALE|FT_LOAD_NO_HINTING|FT_LOAD_NO_BITMAP)!=0)return 0;
+    return (float)f->face->glyph->advance.x/(float)f->m.designUnitsPerEm;
+#else
     DWRITE_GLYPH_METRICS gm = {};
     if (FAILED(f->face->GetDesignGlyphMetrics(&index, 1, &gm, FALSE)))
         return 0.0f;
     return (float)gm.advanceWidth / (float)f->m.designUnitsPerEm;
+#endif
 }
 
 /* A glyph's outline as edges, its curves flattened. */
+#if defined(__linux__)
+struct FontPoint {float x,y;};
+struct FontOutline {
+    Outline &outline;float scale;FontPoint current{},start{};bool open=false;
+    FontPoint point(const FT_Vector *p){return {p->x*scale,-p->y*scale};}
+    void line(FontPoint p) {
+        auto &o=outline;
+        if(p.x!=current.x || p.y!=current.y) {
+            const float edge[]={current.x,current.y,p.x,p.y};o.e.insert(o.e.end(),edge,edge+4);
+            for(int i=0;i<4;i+=2) {
+                if(o.empty){o.x0=o.x1=edge[i];o.y0=o.y1=edge[i+1];o.empty=false;}
+                o.x0=std::min(o.x0,edge[i]);o.x1=std::max(o.x1,edge[i]);
+                o.y0=std::min(o.y0,edge[i+1]);o.y1=std::max(o.y1,edge[i+1]);
+            }
+        }
+        current=p;
+    }
+};
+const Outline &glyph_outline(FontFile *f,uint16_t index)
+{
+    auto it=f->outlines.find(index);if(it!=f->outlines.end())return it->second;
+    auto &o=f->outlines[index];
+    if(FT_Load_Glyph(f->face,index,FT_LOAD_NO_SCALE|FT_LOAD_NO_HINTING|FT_LOAD_NO_BITMAP)!=0)return o;
+    FontOutline builder{o,1.0f/f->m.designUnitsPerEm};
+    FT_Outline_Funcs functions{};
+    functions.move_to=[](const FT_Vector *v,void *p)->int {
+        auto &b=*(FontOutline *)p;if(b.open)b.line(b.start);b.current=b.start=b.point(v);b.open=true;return 0;
+    };
+    functions.line_to=[](const FT_Vector *v,void *p)->int {auto &b=*(FontOutline *)p;b.line(b.point(v));return 0;};
+    functions.conic_to=[](const FT_Vector *control,const FT_Vector *end,void *p)->int {
+        auto &b=*(FontOutline *)p;auto a=b.current,c=b.point(control),e=b.point(end);
+        for(int i=1;i<=32;i++){float t=i/32.0f,u=1-t;b.line({u*u*a.x+2*u*t*c.x+t*t*e.x,u*u*a.y+2*u*t*c.y+t*t*e.y});}return 0;
+    };
+    functions.cubic_to=[](const FT_Vector *c1,const FT_Vector *c2,const FT_Vector *end,void *p)->int {
+        auto &b=*(FontOutline *)p;auto a=b.current,c=b.point(c1),d=b.point(c2),e=b.point(end);
+        for(int i=1;i<=64;i++){float t=i/64.0f,u=1-t;b.line({u*u*u*a.x+3*u*u*t*c.x+3*u*t*t*d.x+t*t*t*e.x,u*u*u*a.y+3*u*u*t*c.y+3*u*t*t*d.y+t*t*t*e.y});}return 0;
+    };
+    if(FT_Outline_Decompose(&f->face->glyph->outline,&functions,&builder)!=0){o.e.clear();o.empty=true;}
+    else if(builder.open)builder.line(builder.start);
+    return o;
+}
+#else
 class Flatten : public ID2D1SimplifiedGeometrySink {
 public:
     explicit Flatten(Outline &o) : o_(o) {}
@@ -366,6 +450,7 @@ const Outline &glyph_outline(FontFile *f, uint16_t index)
     }
     return o;
 }
+#endif
 
 /* ======================================================================== */
 /* Rasterizing                                                              */
@@ -1013,7 +1098,7 @@ extern "C" int pgl_vfont_kanji(void *vfp, int jis, PglVGlyph *out)
         if (ucs != 0 && g_kanji != nullptr && vf->kh > 2) {
             /* in the face's kanji cell: the em the cell less its outline, the
              * baseline at the font's ascent share of it */
-            const DWRITE_FONT_METRICS &m = g_kanji->m;
+            const auto &m = g_kanji->m;
             const float em = (float)vf->kh - 2.0f * kOutline;
             const float asc = m.ascent + m.descent > 0 ? (float)m.ascent / (float)(m.ascent + m.descent) : 0.88f;
             id = make_glyph(*vf, g_kanji, ucs, em, (float)vf->kx + kOutline, (float)vf->ky + kOutline + em * asc,
@@ -1041,11 +1126,17 @@ extern "C" float pgl_vfont_kern(void *vfp, uint32_t prev, uint32_t next)
     if (it != f->kern.end()) {
         em = it->second;
     } else {
+#if defined(__linux__)
+        FT_Vector adjustment{};
+        em=FT_Get_Kerning(f->face,a.index,b.index,FT_KERNING_UNSCALED,&adjustment)==0?
+            (float)adjustment.x/(float)f->m.designUnitsPerEm:0.0f;
+#else
         const UINT16 pair[2] = {a.index, b.index};
         INT32 adj[2] = {0, 0};
         em = SUCCEEDED(f->face1->GetKerningPairAdjustments(2, pair, adj))
                  ? (float)adj[0] / (float)f->m.designUnitsPerEm
                  : 0.0f;
+#endif
         f->kern[key] = em;
     }
     return em * a.emPx;

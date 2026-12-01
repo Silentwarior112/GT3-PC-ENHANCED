@@ -66,8 +66,10 @@ if(NOT TARGET gt3_chd)
     # malloc family: in gt3pc.exe that is the game's own heap, whose calloc
     # does not zero (src/launcher/chd_alloc.h, put in front of the library's
     # sources).
-    set_source_files_properties(${GT3PC_CHD_SOURCES} PROPERTIES
-                                COMPILE_OPTIONS "/FI${GT3PC_ROOT}/src/launcher/chd_alloc.h")
+    if(MSVC)
+        set_source_files_properties(${GT3PC_CHD_SOURCES} PROPERTIES
+                                    COMPILE_OPTIONS "/FI${GT3PC_ROOT}/src/launcher/chd_alloc.h")
+    endif()
     target_include_directories(gt3_chd PUBLIC ${GT3PC_CHD_DIR}/include)
     target_include_directories(gt3_chd PRIVATE ${GT3PC_CHD_DIR} ${GT3PC_CHD_DIR}/src
                                ${GT3PC_CHD_LZMA_DIR}/include ${GT3PC_CHD_MINIZ_DIR} ${GT3PC_CHD_ZSTD_DIR})
@@ -76,5 +78,9 @@ if(NOT TARGET gt3_chd)
     # hunk map whole in memory)
     target_compile_definitions(gt3_chd PRIVATE _CRT_SECURE_NO_WARNINGS WANT_RAW_DATA_SECTOR=1 WANT_SUBCODE=1
                                VERIFY_BLOCK_CRC=1 LOWRAM_TARGET=0)
-    target_compile_options(gt3_chd PRIVATE /W0)
+    if(MSVC)
+        target_compile_options(gt3_chd PRIVATE /W0)
+    else()
+        target_compile_options(gt3_chd PRIVATE -w)
+    endif()
 endif()

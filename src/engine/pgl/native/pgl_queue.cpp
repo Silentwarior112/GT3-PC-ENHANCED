@@ -18,6 +18,9 @@
 
 #include <intrin.h>
 #include <windows.h>
+#if defined(__linux__)
+#include <sys/mman.h>
+#endif
 #include <unknwn.h>
 
 #include "platform/crash.h"
@@ -199,8 +202,13 @@ void consume(Ring &r)
 /* The ring's memory and thread (false: neither; the reason logged) */
 bool ring_start(Ring &r, LPTHREAD_START_ROUTINE main, const wchar_t *name, const char *fallback)
 {
+#if defined(__linux__)
+    void *memory=mmap(nullptr,(size_t)r.size,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+    r.prod->buf=memory==MAP_FAILED?nullptr:static_cast<uint8_t *>(memory);
+#else
     r.prod->buf = static_cast<uint8_t *>(VirtualAlloc(nullptr, (SIZE_T)r.size, MEM_COMMIT | MEM_RESERVE,
                                                       PAGE_READWRITE));
+#endif
     if (r.prod->buf == nullptr) {
         pclog::write("pgl: no memory for the %s's queue: %s", r.what, fallback);
         return false;

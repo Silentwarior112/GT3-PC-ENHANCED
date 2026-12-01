@@ -37,6 +37,9 @@
 #include "engine/pgl/native/pgl_d3d.h"
 #include "engine/pgl/native/pgl_render.h"
 #include "platform/log.h"
+#if defined(__linux__)
+#include "platform/paths.h"
+#endif
 
 namespace pglr {
 namespace cap {
@@ -49,6 +52,12 @@ thread_local const char *t_note = nullptr;
 thread_local uint8_t t_thread = 0;
 
 namespace {
+#if defined(__linux__)
+constexpr char kCaptureSep = '/';
+#else
+constexpr char kCaptureSep = '\\';
+#endif
+
 
 constexpr uint32_t kMaxDraws = 32768;
 constexpr int kMaxPolls = 60;               /* frames to wait for the GPU's results */
@@ -191,14 +200,18 @@ bool make_dir(Frame &f)
     if (e != nullptr && e[0] != 0) {
         snprintf(root, sizeof(root), "%s", e);
     } else {
+#if defined(__linux__)
+        snprintf(root,sizeof(root),"%scapture",paths::game_dir().c_str());
+#else
         GetModuleFileNameA(nullptr, root, MAX_PATH);
         char *slash = strrchr(root, '\\');
         if (slash != nullptr)
             *slash = 0;
         strncat_s(root, sizeof(root), "\\capture", _TRUNCATE);
+#endif
     }
     CreateDirectoryA(root, nullptr);
-    snprintf(f.dir, sizeof(f.dir), "%s\\frame_%llu", root, (unsigned long long)f.frame);
+    snprintf(f.dir, sizeof(f.dir), "%s%cframe_%llu", root, kCaptureSep, (unsigned long long)f.frame);
     CreateDirectoryA(f.dir, nullptr);
     const DWORD a = GetFileAttributesA(f.dir);
     return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY) != 0;
@@ -296,7 +309,7 @@ void agg_row(FILE *o, const char *name, const Agg &a)
 void write_draws_csv(const Frame &f, const std::vector<const Draw *> &ord)
 {
     char path[MAX_PATH + 32];
-    snprintf(path, sizeof(path), "%s\\draws.csv", f.dir);
+    snprintf(path, sizeof(path), "%s%cdraws.csv", f.dir, kCaptureSep);
     FILE *o = fopen(path, "w");
     if (o == nullptr)
         return;
@@ -324,7 +337,7 @@ void write_draws_csv(const Frame &f, const std::vector<const Draw *> &ord)
 void write_cmds_csv(const Frame &f)
 {
     char path[MAX_PATH + 32];
-    snprintf(path, sizeof(path), "%s\\commands.csv", f.dir);
+    snprintf(path, sizeof(path), "%s%ccommands.csv", f.dir, kCaptureSep);
     FILE *o = fopen(path, "w");
     if (o == nullptr)
         return;
@@ -332,7 +345,7 @@ void write_cmds_csv(const Frame &f)
     for (const Cmd &c : f.cmds)
         fprintf(o, "%u,%s,%d,%u\n", c.index, cmd_name(c.type), c.run, c.ns);
     fclose(o);
-    snprintf(path, sizeof(path), "%s\\runs.csv", f.dir);
+    snprintf(path, sizeof(path), "%s%cruns.csv", f.dir, kCaptureSep);
     o = fopen(path, "w");
     if (o == nullptr)
         return;
@@ -346,7 +359,7 @@ void write_cmds_csv(const Frame &f)
 void write_summary(const Frame &f, const std::vector<const Draw *> &ord)
 {
     char path[MAX_PATH + 32];
-    snprintf(path, sizeof(path), "%s\\summary.txt", f.dir);
+    snprintf(path, sizeof(path), "%s%csummary.txt", f.dir, kCaptureSep);
     FILE *o = fopen(path, "w");
     if (o == nullptr)
         return;
