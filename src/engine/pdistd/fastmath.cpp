@@ -32,8 +32,14 @@
  * [f, f + ulp/2) gives f with both, see gs_driver_internal.h.  The hex spelling (and the
  * bits) are in the comments.
  */
-#include "engine/media/G002_mpeg_frameq.h"
-#include "engine/system/system_util_internal.h"
+#include "libc.h"
+
+/* The bits of a float (mfc1) and back (mtc1). */
+static inline u32 u124_f2u(f32 f) { union { f32 f; u32 u; } c; c.f = f; return c.u; }
+static inline f32 u124_u2f(u32 u) { union { f32 f; u32 u; } c; c.u = u; return c.f; }
+
+/* EE COP1 min.s (the EE FPU has no NaNs). */
+static inline f32 u124_minf(f32 a, f32 b) { return a < b ? a : b; }
 
 #define M_PI_2_F    1.57079638f         /* 0x3FC90FDB 0x1.921fb6p+0f pi/2 */
 #define M_PI_F      3.14159275f         /* 0x40490FDB 0x1.921fb6p+1f pi */

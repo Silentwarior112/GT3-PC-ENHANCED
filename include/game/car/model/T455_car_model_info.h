@@ -13,16 +13,7 @@
 struct CarLamp;                             /* T159_flare.h */
 struct CameraMount;                             /* u089: an onboard camera position */
 
-/* ? name (u060).  The tyre record of an axle, 0x14 bytes: RaceCarModel::
- * setupTires (u060) passes (b, a, c, d, e) to the axle's two RaceTireModels. */
-typedef struct CarAxleSpec {
-    int a;                                      /* 0x00 */
-    int b;                                      /* 0x04 */
-    f32 c;                                      /* 0x08 */
-    f32 d;                                      /* 0x0C */
-    f32 e;                                      /* 0x10 degrees */
-} CarAxleSpec;
-EGCS_SIZE(CarAxleSpec, 0x14);
+#include "game/car/model/brake_data.h"
 
 typedef struct CarModelInfo {
     u8                   unk_00[4];             /* 0x00 */

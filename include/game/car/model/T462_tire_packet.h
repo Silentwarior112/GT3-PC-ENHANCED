@@ -46,12 +46,6 @@ public:
     void draw();                            /* 0x0021FBF0 the tread texture, packetOut, packetIn, the wheel */
     void drawShadow();                      /* 0x0021FC58 packetShadow if built */
     void bindPassCallback();                /* 0x0021FD48 this gets the passes (tire_packet_pass_callback) */
-    f32  bevelRatio();                      /* 0x002201B8 0.25, F1 tyres 0.3 */
-    void buildTread(TStripBuilder *sb, TireCircle *c, int uv, int color, int swap);                /* 0x002201E8 */
-    void buildSidewall(TStripBuilder *sb, TireCircle *c, int uv, int color, int rev, int mirror);  /* 0x00220600 */
-    void buildShoulder(TStripBuilder *sb, TireCircle *c, int uv, int color, int rev, int mirror);  /* 0x00220A00 */
-    void buildFace(TStripBuilder *sb, TireCircle *c, int rev);  /* 0x00220DF0 */
-    void buildShadow(TStripBuilder *sb, TireCircle *c);         /* 0x00220F68 */
     void makeCircle(TireCircle *c);         /* 0x002211A0 nseg + 1 points */
     int  isBuilt();                         /* 0x00221290 */
 

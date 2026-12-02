@@ -63,14 +63,7 @@
  * environment-map colours of lighting mode 2 (u115). */
 enum { PGL_PARAM_ENVMAP_SCALE = 0 };
 
-/* GS PRIM: a triangle strip and its attributes. */
-enum {
-    PRIM_TRISTRIP = 0x04,
-    PRIM_IIP      = 0x08,               /* Gouraud */
-    PRIM_TME      = 0x10,               /* textured */
-    PRIM_FGE      = 0x20,               /* fogged */
-    PRIM_ABE      = 0x40                /* alpha blended */
-};
+#include "tire_geometry.h"
 
 /* ======================================================================== */
 /* T446: CarModel                                                           */
@@ -113,14 +106,5 @@ extern const VifModel g_00340CE0;           /* 0x00340CE0 */
 
 /* The packet tire_packet_pass_callback forwards to (bindPassCallback). */
 extern TirePacket *g_00352AC8;              /* 0x00352AC8 gp-0x4F28 (T462 .sdata, defined there) */
-
-/* Shaders (TStripBuilder::setShader): a block's VifPart.tex, given to the
- * part-texture callback (tire_packet_pass_callback -> virtual_2) when the
- * packet is drawn; 0 calls nothing, so the state set before stays. */
-enum {
-    TIRE_SHADER_NONE  = 0,                  /* the faces, the shadow */
-    TIRE_SHADER_1     = 1,                  /* known to virtual_2, nothing to set (no builder of u100 uses it) */
-    TIRE_SHADER_TREAD = 2                   /* the tread side: its texture wrap, blend and material */
-};
 
 #endif /* U100_H */

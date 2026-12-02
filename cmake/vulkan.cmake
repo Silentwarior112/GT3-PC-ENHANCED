@@ -101,13 +101,17 @@ foreach(stage vs_gs vs_vu1 vs_vu1_direct gs_vu1 ps_main ps_main_flat ps_depth_co
     list(APPEND vk_shader_outputs "${output}")
 endforeach()
 add_custom_target(gt3_vulkan_shaders DEPENDS ${vk_shader_outputs})
-add_library(gt3_strip_builder STATIC ${GT3PC_ROOT}/src/game/car/model/T448_strip_builder.cpp)
+add_library(gt3_strip_builder STATIC
+    ${GT3PC_ROOT}/src/game/car/model/T448_strip_builder.cpp
+    ${GT3PC_ROOT}/src/game/car/model/brake_geometry.cpp
+    ${GT3PC_ROOT}/src/game/car/model/tire_geometry.cpp
+    ${GT3PC_ROOT}/src/engine/pdistd/fastmath.cpp)
 target_include_directories(gt3_strip_builder PUBLIC ${GT3PC_ROOT}/include ${GT3PC_ROOT}/src)
 add_executable(vulkan_test ${GT3PC_ROOT}/tools/vulkan/main.cpp ${GT3PC_ROOT}/tools/vulkan/commands.cpp
     ${GT3PC_ROOT}/tools/vulkan/models.cpp)
 target_sources(vulkan_test PRIVATE ${GT3PC_ROOT}/tools/vulkan/effects.cpp ${GT3PC_ROOT}/tools/vulkan/car.cpp)
 target_include_directories(vulkan_test PRIVATE ${GT3PC_ROOT}/include)
-target_link_libraries(vulkan_test PRIVATE gt3_vulkan)
+target_link_libraries(vulkan_test PRIVATE gt3_vulkan gt3_strip_builder)
 target_compile_definitions(vulkan_test PRIVATE GT3PC_VULKAN_SHADER_DIR="${vk_shader_dir}")
 add_dependencies(vulkan_test gt3_vulkan_shaders)
 
@@ -115,6 +119,10 @@ if(BUILD_TESTING)
     add_executable(strip_builder_test ${GT3PC_ROOT}/tools/vulkan/strip_builder_test.cpp)
     target_link_libraries(strip_builder_test PRIVATE gt3_strip_builder gt3_vulkan)
     add_test(NAME generated_strip_packets COMMAND strip_builder_test)
+
+    add_executable(wheel_geometry_test ${GT3PC_ROOT}/tools/vulkan/wheel_geometry_test.cpp)
+    target_link_libraries(wheel_geometry_test PRIVATE gt3_strip_builder gt3_vulkan)
+    add_test(NAME generated_wheel_geometry COMMAND wheel_geometry_test)
 
     add_executable(asset_view_test ${GT3PC_ROOT}/tools/vulkan/asset_view_test.cpp)
     target_include_directories(asset_view_test PRIVATE ${GT3PC_ROOT}/include)

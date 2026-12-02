@@ -1,6 +1,7 @@
 // File-backed renderer commands must work when no host address fits a PS2 word.
 #include "engine/pgl/native/gs_tex1.h"
 #include "game/car/model/car_file_view.h"
+#include "game/car/model/brake_file_view.h"
 #include "engine/pgl/native/pgl_commands.h"
 #include "engine/pgl/native/vif_model.h"
 #include <array>
@@ -126,6 +127,50 @@ static bool car_test()
     return !gt3::CarFileView(file).wheelFile().data && !gt3::CarFileView({file.data, 12}).hasInfo();
 }
 
+static bool brake_file_test()
+{
+    std::array<uint8_t, 240> bytes{};
+    gt3::AssetView file{bytes.data(), bytes.size()};
+    const uint32_t base = 0xc0000000;
+    auto put = [&](size_t offset, uint32_t word) { std::memcpy(bytes.data() + offset, &word, 4); };
+    std::memcpy(bytes.data(), "GTBR", 4);
+    put(4, base);
+    put(12, 176); // trailing bytes belong to another allocation
+    put(16, base + 128);
+    put(20, 1);
+    put(24, 8);
+    put(32, base + 48);
+    put(36, base + 64);
+    std::memcpy(bytes.data() + 128, "Tex1", 4);
+    const BrakeCaliper source{0.5f, 0.25f, -0.5f, 0.1f};
+    std::memcpy(bytes.data() + 96, &source, sizeof(source));
+    gt3::BrakeFileView brakes(file);
+    size_t slot;
+    BrakeCaliper shape;
+    if (brakes.texture().data != bytes.data() + 128 || brakes.texture().size != 48 ||
+        !brakes.disc(1, slot) || slot != 1 || brakes.disc(0, slot) || brakes.disc(2, slot) ||
+        !brakes.caliper(3, slot, shape) || slot != 9 || shape.centerU != source.centerU ||
+        brakes.caliper(1, slot, shape) || brakes.caliper(4, slot, shape))
+        return false;
+    put(16, base + 132); // header crosses the declared end
+    if (gt3::BrakeFileView(file).texture().data) return false;
+    put(36, base - 16);
+    if (gt3::BrakeFileView(file).caliper(2, slot, shape)) return false;
+
+    CarModelFile car{};
+    car.savedBase = base;
+    car.infoAddress = base + 48;
+    std::memcpy(bytes.data(), &car, sizeof(car));
+    std::memcpy(bytes.data() + 48, "GTCI", 4);
+    put(48 + 12, 0x3c);
+    put(48 + 0x28, 17);
+    CarAxleSpec axle;
+    if (!gt3::CarFileView(file).axle(1, axle) || axle.caliperNumber != 17 || gt3::CarFileView(file).axle(2, axle))
+        return false;
+    put(48 + 12, 0x3b);
+    return !gt3::CarFileView(file).axle(1, axle) && gt3::CarFileView(file).axle(0, axle);
+}
+
 static bool lifetime_test()
 {
     pglr::CmdList first;
@@ -144,7 +189,7 @@ static bool lifetime_test()
 
 int main()
 {
-    if (!car_test() || !lifetime_test()) {
+    if (!car_test() || !brake_file_test() || !lifetime_test()) {
         std::fprintf(stderr, "Car container or command-list ownership check failed\n");
         return 1;
     }

@@ -45,13 +45,6 @@ extern "C" {
 /* Helpers                                                                  */
 /* ======================================================================== */
 
-/* The bits of a float (mfc1) and back (mtc1). */
-static inline u32 u124_f2u(f32 f) { union { f32 f; u32 u; } c; c.f = f; return c.u; }
-static inline f32 u124_u2f(u32 u) { union { f32 f; u32 u; } c; c.u = u; return c.f; }
-
-/* EE COP1 min.s (the EE FPU has no NaNs). */
-static inline f32 u124_minf(f32 a, f32 b) { return a < b ? a : b; }
-
 /* SndVoice +0x08 / +0x14: the halfword pairs volL / volR and adsr1 / adsr2
  * are written as one word (sw) from SndVoiceParam.vol / .adsr.  G002 keeps
  * the halfwords (snd_flush_voices reads them with lhu), so the word store

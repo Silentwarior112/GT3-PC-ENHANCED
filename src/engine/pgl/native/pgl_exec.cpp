@@ -5270,7 +5270,7 @@ void exec_model(const CmdModel &c)
     bool found;
     {
         ProfScope prof(PROF_MESH);
-        found = model_mesh(c.part, &mesh, &vb, &ib, &baseV, &baseI, &firstBatch, &endBatch, &bvb, &meshSerial, &ib2,
+        found = model_mesh(c, &mesh, &vb, &ib, &baseV, &baseI, &firstBatch, &endBatch, &bvb, &meshSerial, &ib2,
                            &nVerts);
     }
     if (!found) {
@@ -6191,7 +6191,7 @@ size_t run_scan_key(const CmdList &list, size_t i, uint32_t &nParts, uint64_t &k
         }
         if (t == CMD_MODEL) {
             const CmdModel &c = *static_cast<const CmdModel *>(list.payload(j));
-            if (c.part.preXyz != nullptr || c.part.lightProg == 0x2F7 || c.part.flareStripH > 0 ||
+            if (c.positions() != nullptr || c.part.lightProg == 0x2F7 || c.part.flareStripH > 0 ||
                 c.part.flareResults != nullptr)
                 break;
             /* (a model the game writes frame after frame - the tyre packets,
@@ -6760,7 +6760,7 @@ bool run_models_same(const CmdList &list, size_t first, const RunRec &r)
         bool found;
         {
             ProfScope prof(PROF_MESH);
-            found = model_mesh(c.part, &mesh, &vb, &ib, &baseV, &baseI, &fb, &eb, &bvb, &serial, &ib2, &nVerts);
+            found = model_mesh(c, &mesh, &vb, &ib, &baseV, &baseI, &fb, &eb, &bvb, &serial, &ib2, &nVerts);
         }
         if (!found || serial != m.serial || vb != m.vb || ib != m.ib || bvb != m.bvb || ib2 != m.ib2 || baseV != 0 ||
             baseI != 0)

@@ -149,8 +149,8 @@ void GsRenderer::model(const pglr::CmdModel &command, const pglr::CmdList &list)
     if (!model.open(command.part.model, command.file))
         return;
     gt3vif::Mesh temporary;const gt3vif::Mesh *mesh;
-    if(command.part.preXyz){
-        gt3vif::DecodeOptions options;options.preXyz=command.part.preXyz;options.preXyzCount=command.part.preXyzCount;
+    if(command.positions()){
+        gt3vif::DecodeOptions options;options.preXyz=command.positions();options.preXyzCount=command.part.preXyzCount;
         if(!gt3vif::decodeModel(model,temporary,options))return;mesh=&temporary;
     } else if (const auto *owner = list.fileOwner(command.file)) {
         const FileModelKey key{command.file.data - (*owner)->data(), command.file.size,

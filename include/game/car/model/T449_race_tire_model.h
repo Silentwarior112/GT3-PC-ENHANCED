@@ -25,22 +25,7 @@ class TStripBuilder;                        /* T448 */
 struct VifModel;                            /* G001 (TStripBuilder::finish's packets) */
 class RaceTireModel;
 
-/* "race/brake.bin": a disc record (stride 0x10). */
-struct BrakeDisc {
-    u32 flags;                              /* 0x00 bit 0: a heat brake (glows) */
-    u8  unk_04[0xC];                        /* 0x04 */
-};
-EGCS_SIZE(BrakeDisc, 0x10);
-
-/* A caliper record (stride 0x20). */
-struct BrakeCaliper {
-    f32 halfU;                              /* 0x00 the half size of the quad */
-    f32 halfV;                              /* 0x04 */
-    f32 centerU;                            /* 0x08 its centre on the disc plane */
-    f32 centerV;                            /* 0x0C */
-    u8  unk_10[0x10];                       /* 0x10 */
-};
-EGCS_SIZE(BrakeCaliper, 0x20);
+#include "game/car/model/brake_data.h"
 
 /* The brake file (one, gp-0x4F24): its pointers are addresses for the file
  * at `base' (where it was built); relocate() moves them by this - base. */

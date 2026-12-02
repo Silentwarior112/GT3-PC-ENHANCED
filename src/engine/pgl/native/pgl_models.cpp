@@ -523,10 +523,11 @@ bool take_pre(const void *model, uint64_t th, bool hashed, uint64_t dh, MeshEntr
 
 }  /* namespace */
 
-bool model_mesh(const PglrModelPart &part, const gt3vif::Mesh **mesh, ID3D11Buffer **vb, ID3D11Buffer **ib,
+bool model_mesh(const CmdModel &command, const gt3vif::Mesh **mesh, ID3D11Buffer **vb, ID3D11Buffer **ib,
                 uint32_t *baseVertex, uint32_t *baseIndex, uint32_t *firstBatch, uint32_t *endBatch,
                 ID3D11Buffer **batchVb, uint64_t *serial, ID3D11Buffer **ib2, uint32_t *nVerts)
 {
+    const auto &part = command.part;
     *batchVb = nullptr;
     if (ib2 != nullptr)
         *ib2 = nullptr;                     /* PC (2026-11-06): (the doubled index stream: a decoded model's) */
@@ -540,7 +541,7 @@ bool model_mesh(const PglrModelPart &part, const gt3vif::Mesh **mesh, ID3D11Buff
     if (part.part < 0 || part.part >= (int)hdr->nParts)
         return false;
 
-    if (part.preXyz != nullptr) {
+    if (command.positions() != nullptr) {
         /* positions sent in front of the part: decode it for this draw */
         const gt3vif::VifPartRecord *parts = reinterpret_cast<const gt3vif::VifPartRecord *>(hdr + 1);
         const gt3vif::VifPartRecord &pr = parts[part.part];
@@ -548,7 +549,7 @@ bool model_mesh(const PglrModelPart &part, const gt3vif::Mesh **mesh, ID3D11Buff
             return false;
         ProfScope prof(PROF_MESH_DECODE);   /* (the verbose monitor's profile) */
         gt3vif::DecodeOptions opt;
-        opt.preXyz = part.preXyz;
+        opt.preXyz = command.positions();
         opt.preXyzCount = part.preXyzCount;
         g_tmp.clear();
         g_tmp.mode = hdr->mode;

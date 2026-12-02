@@ -561,9 +561,8 @@ void RaceCarModel::setupTires()
         tires[wheel].setTireFile(tireFile);     /* PC: was data->tire() */
         RaceTireModel *tire = &tires[wheel];
         CarAxleSpec *axle = &info->axles[wheel / 2];
-        /* CarAxleSpec (T455): b the disc, a the caliper, c / d the disc's
-         * radius and offset, e the caliper's angle in degrees */
-        tire->setBrake(axle->c, axle->d, axle->e, axle->b, axle->a);
+        tire->setBrake(axle->discRadius, axle->discOffset, axle->caliperAngleDegrees,
+                       axle->discNumber, axle->caliperNumber);
         GearCalc *gear = &car->params.gear;
         tire->setSizeProfile(gear->tyreWidth[wheel >> 1], gear->tyreRadius[wheel >> 1],
                              gear->tyreSidewall[wheel >> 1]);

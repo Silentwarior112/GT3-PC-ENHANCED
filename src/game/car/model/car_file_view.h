@@ -1,7 +1,8 @@
-// Bounded access to an cars/{day,eve,night} or menu/cars file.
+// Bounded access to a cars/{day,eve,night} or menu/cars file.
 #pragma once
 #include "engine/pgl/native/asset_view.h"
 #include "game/car/model/T456_car_model_file.h"
+#include "game/car/model/brake_data.h"
 #include <cstring>
 
 namespace gt3 {
@@ -14,6 +15,14 @@ public:
     }
 
     bool hasInfo() const { return part(header.infoAddress, "GTCI", 0x10) != nullptr; }
+    bool axle(unsigned index, CarAxleSpec &spec) const
+    {
+        auto info = subfile(header.infoAddress, "GTCI");
+        if (index >= 2 || !info.at(0x14 + index * sizeof(spec), sizeof(spec)))
+            return false;
+        std::memcpy(&spec, info.data + 0x14 + index * sizeof(spec), sizeof(spec));
+        return true;
+    }
     bool hasBodyAddress() const { return header.bodyAddress != 0; }
     bool hasWheelAddress() const { return header.wheelAddress != 0; }
     const uint8_t *body() const { return part(header.bodyAddress, "GTM1", 0x40); }

@@ -147,7 +147,7 @@ TireModelBase::TireModelBase()
     this->wheelFile = NULL;
     this->color = 0;
     this->position = 0;
-    setSize(0.235f, 0.21335f, 0.3f);
+    setSize(TireGeometry::defaultWidth, TireGeometry::defaultRim, TireGeometry::defaultAspect);
 }
 
 // FUNC 0x0021F6B0 TireModelBase::~TireModelBase

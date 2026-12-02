@@ -108,9 +108,8 @@ void pglr_tri16(const PglrVu1 *vu, uint32_t prim, const int16_t *xyzw, const int
 
 void pglr_model_part(const PglrVu1 *vu, const PglrModelPart *part, uint32_t flags)
 {
-    CmdModel *c = (CmdModel *)g_rec->add(CMD_MODEL, sizeof(CmdModel));
+    CmdModel *c = &g_rec->addModel(*part);
     c->vu = *vu;
-    c->part = *part;
     c->file = {};
     c->flags = flags;
     c->pad = 0;

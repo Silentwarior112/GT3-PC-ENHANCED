@@ -692,7 +692,7 @@ bool clut_ident_check(const ClutIdent &id, uint64_t tex0);  /* the recorded load
 /* PC (2026-11-06): ib2 / nVerts, if given - the model's doubled index stream
  * and the vertices of one copy (pgl_models.cpp make_mesh_buffers; null / 0:
  * none - a streamed part, or the batches do not tile the indices). */
-bool model_mesh(const PglrModelPart &part, const gt3vif::Mesh **mesh, ID3D11Buffer **vb,
+bool model_mesh(const CmdModel &command, const gt3vif::Mesh **mesh, ID3D11Buffer **vb,
                 ID3D11Buffer **ib, uint32_t *baseVertex, uint32_t *baseIndex, uint32_t *firstBatch,
                 uint32_t *endBatch, ID3D11Buffer **batchVb, uint64_t *serial = nullptr,
                 ID3D11Buffer **ib2 = nullptr, uint32_t *nVerts = nullptr);

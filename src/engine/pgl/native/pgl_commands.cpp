@@ -36,6 +36,19 @@ void *CmdList::add(CmdType t, size_t bytes)
     return &data_[at + 16];
 }
 
+CmdModel &CmdList::addModel(const PglrModelPart &part)
+{
+    const int count = part.preXyz ? std::clamp(part.preXyzCount, 0, 64) : 0;
+    const size_t bytes = count * 3 * sizeof(float);
+    auto *cmd = static_cast<CmdModel *>(add(CMD_MODEL, sizeof(CmdModel) + bytes));
+    cmd->part = part;
+    cmd->part.preXyz = nullptr;
+    cmd->part.preXyzCount = count;
+    if (count)
+        std::memcpy(cmd + 1, part.preXyz, bytes);
+    return *cmd;
+}
+
 bool CmdList::addTex1(const void *image, uint32_t base, gt3::AssetView file, std::optional<uint64_t> sourceTex0)
 {
     gstex::Tex1Header header{};
