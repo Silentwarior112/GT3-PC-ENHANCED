@@ -33,7 +33,7 @@ The standalone executable links the game, Linux scheduler, media libraries and V
 | Heap, startup and runtime ABI | Verified on the tested route | A 768 MiB low-address arena, guarded game-thread stacks, fixed-size disc records and native callback arguments support a playable race. | Audit remaining pointer casts in less-used game modes and save paths. |
 | Disc, volume and databases | Partial | The standalone game mounted PBPX-95503 v1.10, enumerated 5,333 disc files, initialized English text and listed 80 courses. | Verify CHD and another release. |
 | Menus and input | Verified for Arcade selection and driving | Keyboard Start skipped the intro. Confirm selected an Arcade race, and repeated accelerator input moved the player car from the grid. | Verify controller and steering-wheel input, GT Mode and returning from a finished event. |
-| Controller latency | Verified lower than PCSX2 in the tested 1080p120 Arcade configuration | A virtual gamepad drove both the menu highlight and the live tachometer in standalone x64 and retail PCSX2. [Results and settings](#controller-latency) | Measure a physical steering input through panel scanout and repeat on another GPU. |
+| Controller latency | Verified lower than PCSX2 in the tested 1080p120 Arcade configuration | A virtual gamepad drove the menu highlight and live tachometer in standalone x64 and retail PCSX2. All 48 accelerator presses and 48 releases reached the first native gamepad read after the sampling change. [Results and settings](#controller-latency) | Measure a physical steering input through panel scanout and repeat on another GPU. |
 | Simulation and race state | Verified in a six-car race | The local player (input ID 256) accelerated from rest past 30 m/s, crossed the start line and moved from sixth to fifth. | Compare fixed-tick trajectories with i686 and complete a multi-lap event. |
 | Sound and movies | Verified for disc sound and PSS playback on Linux | The engine, sequencer, streamed race music and opening movie produced byte-identical PCM on x64 and i686. Every opening frame and two passes of the menu movie matched on presentation time, PTS and decoded audio position. A native KMS run opened SDL audio and reached the race. | Measure physical A/V latency on another output device and repeat with a PAL disc. |
 | Saves and replays | Verified for x64-written Arcade replay playback on i686 and x64 | Both games loaded the same four-car recording from the native x64 replay serializer. The stock S-5 and Grand Valley recordings also play on x64. | Save and load through the memory-card UI. Reopen an i686-created replay on x64 and round-trip a career save. |
@@ -73,6 +73,7 @@ The menu test alternates between Single Race and Time Trial. The race test measu
 | Standalone before | 56.0 / 64.4 | 67.6 / 85.0 |
 | Standalone updated | 33.0 / 38.3 | 69.4 / 84.5 |
 | Standalone, Low Latency Driving | — | 59.9 / 69.1 |
+| Standalone, Low Latency Driving with updated input sampling | — | 52.3 / 65.4 |
 | PCSX2 software | 94.2 / 100.6 | 91.5 / 99.7 |
 | PCSX2 Vulkan | 91.8 / 100.5 | 91.2 / 100.0 |
 
@@ -83,6 +84,41 @@ All configurations used application VSync. Standalone used a three-image FIFO sw
 **Fixed-refresh output remains open on this display.** The bundled SDL selects the first Vulkan mode with matching dimensions. A 1080p60 request selected a 120 Hz mode on this monitor. In a diagnostic build that selected the actual 60 Hz mode, native presentation ran at about 30 frames per second with VRR enabled. Menu and accelerator medians were 107.8 and 109.6 ms, respectively. PCSX2 software on a fixed 60 Hz output measured 103.0 and 104.4 ms. Repeating the PCSX2 test with its internal VSync disabled gave 102.2 and 104.1 ms. Gamescope still used mailbox presentation. [SDL KMS Vulkan mode selection](https://github.com/libsdl-org/SDL/blob/release-3.2.26/src/video/kmsdrm/SDL_kmsdrmvulkan.c#L348-L356)
 
 At 640×480 the KMS vblank counter advanced at 14 Hz in the 60 Hz video mode. The median native menu response was 239.7 ms. On the game’s active CRTC, temporarily disabling and restoring VRR returned the counter to 60 Hz. The same menu in the same process then measured 49.6 ms. This isolates the slowdown to display timing on the tested setup. Correct fixed-mode selection and VRR handling across a modeset still need a production fix and a second display. [SDL KMS VRR initialization](https://github.com/libsdl-org/SDL/blob/release-3.2.26/src/video/kmsdrm/SDL_kmsdrmvideo.c#L964-L970)
+
+### Where the accelerator time goes
+
+A diagnostic x64 build timed 24 presses in the same 1080p120 Super Speedway race with Low Latency Driving on. It drew an 8×8 marker into the completed race image immediately before submission. One color channel encoded the Cross button value returned by the gamepad read and another encoded the frame number. The observer read the marker and tachometer together from the same KMS framebuffer. The measured vblank rate during these trials was 59.95 Hz. [Per-press stage timestamps and frame numbers](tools/latency/results/2026-12-02-accelerator-stages.csv)
+
+| Time from virtual accelerator press | Median | p95 |
+| --- | ---: | ---: |
+| Car physics accepted throttle | 11.7 ms | 19.1 ms |
+| Direct button marker observed | 28.1 ms | 35.3 ms |
+| 10% of red pixels left the idle needle region | 45.0 ms | 52.2 ms |
+| 50% left the region (original benchmark) | 61.9 ms | 69.4 ms |
+
+On every press, the 50% needle threshold appeared two displayed game frames after the direct button marker. On the first responding tick, the engine went from about 799 to 903 RPM and the spring-damped instrument reached about 828 RPM. The marker isolates the common input and rendering path. Steering filters, tire response, controller transport and the physical panel have separate timing. [Display RPM spring](src/game/car/physics/T296_car_drivetrain.cpp) · [Race HUD update](src/game/race/display/T154_race_display.cpp)
+
+In six of the 24 trials, the first gamepad read after injection still returned a released button. Once the game read it as pressed, physics applied throttle a median 0.025 ms later. The median interval from that read to Vulkan submission was 15.7 ms. The observation followed submission by 0.6 ms at the median. This endpoint can precede physical scanout. An earlier 24-press run without the marker also saw nine presses miss the first read. These runs used the periodic controller cache in `b1f9ba2`.
+
+### Sampling the controller at the game tick
+
+Linux now refreshes SDL joysticks when the game takes a new controller reading. The worker still samples between ticks to catch short taps. It records a tap when a button goes down. Previously it recorded every sample of a held button, which could carry a released accelerator into the next tick. The game reads the current axes for pads, wheels and named devices on the same tick. The headless regression also checks that a tap which finishes between reads reaches exactly one game tick. [Controller sampling](src/platform/gamepad.cpp) · [Regression test](tools/linux_host/controller_tick.cpp)
+
+Two diagnostic runs on the same six-car Super Speedway race compared `b1f9ba2` and the updated x64 build. Both used 1080p120 with VRR, Low Latency Driving enabled and a measured 59.94 Hz vblank rate. Each run injected 48 accelerator presses and 48 releases, with a randomized delay of up to one tick after reading the framebuffer. The first pad read missed 11 presses and all 48 releases on the old build. The new build caught all 96 changes on the first read. [Per-edge timestamps and frame numbers](tools/latency/results/2026-12-02-controller-edges.csv)
+
+| Time from virtual controller change | Previous median / p95 | Updated median / p95 |
+| --- | ---: | ---: |
+| Press to physics applying throttle | 11.8 / 18.7 ms | 6.2 / 15.2 ms |
+| Release to physics dropping throttle | 24.8 / 33.1 ms | 8.8 / 16.0 ms |
+| Press to button marker in framebuffer | 26.0 / 35.4 ms | 19.6 / 28.6 ms |
+| Release to button marker in framebuffer | 40.8 / 47.9 ms | 24.1 / 29.6 ms |
+| Press to 50% tachometer threshold | 59.4 / 68.9 ms | 52.9 / 62.0 ms |
+
+The tachometer threshold followed the marker by exactly two game frames on all 96 presses across the two builds. In the updated build the median responding pad read to frame submission took 12.9 ms. In a separate three-second CPU profile of the production race before the timing trials, GS texture writes accounted for 16.7% of sampled user-space cycles, texture cache key construction for 12.8% and GS block address calculation for 10.4%. These are candidates for reducing render time. A physical wheel-to-panel test remains open. [Texture upload](src/engine/pgl/native/gs_tex_space.cpp) · [Texture cache key](src/engine/pgl/vulkan/texture_key.cpp)
+
+The production game also ran the original 24-press tachometer benchmark with the marker and timing probes removed. It measured 52.3 ms median and 65.4 ms p95 against the saved PCSX2 software reference of 91.5 ms and 99.7 ms on the same output mode. [Production and PCSX2 samples](tools/latency/results/2026-12-02-1080p120.csv)
+
+During warm-up, both diagnostic builds intermittently exited at race entry with `Invalid GS texture format`. The table uses completed races. The cause of that renderer failure is still open.
 
 ## Using PCSX2 as a reference
 

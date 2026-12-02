@@ -71,3 +71,9 @@ selection can precede physical scanout, and polling and pixel readback add some
 observation time. Controller transport, panel scanout and pixel response require
 an external button-to-photon test. The tachometer includes the game's engine
 and instrument response. [Measured results](../../x64_port.md#controller-latency)
+
+The Linux controller regression runs headless with `ctest --test-dir build/linux-x64-game -R controller_tick --output-on-failure`.
+It changes a virtual controller between game reads, checks the first read after
+a press, release or steering-axis change, and checks that a short tap sampled by
+the worker reaches exactly one game tick. It also exercises a named device and
+a virtual wheel.

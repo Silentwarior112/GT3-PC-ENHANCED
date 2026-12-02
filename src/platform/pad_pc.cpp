@@ -267,6 +267,9 @@ bool holding()
 
 void take_taps()
 {
+#if defined(__linux__)
+    gamepad::sample_for_tick();
+#endif
     /* the keys each taken once (a key mapped twice taps both) */
     bool taken[256] = {}, pressed[256] = {};
     uint32_t up, down;

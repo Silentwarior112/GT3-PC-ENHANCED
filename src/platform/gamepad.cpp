@@ -1,12 +1,8 @@
 /* gamepad.cpp - game controllers and wheels of Open Tourist 3, through SDL3
  * (gamepad.h).
  *
- * SDL is started and polled on one thread of its own (SDL's device
- * notifications belong to the thread that starts it): every kPollMs it
- * handles the plug / unplug events, reads each open pad, wheel and named
- * device into the shared state, drives the motors and watches the Guide
- * buttons (PC: and the hotkeys' devices: hotkeys).  The game's
- * threads only read the state and set the motors, under a mutex or atomics. */
+ * The controller worker handles device notifications, motors and hotkeys
+ * and samples inputs every kPollMs. Linux also samples at the game tick. */
 #include "platform/gamepad.h"
 #include "platform/joy_names.h"                /* PC (2026-11-23): the names joysticks go by */
 #include "platform/log.h"
@@ -120,7 +116,9 @@ struct DeviceSlot {
 DeviceSlot g_devSlots[kDevices];
 int g_devCount;                             /* the ids opened, 1 .. g_devCount (set before the thread starts) */
 
-/* Shared with the game's threads. */
+/* g_mutex protects the input snapshots and the lifetime of published SDL
+ * handles. The worker opens each slot before setting its presence flag
+ * and clears the flag under the lock before closing or reusing the slot. */
 std::mutex g_mutex;
 bool g_present[kPorts];
 State g_state[kPorts];
@@ -129,7 +127,7 @@ State g_state[kPorts];
 const ButtonNames kDefaultNames = {N_("CROSS"), N_("CIRCLE"), N_("SQUARE"), N_("TRIANGLE"), N_("GUIDE")};
 ButtonNames g_names[kPorts] = {kDefaultNames, kDefaultNames};
 input_map::PadSource g_raw[kPorts];
-/* SDL's buttons seen down since the last take_pressed_raw (a tap between
+/* SDL's buttons newly pressed since the last take_pressed_raw (a tap between
  * two of the game's reads still counts). */
 uint32_t g_pressed[kPorts];
 std::atomic<int> g_small[kPorts], g_large[kPorts];
@@ -138,7 +136,7 @@ Joystick g_wheel[kWheels];
 bool g_devPresent[kDevices], g_devGamepad[kDevices];
 input_map::PadSource g_devPad[kDevices];
 Joystick g_devJoy[kDevices];
-/* their buttons seen down since the last take_pressed_devices */
+/* Their button presses since the last take_pressed_devices. */
 uint32_t g_devPressedPad[kDevices];
 uint8_t g_devPressedJoy[kDevices][128];
 
@@ -244,6 +242,46 @@ void poll_wheel(SDL_Joystick *joy, Joystick *st)
         st->axes[i] = SDL_GetJoystickAxis(joy, i);
     for (int i = 0; i < st->hatCount; i++)
         st->hats[i] = SDL_GetJoystickHat(joy, i);
+}
+
+/* Both samplers publish under the same lock so an older worker sample can
+ * never overwrite the game tick's sample. Keep presses until take_taps. */
+void sample_inputs(bool refresh)
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+    if (refresh) {
+        bool connected = g_present[0] || g_present[1] || g_wheelPresent[0] || g_wheelPresent[1];
+        for (int d = 0; !connected && d < g_devCount; d++)
+            connected = g_devPresent[d];
+        if (!connected)
+            return;
+        SDL_UpdateJoysticks();
+    }
+    for (int p = 0; p < kPorts; p++) {
+        if (!g_present[p])
+            continue;
+        const uint32_t previous = g_raw[p].buttons;
+        poll(g_slots[p].pad, &g_state[p], &g_raw[p]);
+        g_pressed[p] |= g_raw[p].buttons & ~previous;
+    }
+    for (int w = 0; w < kWheels; w++)
+        if (g_wheelPresent[w])
+            poll_wheel(g_wheelSlots[w].joy, &g_wheel[w]);
+    for (int d = 0; d < g_devCount; d++) {
+        if (!g_devPresent[d])
+            continue;
+        Joystick st{};
+        poll_wheel(g_devSlots[d].joy, &st);
+        for (int i = 0; i < st.buttonCount; i++)
+            if (st.buttons[i] && !g_devJoy[d].buttons[i])
+                g_devPressedJoy[d][i] = 1;
+        g_devJoy[d] = st;
+        if (g_devSlots[d].pad != nullptr) {
+            const uint32_t previous = g_devPad[d].buttons;
+            poll_raw(g_devSlots[d].pad, &g_devPad[d]);
+            g_devPressedPad[d] |= g_devPad[d].buttons & ~previous;
+        }
+    }
 }
 
 /* The Guide button of a port: a tap (released before kGuideHoldMs) the
@@ -510,7 +548,7 @@ void plug_device(SDL_JoystickID id)
         s.joy = joy;
         s.id = id;
         s.pad = SDL_IsGamepad(id) ? SDL_OpenGamepad(id) : nullptr;
-        Joystick st;
+        Joystick st{};
         input_map::PadSource raw = {};
         poll_wheel(joy, &st);
         if (s.pad != nullptr)
@@ -520,8 +558,8 @@ void plug_device(SDL_JoystickID id)
             g_devJoy[d] = st;
             g_devPad[d] = raw;
             g_devGamepad[d] = s.pad != nullptr;
-            g_devPressedPad[d] = 0;
-            memset(g_devPressedJoy[d], 0, sizeof(g_devPressedJoy[d]));
+            g_devPressedPad[d] = raw.buttons;
+            memcpy(g_devPressedJoy[d], st.buttons, sizeof(st.buttons));
             g_devPresent[d] = true;
         }
         pclog::write("pad: device %d: %s (%d axes, %d buttons, %d hats%s)", d + 1, name, st.axisCount, st.buttonCount,
@@ -587,6 +625,7 @@ void plug(SDL_JoystickID id)
         std::lock_guard<std::mutex> lock(g_mutex);
         poll(pad, &g_state[port], &g_raw[port]);
         g_names[port] = names;
+        g_pressed[port] = g_raw[port].buttons;
         g_present[port] = true;
     }
     const char *name = SDL_GetGamepadName(pad);
@@ -662,31 +701,17 @@ void thread_main(std::promise<bool> *started)
                 joy_names::forget(e.jdevice.which);     /* PC (2026-11-23) */
             }
         }
+        sample_inputs(false);
         ULONGLONG now = GetTickCount64();
         for (int p = 0; p < kPorts; p++) {
             if (g_slots[p].pad == nullptr)
                 continue;
-            State st;
-            input_map::PadSource raw;
-            poll(g_slots[p].pad, &st, &raw);
-            {
-                std::lock_guard<std::mutex> lock(g_mutex);
-                g_state[p] = st;
-                g_raw[p] = raw;
-                g_pressed[p] |= raw.buttons;
-            }
             rumble(p, now);
             guide(g_slots[p], now);
         }
         for (int w = 0; w < kWheels; w++) {
             if (g_wheelSlots[w].joy == nullptr)
                 continue;
-            Joystick st;
-            poll_wheel(g_wheelSlots[w].joy, &st);
-            {
-                std::lock_guard<std::mutex> lock(g_mutex);
-                g_wheel[w] = st;
-            }
             /* PC (2026-11-20): the forces the game asks for, with the
              * settings as they are now (the in-game menu changes them) */
             if (g_wheelSlots[w].ffb.is_open()) {
@@ -708,26 +733,16 @@ void thread_main(std::promise<bool> *started)
                 g_wheelSlots[w].ffb.apply(f, set);
             }
         }
-        for (int d = 0; d < g_devCount; d++) {
-            const DeviceSlot &s = g_devSlots[d];
-            if (s.joy == nullptr)
-                continue;
-            Joystick st;
-            input_map::PadSource raw = {};
-            poll_wheel(s.joy, &st);
-            if (s.pad != nullptr)
-                poll_raw(s.pad, &raw);
-            std::lock_guard<std::mutex> lock(g_mutex);
-            g_devJoy[d] = st;
-            g_devPad[d] = raw;
-            g_devPressedPad[d] |= raw.buttons;
-            for (int i = 0; i < st.buttonCount; i++)
-                g_devPressedJoy[d][i] |= st.buttons[i];
-        }
         hotkeys();                          /* PC */
         Sleep(kPollMs);
     }
 
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        memset(g_present, 0, sizeof(g_present));
+        memset(g_wheelPresent, 0, sizeof(g_wheelPresent));
+        memset(g_devPresent, 0, sizeof(g_devPresent));
+    }
     for (int p = 0; p < kPorts; p++)
         if (g_slots[p].pad != nullptr) {
             SDL_RumbleGamepad(g_slots[p].pad, 0, 0, 0);
@@ -803,6 +818,13 @@ void shutdown()
     g_quit = true;
     g_thread.join();
 }
+
+#if defined(__linux__)
+void sample_for_tick()
+{
+    sample_inputs(true);
+}
+#endif
 
 bool read(int port, State *out)
 {

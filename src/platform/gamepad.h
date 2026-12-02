@@ -51,12 +51,17 @@ bool init();
 /* Stops the motors and the thread. */
 void shutdown();
 
+#if defined(__linux__)
+/* Refresh SDL before the game takes this tick's accumulated taps and axes. */
+void sample_for_tick();
+#endif
+
 /* The state of the controller in `port` (0, 1); false when none. */
 bool read(int port, State *out);
 /* The raw state of the controller in `port' (SDL's buttons and axes as they
  * are); false when none. */
 bool read_raw(int port, input_map::PadSource *out);
-/* SDL's buttons (input_map::PadSource bits) seen down since the last call:
+/* SDL's buttons (input_map::PadSource bits) newly pressed since the last call:
  * a tap between two of the game's reads (platform/pad_pc.h). */
 uint32_t take_pressed_raw(int port);
 
@@ -108,7 +113,7 @@ struct Devices {
 void read_devices(Devices *out);
 /* Device `id' is connected. */
 bool device_present(int id);
-/* Their buttons seen down since the last call (a tap between two of the
+/* Their buttons newly pressed since the last call (a tap between two of the
  * game's reads): [id - 1], pad SDL's gamepad buttons (bits), joy the
  * joystick's. */
 struct DevicePresses {
