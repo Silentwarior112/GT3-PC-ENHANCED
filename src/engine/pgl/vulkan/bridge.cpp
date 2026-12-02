@@ -85,7 +85,7 @@ void registry_tex1_loaded(const void *)
 }
 void models_written(const void *model)
 {
-    std::lock_guard<std::recursive_mutex> lock(gpu::mutex());gpu::renderer().model_written(model);
+    gpu::invalidate_model(model);
 }
 void models_loaded(const void *model){models_written(model);}
 void models_set_loaded(const void *const *models,int count){for(int i=0;i<count;i++)models_written(models[i]);}

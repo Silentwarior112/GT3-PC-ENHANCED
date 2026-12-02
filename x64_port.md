@@ -21,8 +21,8 @@ The standalone executable links the game, Linux scheduler, media libraries and V
 
 | Subsystem | Status | Current evidence | Next acceptance check |
 | --- | --- | --- | --- |
-| Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. All eight tests pass in each of the standalone x64, i686 and x64 component build directories. | Repeat on a second Linux installation. |
-| File addresses and fixed layouts | Partial | The game’s outer car header stays 24 bytes and survives copying. Bounded readers resolve the body, GTCI axle records, embedded tire and wheel, GTM1 tables, and the GTBR brake file. Tests cover distinct saved bases, backward references, subfile bounds and host addresses above 4 GiB. | Inventory the remaining relocation sites by file type. Keep disk and save sizes explicit as host objects acquire native pointers. |
+| Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. The full i686 and x64 builds each pass ten tests. The x64 component build passes eight. | Repeat on a second Linux installation. |
+| File addresses and fixed layouts | Verified for the sampled US v1.10 disc layouts | The i686 and x64 game loaders produced matching fingerprints for 245 files at each of two load addresses. The independent byte fixtures check record sizes, high saved bases, compact menu variants and repeated relocation. | Extend the corpus to another disc revision, standalone image packs and localized text. |
 | VIF model inspection | Verified for sampled formats | `mdldump` traverses GTM1, wheel, car, course, sprite and bare VIF data without rewriting the file. Real-data comparisons are recorded below. | Add other regions and runtime-generated model packets to the comparisons. |
 | Game model loading and drawing | Partial | Six disc cars draw a body plus front and rear wheel assemblies on x64. Changing wheel spin changes both wheels independently of the body. Reloads and captures match i686. | Connect the mutable ModelSet interpreter and its material, reflection and animation state to a live car draw. |
 | Generated tire, brake and meter packets | Partial | T448 emits movable VIF packets. T462 tread, faces and shadow geometry and T449 disc and caliper packets and poses match the i686 game. Vulkan executes the tread callback’s wrap state and draws textured brakes from queued pose snapshots. | Integrate drivetrain tire profiles and wheel clearance, then compare shadows, brake glow, blur and distance levels in a race. Port the meter packet callers. |
@@ -33,9 +33,24 @@ The standalone executable links the game, Linux scheduler, media libraries and V
 | Disc, volume and databases | Partial | The standalone game mounted PBPX-95503 v1.10, enumerated 5,333 disc files, initialized English text and listed 80 courses. | Verify CHD and another release. |
 | Menus and input | Verified for Arcade selection and driving | Keyboard Start skipped the intro. Confirm selected an Arcade race, and repeated accelerator input moved the player car from the grid. | Verify controller and steering-wheel input, GT Mode and returning from a finished event. |
 | Simulation and race state | Verified in a six-car race | The local player (input ID 256) accelerated from rest past 30 m/s, crossed the start line and moved from sixth to fifth. | Compare fixed-tick trajectories with i686 and complete a multi-lap event. |
-| Sound and movies | Partial | The native port loads INST and ENGN assets for the race, opens SDL audio and decodes the opening and menu movies. | Compare decoded PCM and playback timing against i686. |
+| Sound and movies | Verified for disc sound and PSS playback on Linux | The engine, sequencer, streamed race music and opening movie produced byte-identical PCM on x64 and i686. Every opening frame and two passes of the menu movie matched on presentation time, PTS and decoded audio position. A native KMS run opened SDL audio and reached the race. | Measure physical A/V latency on another output device and repeat with a PAL disc. |
 | Saves and replays | Open for interchange | The rally attract demonstration runs on x64. A user-recorded replay and a save round trip still need verification. | Load an existing i686 save and replay, write disposable copies on x64, then reopen them on i686. |
 | Standalone game and libretro | Standalone verified in Arcade | The full ELF64 Vulkan game opens the mounted disc, accepts input, drives and exits normally after bounded runs. | Verify additional modes, then port and exercise the core lifecycle. |
+
+## Disc relocation inventory
+
+The production loaders rewrite 32-bit EE address words in game-owned memory. The comparison tool gives both executables the same two ELF load ranges, at `0x18000000` and `0x38000000`, and fingerprints every byte after each fresh load. The bounded inspection tools separately test host buffers above 4 GiB. [Disc comparison runner](tools/verify_x64_disc.py) · [Loader entry points](tools/linux_host/disc_layout_driver.cpp) · [High-address and bounds tests](tools/vulkan/asset_view_test.cpp)
+
+| File family | Production readers and representation | Coverage |
+| --- | --- | --- |
+| Cars, tires, wheels and brakes | T446, T447, T449, T455 and T456 resolve independently based child records. GTM1, animation, sprites, VIF and Tex1 have nested packet and texture tables. | Day and night AM0006 through the game loader. Earlier bounded GTCI, GTBR, tire, wheel and VIF comparisons are recorded below. |
+| Courses | T179 dispatches to camera and replay paths, minimap, flares, vision, GTM1, sprites, runway, enemy lines and course sound. Child formats use their own bases. | Complete relocated images of US Route 5 Dry and Tahiti Maze, including the child tables present in each file. |
+| Trophy models and data-logger maps | T459 reads a 0x40-byte prize header. T088 reads a 0x34-byte logger header followed by Tex1. Both headers now keep their saved addresses in four-byte fields. | All 98 PRZ0/PRM0 files and 81 LGM0 maps. Synthetic files independently check null references, adjacent scalar bytes, a saved base of 0x81000000 and a second relocation at the same address. |
+| Menu layouts and links | T243 relocates PMB pages, items and textures. T241/T242 load MBL pages and nested buttons. Compact MBL strings occupy 32 bytes and current strings occupy 64. | Two Arcade PMB archives and all 51 MBL files. The latter include 32 current files, 15 with 0x8c-byte page headers and four with 0x6c-byte headers. Both compact forms expand before relocation. AddressSanitizer and UndefinedBehaviorSanitizer also passed all 51 files and truncated inputs. |
+| Fonts, images and text | PGL relocates bitmap font faces, Kanji glyphs and Tex1 transfer/CLUT tables. T506 resolves image-pack entries. T517 resolves names and language tables in realtime text. | Both FT01 fonts, the KNJI system font and nested Tex1 records. Standalone image packs and realtime-language tables still need a whole-file comparison. |
+| Game configuration | T436 relocates GCF section references. T435 dispatches section contents to T437–T445. | The section table and target addresses match for all three GCF files. Section contents have separate readers and were outside this comparison. |
+| Sound banks and metadata | T463, T466, T467 and T469 relocate MSEQ, MADS and GTSE tables. The sound driver relocates INST programs and zones, ENGN segments and SEQG tracks. SPU RAM addresses use the sound processor’s units. | All three metadata files compared in full. Instrument, engine and sequence banks also passed the PCM comparison. |
+| Saves, replays and memory-card icons | T077 reads icon words and animation records. Save and replay serializers have separate versioning and runtime state. | See the save and replay tracker row for interchange testing. |
 
 ## Next game checks
 
@@ -134,3 +149,25 @@ For each subsequent port, update the affected row and append the build, content 
 - The `linux-x64-game`, `linux` and `linux-x64` test suites each passed eight tests. The standalone test suite exercises both native Linux host services and the scheduler with guarded low-address game stacks.
 
 To repeat a bounded Arcade run on this release, add `--run-for 75 --capture-on-exit` to the launch command. Press Enter to skip the opening, then Z to confirm the Arcade selections and accelerate once the race starts. Screenshots are written under `$XDG_DATA_HOME/gt3pc/screenshots` (normally `~/.local/share/gt3pc/screenshots`).
+
+### 2026-12-02 — disc layouts, sound and movie parity
+
+The source disc was US PBPX-95503 v1.10. The installed PCSX2 2.8.2 game database identifies PBPX-95503 as the NTSC-U PS2 bundle. The i686 executable served as the reference for decoder output and media clocks. A separate 70-second native x64 run with isolated settings opened SDL/PipeWire, played menu movies, entered an Arcade race and captured lap 1 at the start/finish line.
+
+| Operation | Observed agreement |
+| --- | --- |
+| ENGN RPM sweep and release | 408,000 stereo frames at 48 kHz, byte-identical. |
+| INST/SEQG menu music, entry 0 | 576,000 stereo frames at 48 kHz, byte-identical. The sequencer reached 26 simultaneous voices. |
+| ADS race music | Two 60-second runs produced 2,880,000 identical stereo frames each. The pause at 2 s, resume at 4 s, end status and loop wrap matched on the game's reported stream clock. |
+| Opening PSS | 6,796 frame records at 29.97 fps and 9,952,768 identical stereo frames at 44.1 kHz. First video and audio PTS both equalled 3,995 on the 90 kHz clock. Four decoded pictures matched byte for byte. |
+| Silent menu PSS | 720 frame records across two 360-frame passes at 30 fps. The second pass continued the display clock, with zero audio frames. Three decoded pictures matched byte for byte. |
+
+Each movie trace records display order, loop index, picture PTS, presentation time in microseconds and cumulative decoded audio frames. Both decoders reported zero demux errors, concealed macroblocks and skipped pictures. These measurements cover the game’s media timeline. Display scanout and audio-device latency require an external measurement. The Linux host test also opened a generated one-second H.264/AAC replacement and checked 30 ordered video frames and stereo AAC decoding on both architectures. [Movie decoder and timing output](tools/pssdump/main.cpp) · [Sound driver harness](tools/sndtest/game_side.cpp)
+
+To repeat the disc comparison, build both Linux game presets with testing enabled, then pass an extracted `GT3.VOL` from this revision. The script extracts its fixtures into a temporary directory and checks both executables. The `disc_layout` and `movie_decoder` CTests can also run without a disc.
+
+```sh
+cmake --build --preset linux --target disc_layout_test sndgame pssdump
+cmake --build --preset linux-x64-game --target disc_layout_test sndgame pssdump
+python3 tools/verify_x64_disc.py /path/to/GT3.VOL
+```

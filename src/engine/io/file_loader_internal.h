@@ -144,7 +144,7 @@ void  vol_open_name(VolDevice *dev, const char **path, int *lsn, int unpack,
                     char *nameBuf, int nameBufSize);    /* 0x00241078 */
 void  vol_add_waiter(FileWaiter *w, int thread);        /* 0x002414A8 */
 int   file_request(VolDevice *dev, const char *path, void *buf, int size,
-                   int unpack, FileWaiter *w);  /* 0x00241530 */
+                   int unpack, FileWaiter *w, int *payloadSize = 0);  /* 0x00241530 */
 void  file_req_wait(void);                      /* 0x00241690 */
 void *file_req_result(FileWaiter *w);           /* 0x002416C0 */
 void  file_req_cancel(void);                    /* 0x00241778 */

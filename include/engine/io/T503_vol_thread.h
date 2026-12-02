@@ -33,7 +33,7 @@ void  vol_thread_main(void *arg);               /* 0x002411E8 the reader thread 
  * heap); the reader thread frees it itself only when the read is cancelled
  * (the result is NULL then).  NULL too if the heap is full (logged). */
 void *file_read_blocking(const char *path, void *buf, int size, int unpack,
-                         VolDevice *dev);       /* 0x002417C0 */
+                         VolDevice *dev, int *payloadSize = 0); /* bytes before allocation padding */
 /* PC: file_read_blocking with buf's capacity (bytes).  buf != NULL: the file
  * (unpacked when unpack and it is packed) is read into buf, at most
  * capacity bytes: its size rounded up to 64, cut to capacity (a file bigger

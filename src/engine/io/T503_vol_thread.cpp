@@ -253,7 +253,7 @@ void vol_add_waiter(FileWaiter *w, int thread)
 //   here is freed again when the thread is busy (no leak per retry).  A
 //   packed file's size is its .gz's ISIZE (file_resolve).
 int file_request(VolDevice *dev, const char *path, void *buf, int size,
-                 int unpack, FileWaiter *w)
+                 int unpack, FileWaiter *w, int *payloadSize)
 {
     VolThread *vt = &vol_thread_object;
     FileLoc loc;                                /* sp+0x00 */
@@ -261,7 +261,8 @@ int file_request(VolDevice *dev, const char *path, void *buf, int size,
     while (file_resolve(path, &loc, &vol_device_object) == -1)
         file_missing_wait(path);   /* PC: log and yield (a disc never lacked a file) */
 
-    int fileSize = unpack ? (int)loc.size : (int)loc.packedSize;
+    const int payload = unpack ? (int)loc.size : (int)loc.packedSize;
+    int fileSize = payload;
     int allocated = 0;
     if (size != 0 && fileSize > size && io_once("cut", path))   /* PC */
         printf("PC: %s is %d bytes, read into %d\n", path, fileSize, size);
@@ -280,6 +281,8 @@ int file_request(VolDevice *dev, const char *path, void *buf, int size,
     int wasEnabled = intr_suspend();
     int taken = 0;
     if (vt->busy == 0) {
+        if (payloadSize)
+            *payloadSize = size < payload ? size : payload;
         vt->req.dev = dev;
         vt->pending = 1;
         vt->req.path = path;
@@ -353,11 +356,11 @@ void file_req_cancel(void)
 //   buffer (NULL if cancelled and allocated here).  unpack: inflate a
 //   packed (.gz) file.
 void *file_read_blocking(const char *path, void *buf, int size, int unpack,
-                         VolDevice *dev)
+                         VolDevice *dev, int *payloadSize)
 {
     FileWaiter w;                               /* sp+0x00 */
 
-    while (!file_request(dev, path, buf, size, unpack, &w))
+    while (!file_request(dev, path, buf, size, unpack, &w, payloadSize))
         file_req_wait_idle();
     file_req_wait();
     return file_req_result(&w);

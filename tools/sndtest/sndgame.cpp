@@ -33,7 +33,12 @@
 
 /* ---- what the engine files need from the platform ------------------------ */
 
+#ifdef __linux__
+#include "platform/scheduler.h"
+#endif
+
 extern "C" {
+#ifndef __linux__
 void EI(void) {}
 int DIntr(void) { return 1; }
 int EIntr(void) { return 1; }
@@ -59,10 +64,12 @@ int host_file_read_at(int, uint64_t, void *, uint32_t) { return -1; }
 /* game/app/pc_sound.h: no game ticks here (the blocks unscheduled: at once) */
 double pc_sound_block_time(void) { return -1.0; }
 
+#endif
+
 /* game_side.cpp */
 void gs_music_init(void);
-int gs_music_load(const uint8_t *ins, uint32_t insSize, uint8_t *seq);
-void gs_music_play(int entry, float volume);
+int gs_music_load(const uint8_t *ins, uint32_t insSize, const uint8_t *seq, uint32_t seqSize);
+int gs_music_play(int entry, float volume);
 void gs_music_stop(void);
 void gs_tick(void);
 int gs_voices_playing(void);
@@ -75,6 +82,7 @@ void gs_engine_rpm(int rpm, int volume);
 void gs_engine_stop(void);
 }
 
+#ifndef __linux__
 namespace disc {
 static FILE *g_vol = nullptr;
 bool open(const char *path)
@@ -92,6 +100,7 @@ bool read_bytes(uint64_t offset, void *buf, uint32_t bytes)
     return fread(buf, 1, bytes, g_vol) == bytes;
 }
 } // namespace disc
+#endif
 
 /* ---- rendering ------------------------------------------------------------- */
 
@@ -145,7 +154,7 @@ static bool load_music(const char *insPath, const char *seqPath, std::vector<uin
         fprintf(stderr, "cannot read %s / %s\n", insPath, seqPath);
         return false;
     }
-    if (!gs_music_load(ins.data(), (uint32_t)ins.size(), seq.data())) {
+    if (!gs_music_load(ins.data(), (uint32_t)ins.size(), seq.data(), (uint32_t)seq.size())) {
         fprintf(stderr, "music_load failed\n");
         return false;
     }
@@ -159,6 +168,9 @@ int main(int argc, char **argv)
         return 2;
     }
     std::string cmd = argv[1];
+#ifdef __linux__
+    sched::init();
+#endif
     snd_native_init();
     snd_native_set_bgm_threaded(false);     /* deterministic: the BGM is pumped here */
     gs_music_init();
@@ -168,7 +180,8 @@ int main(int argc, char **argv)
         if (!load_music(argv[2], argv[3], ins, seq))
             return 1;
         double seconds = argc > 6 ? atof(argv[6]) : 20;
-        gs_music_play(atoi(argv[4]), 0.8f);         /* menu_bgm_play's 0.8 */
+        if (!gs_music_play(atoi(argv[4]), 0.8f))
+            return 1;
         int maxv = 0;
         for (int fr = 0; fr < seconds * 60; fr++) {
             frame();
@@ -183,7 +196,8 @@ int main(int argc, char **argv)
         if (cmd == "both") {
             if (!load_music(argv[2], argv[3], ins, seq))
                 return 1;
-            gs_music_play(atoi(argv[4]), 0.8f);
+            if (!gs_music_play(atoi(argv[4]), 0.8f))
+                return 1;
         }
         if (!disc::open(argv[a])) {
             fprintf(stderr, "cannot open %s\n", argv[a]);

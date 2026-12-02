@@ -87,7 +87,7 @@ EGCS_SIZE(PrizeLight, 0x40);
 /* ? name.  The .prm file. */
 typedef struct PrizeModel {
     u8                 unk_00[4];               /* 0x00 */
-    struct PrizeModel *self;                    /* 0x04 the address the offsets are for */
+    struct PrizeModel * EE_PTR self;                    /* 0x04 the address the offsets are for */
     u8                 unk_08[4];               /* 0x08 */
     int                size;                    /* 0x0C PrizeBase::getSize */
     f32                startFrame;              /* 0x10 */
@@ -96,16 +96,17 @@ typedef struct PrizeModel {
     f32                speed;                   /* 0x1C keys per second; per 1/60 s once relocated */
     u16                lightCount;              /* 0x20 (up to 8 are set) */
     u16                unk_22;                  /* 0x22 */
-    PrizeMatrix       *rootKeys;                /* 0x24 the keys of PrizeModelSetContext::root */
-    PrizeMatrix       *bodyKeys;                /* 0x28 the keys of PrizeModelSetContext::body */
-    struct ModelSet   *model;                   /* 0x2C the embedded model (part 0 the trophy, part 1 drawn
+    PrizeMatrix       * EE_PTR rootKeys;                /* 0x24 the keys of PrizeModelSetContext::root */
+    PrizeMatrix       * EE_PTR bodyKeys;                /* 0x28 the keys of PrizeModelSetContext::body */
+    struct ModelSet   * EE_PTR model;                   /* 0x2C the embedded model (part 0 the trophy, part 1 drawn
                                                    flattened as the shadows: PrizeBase::draw) */
-    PrizeLight        *lights;                  /* 0x30 [lightCount] */
+    PrizeLight        * EE_PTR lights;                  /* 0x30 [lightCount] */
     u16                flags;                   /* 0x34 1: root is key 0 only, 2: body is key 0 only */
     u16                unk_36;                  /* 0x36 */
     f32                focus;                   /* 0x38 PrizeBase::getFocus */
     f32                eyeDelta;                /* 0x3C PrizeBase::getEyeDelta */
 } PrizeModel;
+EGCS_SIZE(PrizeModel, 0x40);
 
 /* How prize_model_pose combines two keys: out = a weighted wa : wb with b. */
 typedef void (*PrizeMatrixLerp)(PrizeMatrix *out, const PrizeMatrix *a, const PrizeMatrix *b,

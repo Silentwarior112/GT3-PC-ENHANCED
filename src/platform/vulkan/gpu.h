@@ -25,6 +25,7 @@ double refresh_hz();
 std::recursive_mutex &mutex();
 gt3vk::Context &vk_context();
 gt3vk::GsRenderer &renderer();
+void invalidate_model(const void *model);
 void ensure_frame();
 void configure_resolution(float aspect);
 float text_scale();

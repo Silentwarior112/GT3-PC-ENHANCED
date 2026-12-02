@@ -33,7 +33,7 @@ public:
     void toMap(f32 *mapX, f32 *mapY, f32 x, f32 z);     /* 0x00171BD0 */
 
     u32        unk_00;                      /* 0x00 */
-    void      *base;                        /* 0x04 the address the file was written at */
+    void      * EE_PTR base;                        /* 0x04 the address the file was written at */
     u8         unk_08[0x8];                 /* 0x08 */
     u32        width;                       /* 0x10 the picture, pixels */
     u32        height;                      /* 0x14 */
@@ -42,7 +42,8 @@ public:
     f32        scale;                       /* 0x20 pixels per metre */
     f32        rotation;                    /* 0x24 degrees */
     u8         unk_28[0x8];                 /* 0x28 */
-    Tex1Image *tex;                         /* 0x30 the picture (an offset in the file until relocate) */
+    Tex1Image * EE_PTR tex;                         /* 0x30 the picture (an offset in the file until relocate) */
 };
+EGCS_SIZE(LoggerCourseMap, 0x34);
 
 #endif /* GAME_T088_LOGGER_COURSE_MAP_H */

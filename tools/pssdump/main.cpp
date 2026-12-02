@@ -291,6 +291,7 @@ struct Args {
     std::vector<std::string> files;
     std::string out;
     std::string wav;
+    std::string timing;
     std::string yraw;
     std::string ads;
     int every = 30;
@@ -312,6 +313,8 @@ Args parse(int argc, char **argv, int from)
             a.out = val();
         else if (s == "--wav")
             a.wav = val();
+        else if (s == "--timing")
+            a.timing = val();
         else if (s == "--yraw")
             a.yraw = val();
         else if (s == "--ads")
@@ -398,14 +401,24 @@ int cmd_decode(const Args &a)
     std::string base = base_name(path);
     std::vector<int16_t> pcm(1 << 16);
     std::FILE *yraw = a.yraw.empty() ? nullptr : std::fopen(a.yraw.c_str(), "wb");
+    std::FILE *timing = nullptr;
+    if (!a.timing.empty()) {
+        timing = std::fopen(a.timing.c_str(), "w");
+        if (!timing) {
+            std::perror(a.timing.c_str());
+            return 1;
+        }
+        std::fprintf(timing, "frame,loop,pts90k,display_us,audio_frames\n");
+    }
+    uint64_t audioFrames = 0;
     MovieFrame fr;
     int written = 0;
     int64_t frames = 0;
     double t0 = now();
     while (m.nextFrame(fr)) {
-        frames++;
         if (fr.loop >= a.loop)
             break;
+        frames++;
         if (!a.out.empty() && fr.index >= a.first && (fr.index - a.first) % a.every == 0 && written < a.count) {
             char name[512];
             int t = fr.picture.type;
@@ -432,8 +445,15 @@ int cmd_decode(const Args &a)
         while ((n = m.audioAvailable()) > 0) {
             n = m.readAudio(pcm.data(), std::min<size_t>(n, pcm.size() / 2));
             wav.write(pcm.data(), n);
+            audioFrames += n;
         }
+        if (timing)
+            std::fprintf(timing, "%lld,%d,%lld,%lld,%llu\n", (long long)fr.index, fr.loop,
+                         (long long)fr.picture.pts, std::llround(fr.time * 1000000),
+                         (unsigned long long)audioFrames);
     }
+    if (timing && (std::ferror(timing) || std::fclose(timing) != 0))
+        return 1;
     if (yraw)
         std::fclose(yraw);
     /* the rest of the sound */
@@ -835,7 +855,7 @@ void usage()
     std::printf(
         "pssdump info FILE.pss...\n"
         "pssdump decode FILE.pss [--out DIR] [--every N] [--first N] [--count N] [--field] [--wav FILE] [--ads FILE]\n"
-        "               [--loop N] [--yraw FILE]\n"
+        "               [--loop N] [--yraw FILE] [--timing CSV]\n"
         "pssdump bench FILE.pss... [--no-rgba]\n"
         "pssdump check FILE.pss...\n"
         "pssdump play FILE.pss...       (simulated 59.94 Hz playback: buffering, A/V)\n"

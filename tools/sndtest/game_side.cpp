@@ -19,6 +19,8 @@
 #include "engine/pdi/T521_pdibgm.h"
 #include "engine/sound/spu_memory.h"
 
+static_assert(offsetof(SeqgBank, entries) == 0x0c, "SEQG entry table offset");
+
 extern "C" {
 
 /* file_read_sound_bank (0x002418D0) over a file image: the header part
@@ -27,13 +29,18 @@ extern "C" {
 static void *gs_load_bank(const u8 *file, u32 fileSize, u32 spuAddr)
 {
     const SoundBankHeader *head = (const SoundBankHeader *)file;
+    if (fileSize < sizeof(*head))
+        return NULL;
     if (head->magic != 0x4E474E45u && head->magic != 0x54534E49u)
         return NULL;
     u32 headerSize = (u32)(size_t)head->samples;
+    if (headerSize < sizeof(*head) || headerSize > fileSize || (u32)head->spuSize > fileSize - headerSize)
+        return NULL;
     u8 *buf = (u8 *)memalign(0x40, headerSize);
+    if (!buf)
+        return NULL;
     memcpy(buf, file, headerSize);
-    if (headerSize + (u32)head->spuSize <= fileSize)
-        spu_memory_write(spuAddr, file + headerSize, (u32)head->spuSize);
+    spu_memory_write(spuAddr, file + headerSize, (u32)head->spuSize);
     return buf;
 }
 
@@ -59,19 +66,29 @@ void gs_music_init(void)
 }
 
 /* music_load (0x0022B338): music.ins at SPU 0xAC000, music.seq. */
-int gs_music_load(const u8 *ins, u32 insSize, u8 *seq)
+int gs_music_load(const u8 *ins, u32 insSize, const u8 *seq, u32 seqSize)
 {
+    const size_t entries = offsetof(SeqgBank, entries);
+    if (seqSize < entries || memcmp(seq, "SEQG", 4) != 0 ||
+        ((const SeqgBank *)seq)->count > (seqSize - entries) / sizeof(SeqgEntry))
+        return 0;
     void *hdr = gs_load_bank(ins, insSize, 0xAC000);
     if (hdr == NULL)
         return 0;
     s_musicBank = inst_relocate((InstBank *)hdr, 0xAC000);
-    s_musicSeq = seqg_relocate((SeqgBank *)seq);
+    SeqgBank *bank = (SeqgBank *)memalign(0x40, seqSize);
+    if (!bank)
+        return 0;
+    memcpy(bank, seq, seqSize);
+    s_musicSeq = seqg_relocate(bank);
     return s_musicBank != NULL && s_musicSeq != NULL;
 }
 
 /* music_play (0x0022B460) of sequence `entry' at `volume'. */
-void gs_music_play(int entry, float volume)
+int gs_music_play(int entry, float volume)
 {
+    if (entry < 0 || (u32)entry >= s_musicSeq->count)
+        return 0;
     seq_stop(&s_sequence);
     int vol = (int)(volume * 16384.0f);     /* music_set_volume */
     if (!(vol < 0x4000))
@@ -79,6 +96,7 @@ void gs_music_play(int entry, float volume)
     seq_set_master_volume(vol);
     seq_start(&s_sequence, &s_musicSeq->entries[entry], s_musicBank);
     seq_restart(&s_sequence);
+    return 1;
 }
 
 void gs_music_stop(void)

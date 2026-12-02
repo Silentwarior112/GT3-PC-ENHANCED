@@ -9,6 +9,7 @@
  * Data (retail .rodata 0x00336B60..0x00336BAF, .sdata 0x003526C8): the
  * literals of getImportPmbPath and makePmbPath only, no type name.
  */
+#include "game/menu/framework/compact_links.h"
 #include "game/menu/framework/T241_link_manager.h"
 #include "game/menu/framework/T244_button_data.h"          /* gt2k_menu::ButtonData */
 #include "game/menu/framework/T261_menu_draw_state.h"      /* menu_message */
@@ -39,9 +40,22 @@ LinkManager::LinkManager()
 // FUNC 0x001C7240 gt2k_menu::LinkManager::load
 int LinkManager::load(const char *file)
 {
-    LinkFile *loaded = (LinkFile *)file_read_blocking(file, 0, 0, 1, &vol_device_object);
+    int size = 0;
+    LinkFile *loaded = (LinkFile *)file_read_blocking(file, 0, 0, 1, &vol_device_object, &size);
     if (loaded == 0)
         return 0;
+    std::vector<uint8_t> expanded;
+    if (!expand_compact_links(loaded, size, expanded)) {
+        free(loaded);
+        return 0;
+    }
+    if (!expanded.empty()) {
+        free(loaded);
+        loaded = (LinkFile *)memalign(64, expanded.size());
+        if (!loaded)
+            return 0;
+        memcpy(loaded, expanded.data(), expanded.size());
+    }
     strncpy(path, file, sizeof(path) - 1);  /* PC: bounded (was strcpy) */
     path[sizeof(path) - 1] = 0;
     data = loaded;
