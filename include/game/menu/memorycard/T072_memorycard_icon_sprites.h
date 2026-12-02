@@ -53,6 +53,6 @@ public:
 
 } /* namespace gt2k_menu */
 
-EGCS_SIZE(gt2k_menu::MemorycardIconSprites, 0xE20);
+EGCS_HOST_SIZE(gt2k_menu::MemorycardIconSprites, 0xE20);
 
 #endif /* GAME_T072_MEMORYCARD_ICON_SPRITES_H */

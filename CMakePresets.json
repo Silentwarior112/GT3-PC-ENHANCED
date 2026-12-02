@@ -15,10 +15,23 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/linux-x64",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "GT3PC_X64_COMPONENTS": "ON" }
+    },
+    {
+      "name": "linux-x64-game",
+      "displayName": "Native Linux x86-64 game",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/linux-x64-game",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "GT3PC_X64_GAME": "ON"
+      }
     }
   ],
   "buildPresets": [
     { "name": "linux", "configurePreset": "linux" },
-    { "name": "linux-x64", "configurePreset": "linux-x64" }
+    { "name": "linux-x64", "configurePreset": "linux-x64" },
+    { "name": "linux-x64-game", "configurePreset": "linux-x64-game" }
   ]
 }

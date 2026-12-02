@@ -67,15 +67,15 @@ typedef struct SoundSource {
 /* ? name.  A group: a table of sources. */
 typedef struct SoundSourceList {
     int          count;                         /* 0x00 (u059 tests it for groups 0 and 1) */
-    SoundSource *items[1];                      /* 0x04 [count] */
+    SoundSource * EE_PTR items[1];                      /* 0x04 [count] */
 } SoundSourceList;
 
 /* ? name.  The file. */
 typedef struct CourseSound {
     u8                  unk_00[4];              /* 0x00 */
-    struct CourseSound *self;                   /* 0x04 the address the offsets are for */
+    struct CourseSound * EE_PTR self;                   /* 0x04 the address the offsets are for */
     u8                  unk_08[0xC];            /* 0x08 */
-    SoundSourceList    *groups[5];              /* 0x14 */
+    SoundSourceList    * EE_PTR groups[5];              /* 0x14 */
 } CourseSound;
 
 /* The volumes add; the pitch factors add as (a - 1). */

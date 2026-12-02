@@ -47,7 +47,7 @@ struct ShortMenuRankEntry {
     int         highlight;                  /* 0x08 non-zero: the player's line */
     f32         speed;                      /* 0x0C km/h (the speed rankings) */
 };
-EGCS_SIZE(ShortMenuRankEntry, 0x10);
+EGCS_HOST_SIZE(ShortMenuRankEntry, 0x10);
 
 /* Arcade single race (the arcade menu's state 2): RaceArcade with the
  * result menu "menu/qm_arc_result.mbl"; the replay after each race, the

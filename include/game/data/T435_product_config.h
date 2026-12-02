@@ -67,13 +67,13 @@ public:
     int         F_0021D738(int i);                          /* 0x0021D738 the demo's shopCarPos (+0xC) */
     int         F_0021D758(int i);                          /* 0x0021D758 the demo's requirement (+0x10):
                                                                GameStatus::isLicenseSPassed() >= it */
-    GcfNamed  **findEvent(const char *name);                /* 0x0021D778 NULL if absent */
+    GcfNamed * EE_PTR *findEvent(const char *name);                /* 0x0021D778 NULL if absent */
     int         hasEvent(const char *name);                 /* 0x0021D7A0 */
     int         eventCount();                               /* 0x0021D7D0 */
     u32         eventIndex(const char *name);               /* 0x0021D7E0 (PC: (u32)-1 if absent) */
     int         eventValue(const char *name);               /* 0x0021D810 the requirement (event_unlocked, T036) */
     const char *eventName(int i);                           /* 0x0021D838 */
-    GcfNamed  **find1C(const char *name);                   /* 0x0021D858 (the type 0x6 table) */
+    GcfNamed * EE_PTR *find1C(const char *name);                   /* 0x0021D858 (the type 0x6 table) */
     int         count1C();                                  /* 0x0021D880 */
     u32         index1C(const char *name);                  /* 0x0021D890 CourseBestTimes::find's slot
                                                                (PC: (u32)-1 if absent) */
@@ -107,7 +107,7 @@ public:
     GcfNamedTable    *services;             /* 0x24 type 0xA (sorted) */
     GcfNamedTable    *cardDemos;            /* 0x28 type 0xD (not cleared by the constructor) */
 };
-EGCS_SIZE(ProductConfig, 0x2C);
+EGCS_HOST_SIZE(ProductConfig, 0x2C);
 
 /* The car code of the current country (g_00352FD8) for code (the table
  * 0x0049D0E0, a local static: Vauxhall in BR, Dodge / S2000 "a" in US,
@@ -117,9 +117,9 @@ const char    *gcf_regional_car_code(const char *code, int *replaced);    /* 0x0
 void           product_config_init(void);                                 /* 0x0021DD68 */
 ProductConfig *product_config(void);                                      /* 0x0021DDE0 the instance */
 /* Binary searches by name; NULL if absent. */
-GcfNamed     **gcf_find_event(GcfNamed **list, int n, const char *name);  /* 0x0021DDE8 */
-GcfNamed     **gcf_find_1C(GcfNamed **list, int n, const char *name);     /* 0x0021DE88 */
-GcfPrizeSet  **gcf_find_prize_set(GcfPrizeSet **list, int n, const char *name); /* 0x0021DF28 */
-GcfNamed     **gcf_find_service(GcfNamed **list, int n, const char *name); /* 0x0021DFC8 */
+GcfNamed * EE_PTR *gcf_find_event(GcfNamed * EE_PTR *list, int n, const char *name);  /* 0x0021DDE8 */
+GcfNamed * EE_PTR *gcf_find_1C(GcfNamed * EE_PTR *list, int n, const char *name);     /* 0x0021DE88 */
+GcfPrizeSet * EE_PTR *gcf_find_prize_set(GcfPrizeSet * EE_PTR *list, int n, const char *name); /* 0x0021DF28 */
+GcfNamed * EE_PTR *gcf_find_service(GcfNamed * EE_PTR *list, int n, const char *name); /* 0x0021DFC8 */
 
 #endif /* GAME_T435_PRODUCT_CONFIG_H */

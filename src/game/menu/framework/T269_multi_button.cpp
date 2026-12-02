@@ -35,7 +35,7 @@ namespace gt2k_menu {
 // FUNC 0x001C4978 gt2k_menu::MultiButton::MultiButton
 MultiButton::MultiButton(ButtonList *owner_, int controlType_, int loop, PageLayout *layout_,
                          f32 offPoint_, ButtonData *linkMenu_, MenuLayoutItem *elem,
-                         ButtonData **items, int count, int subControlType, int subLoop,
+                         ButtonData * EE_PTR *items, int count, int subControlType, int subLoop,
                          int relative_, int depth_, void *ctx_, const MultiButtonInfo &info)
     : Button(owner_, controlType_, layout_, offPoint_, linkMenu_, elem, relative_, depth_)
 {

@@ -31,6 +31,6 @@ public:
     u8         unk_14[4];                       /* 0x14 */
     GsTexRegs  single;                          /* 0x18 the block of a loadImage */
 };
-EGCS_SIZE(TexSet, 0x40);
+EGCS_HOST_SIZE(TexSet, 0x40);
 
 #endif /* GAME_T515_TEX_SET_H */

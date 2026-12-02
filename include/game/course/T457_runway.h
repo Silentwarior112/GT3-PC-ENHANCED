@@ -68,10 +68,10 @@ EGCS_SIZE(RunwayLine, 0x20);
 /* A road sector, 0x40 bytes. */
 typedef struct RunwaySector {
     u8            unk_00[4];                    /* 0x00 */
-    RunwayVertex *verts;                        /* 0x04 */
-    RunwayTri    *tris;                         /* 0x08 */
+    RunwayVertex * EE_PTR verts;                        /* 0x04 */
+    RunwayTri    * EE_PTR tris;                         /* 0x08 */
     u8            unk_0C[4];                    /* 0x0C */
-    u16          *lines;                        /* 0x10 indices into the Runway's lines */
+    u16          * EE_PTR lines;                        /* 0x10 indices into the Runway's lines */
     u16           lineCount;                    /* 0x14 */
     u16           neighbourCount;               /* 0x16 } a u16 list (count, items): */
     u16           neighbours[20];               /* 0x18 }   the sectors next to this one */
@@ -81,7 +81,7 @@ EGCS_SIZE(RunwaySector, 0x40);
 /* ? name.  An xz cell map.  Cell (i, j) (i: x interval, j: z interval) is a
  * u16 stream of entries {n, sector, item[n]} ended by n == 0. */
 typedef struct RunwayCellMap {
-    u16 **cells;                                /* 0x00 (nx - 1) * (nz - 1), row j = z interval */
+    u16 * EE_PTR * EE_PTR cells;                                /* 0x00 (nx - 1) * (nz - 1), row j = z interval */
     s16   nx;                                   /* 0x04 the number of x bounds */
     s16   nz;                                   /* 0x06 the number of z bounds */
     f32   bounds[1];                            /* 0x08 nx x bounds (ascending), then nz z bounds */
@@ -120,7 +120,7 @@ EGCS_SIZE(RunwayLight, 0x20);
  * bytes below); unknown words are left as they are. */
 typedef struct Runway {
     u8             unk_00[4];                   /* 0x00 */
-    struct Runway *self;                        /* 0x04 the address the pointers are for (runway_relocate) */
+    struct Runway * EE_PTR self;                        /* 0x04 the address the pointers are for (runway_relocate) */
     u8             unk_08[0x10];                /* 0x08 */
     /* lap distances wrap at it (u050 f18, RaceCourse::getLapLength) */
     f32            lapLength;                   /* 0x18 */
@@ -130,24 +130,24 @@ typedef struct Runway {
     /* u045 envmapAlloc: then the cars' environment map gets its own VRAM */
     u8             hasLights;                   /* 0x21 the course has runway lights (u060) */
     u16            markerCount;                 /* 0x22 */
-    RunwayMarker  *markers;                     /* 0x24 (u043: {u16 type; u16 key; f32 value}) */
+    RunwayMarker  * EE_PTR markers;                     /* 0x24 (u043: {u16 type; u16 key; f32 value}) */
     u8             unk_28[4];                   /* 0x28 */
-    RunwayGrid    *grid;                        /* 0x2C the start grid (u050) */
+    RunwayGrid    * EE_PTR grid;                        /* 0x2C the start grid (u050) */
     u32            sectorCount;                 /* 0x30 */
-    RunwaySector  *sectors;                     /* 0x34 */
+    RunwaySector  * EE_PTR sectors;                     /* 0x34 */
     u8             unk_38[4];                   /* 0x38 */
     /* the wall polylines (T167's WallSeg, 16 bytes: what a box corner
      * touched, saved as an index by car_box_save, u087; the gadgets'
      * walls, u057) */
-    struct WallSeg *walls;                      /* 0x3C */
+    struct WallSeg * EE_PTR walls;                      /* 0x3C */
     int            lineCount;                   /* 0x40 */
-    RunwayLine    *lines;                       /* 0x44 the lap lines */
-    RunwayCellMap *triMap;                      /* 0x48 items: triangle indices of the sector */
-    RunwayCellMap *pointMap;                    /* 0x4C items: indices into walls */
+    RunwayLine    * EE_PTR lines;                       /* 0x44 the lap lines */
+    RunwayCellMap * EE_PTR triMap;                      /* 0x48 items: triangle indices of the sector */
+    RunwayCellMap * EE_PTR pointMap;                    /* 0x4C items: indices into walls */
     u32            objectCount;                 /* 0x50 */
-    struct GadgetDesc *objects;                 /* 0x54 the course's rigid bodies (u050; RaceCourse::setupRigidBodies) */
+    struct GadgetDesc * EE_PTR objects;                 /* 0x54 the course's rigid bodies (u050; RaceCourse::setupRigidBodies) */
     int            lightCount;                  /* 0x58 (u103 count58) */
-    RunwayLight   *lights;                      /* 0x5C (u103 data5C; relocated when lightCount != 0) */
+    RunwayLight   * EE_PTR lights;                      /* 0x5C (u103 data5C; relocated when lightCount != 0) */
 } Runway;
 
 /* The callbacks of the area walks. */

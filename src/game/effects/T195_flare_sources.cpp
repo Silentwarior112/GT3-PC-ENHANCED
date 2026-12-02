@@ -17,7 +17,7 @@
  * the original: retail recomputes the slot's address (index + base, then
  * + 4) and reloads it after the NULL test, as an inline function's
  * reference argument gives (FlareGroupTable::relocate). */
-template <class T> static inline void reloc_ptr(T *&p, int delta)
+template <class T> static inline void reloc_ptr(T * EE_PTR &p, int delta)
 {
     p = (T *)((u8 *)p + delta);
 }

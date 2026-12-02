@@ -29,8 +29,8 @@ struct OperatorCode {
     int code;                               /* 0x00 handler index 0..33 (g_002C8850) */
     union {                                 /* 0x04 */
         int arg;                            /* jump offset, colour index, ... */
-        const OperatorCode *script;         /* code 31 (opGoto): the script to go on with */
-        void (*func)(Transitive *target);   /* code 30 (opCall): the function to call */
+        const OperatorCode * EE_PTR script;         /* code 31 (opGoto): the script to go on with */
+        void (* EE_PTR func)(Transitive *target);   /* code 30 (opCall): the function to call */
     };
     int arg2;                               /* 0x08 loop count, second colour index */
     u8  unk_0C[4];                          /* 0x0C */
@@ -110,7 +110,7 @@ public:
     int opVirtual6(const OperatorCode *op, Transitive *t);     /* 32 0x001BD050 t->virtual_6() */
     int opVirtual7(const OperatorCode *op, Transitive *t);     /* 33 0x001BD0A0 t->virtual_7() */
 
-    const OperatorCode *script;             /* 0x00 NULL: nothing to run */
+    const OperatorCode * EE_PTR script;             /* 0x00 NULL: nothing to run */
     int id;                                 /* 0x04 the holder's id (Transitive::stopOperator) */
     int pc;                                 /* 0x08 index of the current instruction */
     int loop;                               /* 0x0C loop counter, OPERATOR_IDLE = idle */
@@ -127,7 +127,7 @@ typedef int (Operator::*OperatorHandler)(const OperatorCode *op, Transitive *t);
 } /* namespace gt2k_menu */
 
 EGCS_SIZE(gt2k_menu::OperatorCode, 0x30);
-EGCS_SIZE(gt2k_menu::Operator, 0x28);
+EGCS_HOST_SIZE(gt2k_menu::Operator, 0x28);
 
 
 #endif /* GAME_T217_OPERATOR_H */

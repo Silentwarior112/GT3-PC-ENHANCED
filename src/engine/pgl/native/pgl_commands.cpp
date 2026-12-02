@@ -53,7 +53,7 @@ bool CmdList::addTex1(const void *image, uint32_t base, gt3::AssetView file, std
 {
     gstex::Tex1Header header{};
     if (image) {
-        if (file.data ? !file.contains(image, sizeof(header)) : sizeof(void *) != 4)
+        if (file.data ? !file.contains(image, sizeof(header)) : !gt3::supportsRelocatedAssets)
             return false;
         std::memcpy(&header, image, sizeof(header));
     }

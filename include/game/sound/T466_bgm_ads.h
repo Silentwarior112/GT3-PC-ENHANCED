@@ -23,23 +23,23 @@ struct AdsInf;                                  /* u104: bgm/ads.inf */
  * bgm_markers_relocate (base = this, times[] made absolute).  Size 0x10C.
  * Users: RaceBGMPS2 (T130) follows them while the track plays. */
 typedef struct BgmMarkers {
-    struct BgmMarkers *base;                    /* 0x00 the address it was relocated for (u104) */
+    struct BgmMarkers * EE_PTR base;                    /* 0x00 the address it was relocated for (u104) */
     int                rate;                    /* 0x04 */
     u32                length;                  /* 0x08 */
     int                count[32];               /* 0x0C the markers of each channel */
-    u32               *times[32];               /* 0x8C */
+    u32               * EE_PTR times[32];               /* 0x8C */
 } BgmMarkers;
 EGCS_SIZE(BgmMarkers, 0x10C);
 
 /* One track of a group of ads.inf / music.inf, 0x14 bytes.  Words 0x0..0xC
  * are offsets in the file; word 0x10 only in ads.inf. */
 typedef struct BgmTrack {
-    const char *group;                          /* 0x00 (music.inf: the group name) */
-    const char *name;                           /* 0x04 the file name (bgm/<name>) */
-    const char *title;                          /* 0x08 (?) */
-    const char *artist;                         /* 0x0C (?) */
+    const char * EE_PTR group;                          /* 0x00 (music.inf: the group name) */
+    const char * EE_PTR name;                           /* 0x04 the file name (bgm/<name>) */
+    const char * EE_PTR title;                          /* 0x08 (?) */
+    const char * EE_PTR artist;                         /* 0x0C (?) */
     union {
-        struct BgmMarkers *markers;             /* 0x10 ads.inf: the loop markers */
+        struct BgmMarkers * EE_PTR markers;             /* 0x10 ads.inf: the loop markers */
         int                seq;                 /* 0x10 music.inf: the sequence index in music.seq */
     };
 } BgmTrack;
@@ -57,7 +57,7 @@ EGCS_SIZE(BgmTrack, 0x14);
  * copies a group's list with two lw from the group's address (an implicit
  * copy is an 8-byte ldl / ldr block move). */
 typedef struct BgmTrackList {
-    BgmTrack *tracks;                           /* 0x0 */
+    BgmTrack * EE_PTR tracks;                           /* 0x0 */
     u32       count;                            /* 0x4 (u104 compares it unsigned; u044: int) */
 
 #ifdef __cplusplus

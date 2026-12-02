@@ -9,6 +9,7 @@ if(NOT EXISTS "${dxvk-native-2.7.1_DIR}/LICENSE")
         "${dxvk-native-2.7.1_DIR}/LICENSE"
         EXPECTED_HASH SHA256=a5cb1a6ded7d2d7e92d550ba28edd21be2d1d4044662b399887351023e30ce64 TLS_VERIFY ON)
 endif()
+if(NOT GT3PC_X64_GAME)
 foreach(component d3d11 dxgi)
     add_library(gt3_dxvk_${component} SHARED IMPORTED GLOBAL)
     set_target_properties(gt3_dxvk_${component} PROPERTIES
@@ -65,6 +66,8 @@ target_compile_definitions(gt3_vkd3d_shader PRIVATE _GNU_SOURCE LIBVKD3D_SHADER_
 target_compile_options(gt3_vkd3d_shader PRIVATE -w)
 target_link_libraries(gt3_vkd3d_shader PRIVATE Threads::Threads m ${CMAKE_DL_LIBS})
 
+endif()
+
 gt3_linux_fetch(freetype-2.13.3
     https://download.savannah.gnu.org/releases/freetype/freetype-2.13.3.tar.xz
     0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289 CMakeLists.txt)
@@ -79,11 +82,15 @@ include(ExternalProject)
 find_program(GT3_MAKE make REQUIRED)
 set(ff_install "${CMAKE_BINARY_DIR}/deps/ffmpeg-install")
 file(MAKE_DIRECTORY "${ff_install}/include")
+if(GT3PC_X64_GAME)
+    set(ff_arch --arch=x86_64)
+else()
+    set(ff_arch --arch=x86 --cpu=i686 --enable-cross-compile --extra-cflags=-m32 --extra-ldflags=-m32)
+endif()
 ExternalProject_Add(gt3_ffmpeg_build
     SOURCE_DIR "${ffmpeg-7.1.1_DIR}" BINARY_DIR "${CMAKE_BINARY_DIR}/deps/ffmpeg"
     CONFIGURE_COMMAND "${ffmpeg-7.1.1_DIR}/configure" --prefix=${ff_install}
-        --cc=${CMAKE_C_COMPILER} --arch=x86 --cpu=i686 --target-os=linux --enable-cross-compile
-        --extra-cflags=-m32 --extra-ldflags=-m32 --disable-x86asm
+        --cc=${CMAKE_C_COMPILER} ${ff_arch} --target-os=linux --disable-x86asm
         --disable-everything --disable-autodetect --disable-doc --disable-programs --disable-network
         --enable-shared --disable-static --enable-pic --enable-zlib --enable-protocol=file
         --enable-avformat --enable-avcodec --enable-avutil --enable-swscale --enable-swresample

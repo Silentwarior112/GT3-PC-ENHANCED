@@ -50,7 +50,7 @@ struct MenuCarSpec {
     CarEquipments *current;                 /* 0x1530 the equipments in use; NULL: no car */
     u8             unk_1534[0x4];
 };
-EGCS_SIZE(MenuCarSpec, 0x1538);
+EGCS_HOST_SIZE(MenuCarSpec, 0x1538);
 
 void         menu_car_spec_create(void);    /* 0x001C44F0 at start-up (game_init, T007) */
 MenuCarSpec *menu_car_spec(void);           /* 0x001C4548 the instance (0x00352644) */

@@ -92,7 +92,7 @@ struct FlareSourceEntry {
     int          queried;                       /* 0x10 its occlusion query was issued (u055 visible) */
     FlareSource *src;                           /* 0x14 */
 };
-EGCS_SIZE(FlareSourceEntry, 0x18);
+EGCS_HOST_SIZE(FlareSourceEntry, 0x18);
 
 /* A light projected this frame (FlareClass::lights), 0x24 bytes. */
 struct FlareLightEntry {
@@ -104,7 +104,7 @@ struct FlareLightEntry {
     f32          axisY;                         /* 0x1C */
     f32          depth;                         /* 0x20 -0.5 * the view z of light->dir: G001's `near' */
 };
-EGCS_SIZE(FlareLightEntry, 0x24);
+EGCS_HOST_SIZE(FlareLightEntry, 0x24);
 
 /* The light parameters (FlareClass::params, setLightParams), 0x30 bytes.
  * draw() gives flare_draw_glow (G001) the glow model's scale glowScale *
@@ -252,7 +252,7 @@ public:
     u8               unk_000[8];                /* 0x000 G001's FlareWork: occVram, occHeight */
     int              queries;                   /* 0x008 FlareWork::queries: the frame's occlusion queries (u055 queries) */
     u8               unk_00C[0x70];             /* 0x00C the rest of FlareWork (0x7C bytes) */
-    Tex1Image       *glareImg;                  /* 0x07C race/glare.img (FlareWork tex[0]: the models' texture 1) */
+    Tex1Image       * EE_PTR glareImg;                  /* 0x07C race/glare.img (FlareWork tex[0]: the models' texture 1) */
     VifModel        *flareBin;                  /* 0x080 race/flare.bin, the glow model (NULL: flare_sun_model_b) */
     Tex1Image       *modelTex2;                 /* 0x084 FlareWork tex[1], the models' texture 2 (? never set; u055 modelTex2) */
     Tex1Image       *reflImg;                   /* 0x088 race/reflection.img */

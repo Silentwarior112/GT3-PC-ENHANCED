@@ -27,7 +27,7 @@ typedef struct __eh_info {
     short        language;                      /* 0x4 DWARF DW_LANG_*, 4 = C++ */
     short        version;                       /* 0x6 */
 } __eh_info;
-EGCS_SIZE(__eh_info, 0x8);
+EGCS_HOST_SIZE(__eh_info, 0x8);
 
 typedef struct exception_lang_info {
     short language;                             /* 0x0 */
@@ -42,7 +42,7 @@ typedef struct exception_table {
     void *exception_handler;                    /* 0x8 landing pad */
     void *match_info;                           /* 0xC type matched; NULL = cleanup */
 } exception_table;
-EGCS_SIZE(exception_table, 0x10);
+EGCS_HOST_SIZE(exception_table, 0x10);
 
 /* Head of a new-model exception table (frame_state.eh_ptr points at one). */
 typedef struct exception_descriptor {
@@ -50,7 +50,7 @@ typedef struct exception_descriptor {
     exception_lang_info lang;                   /* 0x4 */
     exception_table     table[1];               /* 0x8 */
 } exception_descriptor;
-EGCS_SIZE(exception_descriptor, 0x18);
+EGCS_HOST_SIZE(exception_descriptor, 0x18);
 
 #define NEW_EH_RUNTIME ((void *)-2)
 
@@ -75,7 +75,7 @@ typedef struct frame_state {
     unsigned short retaddr_column;              /* 0x29A */
     char           saved[DWARF_FRAME_REGISTERS + 1];           /* 0x29C REG_UNSAVED / REG_SAVED_* */
 } frame_state;
-EGCS_SIZE(frame_state, 0x2F0);
+EGCS_HOST_SIZE(frame_state, 0x2F0);
 
 /* abort(): the initial value of __terminate_func (0x00305EBC). */
 void   __default_terminate(void);               /* 0x002776C0 */

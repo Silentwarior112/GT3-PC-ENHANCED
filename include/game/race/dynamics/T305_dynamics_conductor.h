@@ -89,7 +89,7 @@ public:
     s16                timer[PC_RACE_CARS_MAX][PC_RACE_CARS_MAX];   /* 0x04 [i][j] frames, 0..300 */
     u8                 state[PC_RACE_CARS_MAX][PC_RACE_CARS_MAX];   /* 0x84 (PC: 0x804) [i][j] 0..3 */
 };
-EGCS_SIZE(CarPairStates, 0xC04);            /* PC: was 0xC4 (the 32 x 32 tables) */
+EGCS_HOST_SIZE(CarPairStates, 0xC04);            /* PC: was 0xC4 (the 32 x 32 tables) */
 
 /* vtable _vt$17DynamicsConductor 0x0033CA20 (42 slots), vptr +0xE3A8 (egcs:
  * after all of its data).  typeinfo __tf17DynamicsConductor 0x001ED9B0

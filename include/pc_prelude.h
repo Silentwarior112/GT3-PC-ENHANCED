@@ -54,6 +54,9 @@
  * port's versions from the first line of every decompiled file, so that a
  * member that shares such a name (pdistd::Allocator::free) is renamed the
  * same way everywhere.  Native code of the port does not include this. */
+#if defined(GT3PC_X64_GAME) && defined(__cplusplus)
+#include <algorithm>
+#endif
 #include "libc.h"
 #include "pc_static_init.h"
 

@@ -227,6 +227,6 @@ public:
     int            running;                 /* 0x90C */
     f32            endTime;                 /* 0x910 */
 };
-EGCS_SIZE(ResultBoard, 0x914);
+EGCS_HOST_SIZE(ResultBoard, 0x914);
 
 #endif /* GAME_T200_RESULT_BOARD_H */

@@ -26,7 +26,7 @@ struct Huft {
     u8    e;                                    /* 0x7 16 literal, 15 end of block, 0..13 extra bits,
                                                        16+j link to a j-bit sub-table, 99 invalid */
 };
-EGCS_SIZE(GZIP::Huft, 0x8);
+EGCS_HOST_SIZE(GZIP::Huft, 0x8);
 
 /* The data members of InflateBase, at their original offsets (bitcount:
  * valid bits MINUS 32, -8 * (in & 3) after initBitStream).  egcs: in
@@ -68,7 +68,7 @@ struct InflateState {                           /* GCC 14: InflateBase's base */
     GZIP_INFLATE_STATE_MEMBERS
 };
 /* PC: was 0x3030 (the arena and the two PC members) */
-EGCS_SIZE(GZIP::InflateState, GZ_HEAP_SIZE + 0x38);
+EGCS_HOST_SIZE(GZIP::InflateState, GZ_HEAP_SIZE + 0x38);
 
 /* vtable _vt$Q24GZIP11InflateBase 0x003477A8 (2 slots), vptr +0x3030 (egcs).
  * typeinfo __tfQ24GZIP11InflateBase 0x0026E288 (__user_type_info 0x00353508:

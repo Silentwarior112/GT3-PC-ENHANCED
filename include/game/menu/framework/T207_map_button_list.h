@@ -82,7 +82,7 @@ public:
     /* ButtonList(0, 0, layout), the buttons, the index; the pointer is the
      * hidden item "pointer"; the view starts at the screen centre (320,
      * 224) with zoom 1.  One caller. */
-    MapButtonList(ButtonData **items, int count, PageLayout *layout, int index); /* 0x001B4900 */
+    MapButtonList(ButtonData * EE_PTR *items, int count, PageLayout *layout, int index); /* 0x001B4900 */
     /*  [0] +0x0C 0x001B5488 the implicit destructor (vptrs, ~ButtonList) */
     /* Update (ButtonList's is not called): the view follows the pointer
      * (rate 0.1), the zoom 30 / the selected button's width (rate 0.05),

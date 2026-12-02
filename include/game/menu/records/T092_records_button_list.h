@@ -52,7 +52,7 @@ struct RecordsLabel {
     f32  offX;                              /* 0x100 */
     f32  offY;                              /* 0x104 */
 };
-EGCS_SIZE(gt2k_menu::RecordsLabel, 0x108);
+EGCS_HOST_SIZE(gt2k_menu::RecordsLabel, 0x108);
 
 /* RecordsButton is defined before RecordsButtonList: egcs emits a unit's
  * vtables, type names and __class_type_info base lists in the reverse
@@ -117,7 +117,7 @@ struct RecordsLabels {
     RecordsLabel car;                       /* 0x528 "record_car" */
     RecordsLabel carPict;                   /* 0x630 "record_car_pict" */
 };
-EGCS_SIZE(gt2k_menu::RecordsLabels, 0x738);
+EGCS_HOST_SIZE(gt2k_menu::RecordsLabels, 0x738);
 
 /* Bases: ButtonList (Drawable at +0x00, List<Button> at +0xB0).  vtables
  * 0x00325720 (13 slots: [0], [5], [11], [12] its own, the rest ButtonList's)
@@ -132,7 +132,7 @@ public:
      * list centred in rect; the buttons of items (ButtonList::createButtons,
      * called directly) and the cursor (resetIndex); the labels' images from
      * the layout and their offsets.  index is not used. */
-    RecordsButtonList(int controlType, int loop, PageLayout *layout, ButtonData **items,
+    RecordsButtonList(int controlType, int loop, PageLayout *layout, ButtonData * EE_PTR *items,
                       int count, MenuLayoutItem *rect, MenuLayoutItem *rects, int index,
                       RecordsControl *ctl, RecordsMenuArg *arg);  /* 0x001735A0 */
     /* [0] +0x0C 0x00174040 ~RecordsButtonList: implicit (virtual through

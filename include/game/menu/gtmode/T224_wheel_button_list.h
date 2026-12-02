@@ -68,7 +68,7 @@ EGCS_SIZE(gt2k_menu::WheelButton, 0x268);
  * takes them as MenuLayoutItem, as its base Button (T206) does. */
 class WheelButtonList : public ButtonList {
 public:
-    WheelButtonList(int controlType, int loop, PageLayout *layout, ButtonData **items,
+    WheelButtonList(int controlType, int loop, PageLayout *layout, ButtonData * EE_PTR *items,
                     int count, MenuResource *elem, MenuResource *rects,
                     int defaultIndex);      /* 0x001C0D18 elem: the list's own rectangle; the focus
                                                starts on the fitted wheel, else defaultIndex */

@@ -23,7 +23,7 @@ GcfDemoSection *gcf_relocate_demos(GcfDemoSection *sec)
     long off;
     int i = 0;
 
-    sec->list = GCF_REL(GcfDemo **, sec, off, sec->list);
+    sec->list = GCF_REL(GcfDemo * EE_PTR *, sec, off, sec->list);
     for (; i < sec->count; i++)
         sec->list[i] = gcf_relocate_demo(GCF_REL(GcfDemo *, sec, off, sec->list[i]));
     return sec;

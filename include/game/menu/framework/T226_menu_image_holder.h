@@ -30,6 +30,6 @@ struct MenuImageHolder {
     int   unpacked;                         /* 0x04 1: data is a menu-heap copy */
     int   handedOver;                       /* 0x08 set by handOver */
 };
-EGCS_SIZE(MenuImageHolder, 0xC);
+EGCS_HOST_SIZE(MenuImageHolder, 0xC);
 
 #endif /* GAME_T226_MENU_IMAGE_HOLDER_H */

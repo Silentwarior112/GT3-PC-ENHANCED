@@ -130,7 +130,7 @@ typedef struct IpuBdecParam {
     s32  q_scale_type;      /* 0x20 -> IPU_CTRL.QST */
     s32  dc_reset;          /* 0x24 reset the DC predictors first -> BDEC.DCR */
 } IpuBdecParam;
-EGCS_SIZE(IpuBdecParam, 0x28);
+EGCS_HOST_SIZE(IpuBdecParam, 0x28);
 
 /* One macroblock of a frame store, as the IPU's CSC reads it ("raw8"): the
  * frame stores are column-major arrays of them (mpeg_player.c's
@@ -156,7 +156,7 @@ typedef struct MpegCallbackSlot {
     MpegCallback func;      /* 0x00 */
     void        *arg;       /* 0x04 */
 } MpegCallbackSlot;
-EGCS_SIZE(MpegCallbackSlot, 0x8);
+EGCS_HOST_SIZE(MpegCallbackSlot, 0x8);
 
 /* ======================================================================== */
 /* Sound: SPU2 voices                                                       */
@@ -189,7 +189,7 @@ typedef struct SndVoice {
     u8   unk_28;            /* 0x28 SndVoiceParam.flags bit 0; non-zero -> command flags 0xA0 */
     u8   unk_29[3];         /* 0x29 */
 } SndVoice;
-EGCS_SIZE(SndVoice, 0x2C);
+EGCS_HOST_SIZE(SndVoice, 0x2C);
 
 /* PC: the voice pool (docs/sound.md "The engine"): the PS2's 46 EE voices
  * and 80 more (sound_native.h SND_NATIVE_EXTRA_VOICES), 126 in all - the
@@ -210,7 +210,7 @@ typedef struct SndVoiceBank {
     u16  unk_06;            /* 0x06 rate * 256 / 60 (snd_set_rate); scales SndVoiceParam.unk_10 */
     SndVoice voices[SND_VOICES_TOTAL];  /* 0x08 (PC: 46 on the PS2: 0x7F0 bytes) */
 } SndVoiceBank;
-EGCS_SIZE(SndVoiceBank, 8 + SND_VOICES_TOTAL * 0x2C);
+EGCS_HOST_SIZE(SndVoiceBank, 8 + SND_VOICES_TOTAL * 0x2C);
 
 /* A volume pair: snd_pan_volume writes the s16 halves (left, right),
  * snd_voice_set_volume and snd_voice_start take the word volL | volR << 16. */
@@ -303,7 +303,7 @@ typedef struct SeqTrack {
     u8  *loopPos[4];        /* 0x14 loop start positions */
     u8   loopCount[4];      /* 0x24 loop counters, 0xFF = forever */
 } SeqTrack;
-EGCS_SIZE(SeqTrack, 0x28);
+EGCS_HOST_SIZE(SeqTrack, 0x28);
 
 /* "ENGN" engine sound bank (.es): rpm segments in two sets; the head is
  * T468's SoundBankHeader. */
@@ -319,17 +319,17 @@ EGCS_SIZE(EngnSeg, 0x10);
 
 typedef struct EngnSet {
     u32      count;         /* 0x00 */
-    EngnSeg *segs;          /* 0x04 */
+    EngnSeg * EE_PTR segs;          /* 0x04 */
 } EngnSet;
 EGCS_SIZE(EngnSet, 0x8);
 
 typedef struct EngnBank {
     u32   magic;            /* 0x00 ENGN_MAGIC */
-    void *self;             /* 0x04 load address it was built for */
+    void * EE_PTR self;             /* 0x04 load address it was built for */
     int   size;             /* 0x08 bytes of the header */
     u32   spuBase;          /* 0x0C */
     int   spuSize;          /* 0x10 bytes of sample data */
-    void *samples;          /* 0x14 the sample data (file offset, relocated; T468 samples) */
+    void * EE_PTR samples;          /* 0x14 the sample data (file offset, relocated; T468 samples) */
     EngnSet set[2];         /* 0x18 */
 } EngnBank;
 EGCS_SIZE(EngnBank, 0x28);
@@ -337,15 +337,15 @@ EGCS_SIZE(EngnBank, 0x28);
 /* The INST bank (.ins); the head is T468's SoundBankHeader. */
 typedef struct InstBank {
     u32   magic;            /* 0x00 INST_MAGIC */
-    void *self;             /* 0x04 */
+    void * EE_PTR self;             /* 0x04 */
     int   size;             /* 0x08 bytes of the header */
     u32   spuBase;          /* 0x0C */
     int   spuSize;          /* 0x10 bytes of sample data */
-    void *samples;          /* 0x14 (relocated; T468 samples) */
+    void * EE_PTR samples;          /* 0x14 (relocated; T468 samples) */
     u32   nzones;           /* 0x18 */
-    InstZone *zones;        /* 0x1C */
+    InstZone * EE_PTR zones;        /* 0x1C */
     u32   nprograms;        /* 0x20 */
-    InstProgram **programs; /* 0x24 */
+    InstProgram * EE_PTR * EE_PTR programs; /* 0x24 */
 } InstBank;
 EGCS_SIZE(InstBank, 0x28);
 
@@ -355,13 +355,13 @@ typedef struct SeqgEntry {
     u16  volume;            /* 0x00 */
     u16  unk_02;            /* 0x02 */
     s32  tempo;             /* 0x04 */
-    u8  *tracks[SEQ_NUM_TRACKS];    /* 0x08 */
+    u8  * EE_PTR tracks[SEQ_NUM_TRACKS];    /* 0x08 */
 } SeqgEntry;
 EGCS_SIZE(SeqgEntry, 0x48);
 
 typedef struct SeqgBank {
     u32   magic;            /* 0x00 SEQG_MAGIC */
-    void *self;             /* 0x04 */
+    void * EE_PTR self;             /* 0x04 */
     u32   count;            /* 0x08 */
     SeqgEntry entries[1];   /* 0x0C count entries */
 } SeqgBank;
@@ -383,7 +383,7 @@ typedef struct Sequence {
     SndRamp fade;           /* 0x1C volume fade */
     SeqTrack tracks[16];    /* 0x28 */
 } Sequence;
-EGCS_SIZE(Sequence, 0x2A8);
+EGCS_HOST_SIZE(Sequence, 0x2A8);
 
 /* A sounding note of a sequence (SeqSystem.ch[47]). */
 typedef struct SeqChannel {
@@ -399,7 +399,7 @@ typedef struct SeqChannel {
     u8   lastPan;           /* 0x1A track->pan last sent */
     s8   voice;             /* 0x1B voice handle, -1 = none */
 } SeqChannel;
-EGCS_SIZE(SeqChannel, 0x1C);
+EGCS_HOST_SIZE(SeqChannel, 0x1C);
 
 /* The sequencer (0x002FF958; seq_init clears all 0x53C bytes). */
 typedef struct SeqSystem {
@@ -411,7 +411,7 @@ typedef struct SeqSystem {
     SndRamp fade;           /* 0x0C master fade */
     SeqChannel ch[47];      /* 0x18 (0x002FF970) */
 } SeqSystem;
-EGCS_SIZE(SeqSystem, 0x53C);
+EGCS_HOST_SIZE(SeqSystem, 0x53C);
 
 /* ======================================================================== */
 /* Globals                                                                  */

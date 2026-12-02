@@ -61,7 +61,7 @@ public:
      * before relative and index: T044's call sets $a7 after $f12..$f15
      * (EABI numbers the int and float registers apart; u009 matching, which
      * made that caller exact; this constructor's code is the same). */
-    TopButtonList(int controlType, int loop, PageLayout *layout, ButtonData **items,
+    TopButtonList(int controlType, int loop, PageLayout *layout, ButtonData * EE_PTR *items,
                   int count, f32 x, f32 y, f32 w, f32 h, int relative,
                   int index);               /* 0x001168B8 */
     /*  [0] +0x0C 0x00116CE8 ~TopButtonList: implicit.  The destructors of

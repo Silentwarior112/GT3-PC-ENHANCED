@@ -23,7 +23,7 @@ struct RawWindowClass {
     const char *name;                       /* 0x0 */
     RawWindow *(*create)(const RawWindowArgs *args);   /* 0x4 */
 };
-EGCS_SIZE(gt2k_menu::RawWindowClass, 0x8);
+EGCS_HOST_SIZE(gt2k_menu::RawWindowClass, 0x8);
 
 /* Not polymorphic.  Size 8 (T272's .sdata: the RawCheckBox registrar
  * 0x00352770, then the RawLabel name pointer 0x00352778). */
@@ -36,7 +36,7 @@ public:
     RawWindowRegister    *next;             /* 0x0 */
     const RawWindowClass *cls;              /* 0x4 */
 };
-EGCS_SIZE(gt2k_menu::RawWindowRegister, 0x8);
+EGCS_HOST_SIZE(gt2k_menu::RawWindowRegister, 0x8);
 
 /* The registrar of the class named name (strcmp with cls->name), NULL if
  * none. */

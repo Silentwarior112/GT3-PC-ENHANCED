@@ -52,6 +52,7 @@
 #include <dwrite_1.h>
 #endif
 
+#include "types.h"
 #include "engine/pgl/native/gs_tex1.h"
 #include "engine/pgl/native/gs_tex_space.h"
 #include "engine/pgl/native/pgl_bridge.h"
@@ -64,17 +65,17 @@ namespace {
 /* The game's structures                                                    */
 /* ======================================================================== */
 
-static_assert(sizeof(void *) == 4, "the game's structures are 32-bit");
+
 
 struct OrigGlyph {                  /* FontGlyph */
     int8_t   bearingX, bearingY;
     uint8_t  w, h, advance, u;
     uint16_t v;
-    const int8_t *left, *right;
+    const int8_t * EE_PTR left, * EE_PTR right;
 };
 struct OrigFace {                   /* PglFont */
-    const char      *name;
-    const OrigGlyph *glyphs;
+    const char      * EE_PTR name;
+    const OrigGlyph * EE_PTR glyphs;
     uint16_t first, last;
     uint8_t  width, lineHeight;
     int8_t   ascent;
@@ -82,15 +83,15 @@ struct OrigFace {                   /* PglFont */
     uint8_t  kanjiW, kanjiH;
     int8_t   kanjiX, kanjiY;
     uint8_t  unk14[8];
-    const void *tex;                /* Tex1Image */
+    const void * EE_PTR tex;                /* Tex1Image */
 };
 struct OrigSet {                    /* FontSet */
     uint32_t magic;
-    const void *self, *unk08;
+    const void * EE_PTR self, * EE_PTR unk08;
     uint32_t unk0C;
     uint16_t count, unk12;
-    const OrigFace *const *fonts;
-    const void *const *tex;
+    const OrigFace * EE_PTR const * EE_PTR fonts;
+    const void * EE_PTR const * EE_PTR tex;
 };
 static_assert(sizeof(OrigGlyph) == 0x10 && sizeof(OrigFace) == 0x20 && sizeof(OrigSet) == 0x1C,
               "G001_flare.h's layouts");
@@ -977,7 +978,7 @@ extern "C" void pgl_vfont_set_loaded(const char *path, const void *fontSet)
         const OrigFace *f = fs->fonts[i];
         if (f == nullptr || f->name == nullptr)
             continue;
-        const std::string key = std::string(path) + "|" + f->name;
+        const std::string key = std::string(path) + "|" + static_cast<const char *>(f->name);
         std::unique_ptr<VFace> &slot = g_faces[key];
         if (!slot) {
             slot = std::make_unique<VFace>();

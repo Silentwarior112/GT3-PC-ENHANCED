@@ -27,7 +27,7 @@ struct ButtonData {
     u16          flags;                     /* 0x142 BUTTON_*: & 0xF the action; bit 4 / 5: the sub
                                                list's controlType / loop */
     int          subCount;                  /* 0x144 sub list: the entries */
-    ButtonData **subItems;                  /* 0x148 */
+    ButtonData * EE_PTR * EE_PTR subItems;                  /* 0x148 */
 };
 EGCS_SIZE(gt2k_menu::ButtonData, 0x14C);
 

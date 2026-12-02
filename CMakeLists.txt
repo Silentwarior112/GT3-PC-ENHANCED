@@ -2,13 +2,21 @@ cmake_minimum_required(VERSION 3.25)
 project(gt3pc LANGUAGES C CXX)
 
 option(GT3PC_X64_COMPONENTS "Build the native Linux x64 components" OFF)
-if(GT3PC_X64_COMPONENTS)
+option(GT3PC_X64_GAME "Build the standalone native Linux x64 Vulkan game" OFF)
+if(GT3PC_X64_COMPONENTS OR GT3PC_X64_GAME)
     if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8 OR
        NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$")
         message(FATAL_ERROR "The linux-x64 preset requires an x86-64 Linux target.")
     endif()
+    if(GT3PC_X64_GAME)
+        if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+            message(FATAL_ERROR "Use the linux-x64-game preset with Clang for 32-bit EE address fields.")
+        endif()
+        add_compile_definitions(GT3PC_X64_GAME=1)
+        add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fms-extensions>)
+    endif()
 elseif(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-    message(FATAL_ERROR "The full game requires 32-bit pointers. On Linux use --preset linux for the game or --preset linux-x64 for the native components.")
+    message(FATAL_ERROR "On Linux use --preset linux-x64-game for the x86-64 game, linux for i686, or linux-x64 for component tools.")
 endif()
 
 # build/compile_commands.json: each file's compile command, for the editors'

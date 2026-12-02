@@ -83,7 +83,7 @@ struct sce_stat {
 struct sce_dirent {
     struct sce_stat d_stat;       /* +0x000 */
     char            d_name[256];  /* +0x040 */
-    void           *d_private;    /* +0x140 */
+    void           * EE_PTR d_private;    /* +0x140 */
 };                                /* 0x144 */
 
 #ifdef __cplusplus

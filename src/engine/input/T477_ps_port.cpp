@@ -433,13 +433,12 @@ void PSPort::translate(Control &c)
     if (status != PORT_CONNECTED)
         return;
     c.setPSType(st.psType);
-    /* channels[i] = data[4 + i] for 32 bytes: the last 4 come from past the
-     * 0x20-byte data (actEnable, +0x34..+0x37). */
-    /* the same bytes without indexing past data.b, which GCC 14 may take
-     * as the loop's end (PSPort +0x18, the same offset in both layouts) */
-    const u8 *src = (const u8 *)this + 0x18;
-    for (int ch = 0; ch < CHAN_COUNT; ch++)
-        c.channels[ch] = src[ch];
+    // The last four channels are the bytes of actEnable following the report.
+    const u8 *extra = reinterpret_cast<const u8 *>(&actEnable);
+    for (int ch = 0; ch < CHAN_COUNT; ++ch) {
+        constexpr int reportChannels = sizeof(st.data.b) - 4;
+        c.channels[ch] = ch < reportChannels ? st.data.b[4 + ch] : extra[ch - reportChannels];
+    }
     u32 raw = ((st.data.b[2] << 8) | st.data.b[3]) ^ 0xFFFF;   /* active low */
     u32 buttons = 0;
     switch (st.psType) {

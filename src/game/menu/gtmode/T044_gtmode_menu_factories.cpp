@@ -275,7 +275,7 @@ namespace gt2k_menu {
  * (T244, changed with every override and caller by u070: exact, 97.2%
  * before). */
 // FUNC 0x0011ADF8 gt2k_menu::CarGoodsButtonList::createButtons
-void CarGoodsButtonList::createButtons(ButtonData **items, int count, MenuLayoutItem *rects)
+void CarGoodsButtonList::createButtons(ButtonData * EE_PTR *items, int count, MenuLayoutItem *rects)
 {
     f32 offPoint = 0.0f;
     for (int i = 0; i < count; i++) {
@@ -327,7 +327,7 @@ namespace gt2k_menu {
  * CarGoodsButtonList::createButtons (exact since T244's virtual is declared
  * (elem, data, offPoint, index); 98.0% before). */
 // FUNC 0x0011B138 gt2k_menu::DealerButtonList::createButtons
-void DealerButtonList::createButtons(ButtonData **items, int count, MenuLayoutItem *rects)
+void DealerButtonList::createButtons(ButtonData * EE_PTR *items, int count, MenuLayoutItem *rects)
 {
     f32 offPoint = 0.0f;
     for (int i = 0; i < count; i++) {

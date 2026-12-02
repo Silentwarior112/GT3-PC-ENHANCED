@@ -20,7 +20,7 @@ GcfPrizeSet *gcf_relocate_prize_set(GcfPrizeSet *set)
     int i = 0;
 
     set->name = GCF_REL(const char *, set, off, set->name);
-    set->cars = GCF_REL(GcfPrizeCar **, set, off, set->cars);
+    set->cars = GCF_REL(GcfPrizeCar * EE_PTR *, set, off, set->cars);
     for (; i < set->count; i++)
         set->cars[i] = gcf_relocate_prize_car(GCF_REL(GcfPrizeCar *, set, off, set->cars[i]));
     return set;
@@ -33,7 +33,7 @@ GcfPrizeSection *gcf_relocate_prizes(GcfPrizeSection *sec)
     long off;
     int i = 0;
 
-    sec->list = GCF_REL(GcfPrizeSet **, sec, off, sec->list);
+    sec->list = GCF_REL(GcfPrizeSet * EE_PTR *, sec, off, sec->list);
     for (; i < sec->count; i++)
         sec->list[i] = gcf_relocate_prize_set(GCF_REL(GcfPrizeSet *, sec, off, sec->list[i]));
     return sec;

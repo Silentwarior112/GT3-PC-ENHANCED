@@ -75,7 +75,7 @@ struct CarListEntry {
     const char *name;                       /* 0x8 the file name in the TOC */
     u32         unk_0C;                     /* 0xC (never written) */
 };
-EGCS_SIZE(CarListEntry, 0x10);
+EGCS_HOST_SIZE(CarListEntry, 0x10);
 extern int           g_00352AB8;            /* 0x00352AB8 gp-0x4F38 (T446 .sdata, defined there) the number of entries */
 extern CarListEntry *g_00352ABC;            /* 0x00352ABC gp-0x4F34 (T446 .sdata, defined there) the entries (realloc'd) */
 

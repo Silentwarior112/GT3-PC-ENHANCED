@@ -26,8 +26,14 @@ uint32_t g_size;
 void *reserve(uint32_t bytes, bool low)
 {
 #if defined(__linux__)
+    int flags = MAP_PRIVATE | MAP_ANONYMOUS;
+#if defined(GT3PC_X64_GAME)
+    // Both attempts must be representable in an EE address word.
+    if (!low)
+        flags |= MAP_32BIT;
+#endif
     void *p = mmap(low ? reinterpret_cast<void *>(0x20000000u) : nullptr, bytes,
-                   PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+                   PROT_READ | PROT_WRITE, flags, -1, 0);
     if (p == MAP_FAILED)
         return nullptr;
 #else

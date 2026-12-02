@@ -28,7 +28,7 @@ public:
     int                    loaded;          /* 0x00 set to 1 by the guest load (T015, T038) */
     gt2k_game::GameStatus *status;          /* 0x04 */
 };
-EGCS_SIZE(GameStatusHolder, 8);
+EGCS_HOST_SIZE(GameStatusHolder, 8);
 
 GameStatusHolder *getGameStatusHolder(void);    /* 0x00102058 &g_00350B30 */
 /* 0x00102068 (.ctors 0x0028F028): egcs's static initialiser of g_00350B30

@@ -69,7 +69,7 @@ public:
 
 } /* namespace gt2k_menu */
 
-EGCS_SIZE(gt2k_menu::MemorycardDirCache::Page, 0x10);
-EGCS_SIZE(gt2k_menu::MemorycardDirCache, 0x5C);
+EGCS_HOST_SIZE(gt2k_menu::MemorycardDirCache::Page, 0x10);
+EGCS_HOST_SIZE(gt2k_menu::MemorycardDirCache, 0x5C);
 
 #endif /* GAME_T110_MEMORYCARD_DIR_CACHE_H */

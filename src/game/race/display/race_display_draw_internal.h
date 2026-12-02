@@ -66,7 +66,7 @@ struct FlareGroupTable {
     void relocate(int delta);               /* 0x0019AB88 */
 
     int         count;                      /* 0x00 */
-    FlareGroup *group[1];                   /* 0x04 [count]; NULL: none */
+    FlareGroup * EE_PTR group[1];                   /* 0x04 [count]; NULL: none */
 };
 
 /* ? name.  The flare section of a course file (CourseData +0x74: T179's
@@ -76,10 +76,10 @@ struct FlareSourceData {
     void submit(FlareClass *fc, int group); /* 0x0019ABD8 group < 0: all */
 
     u8               unk_00[4];             /* 0x00 */
-    FlareSourceData *base;                  /* 0x04 the address the pointers were made for */
+    FlareSourceData * EE_PTR base;                  /* 0x04 the address the pointers were made for */
     u8               unk_08[8];             /* 0x08 */
     int              present;               /* 0x10 (? != 0: there is a table) */
-    FlareGroupTable *table;                 /* 0x14 */
+    FlareGroupTable * EE_PTR table;                 /* 0x14 */
 };
 
 /* (T160's .rodata tables, the needle strip g_0032F250 and the sub-pixel

@@ -147,7 +147,7 @@ struct __class_type_info : public __user_type_info {
                         const type_info *sub = 0, void *subptr = 0) const;  /* [1] +0x14 0x0027C4F0 */
 };
 EGCS_SIZE(__class_type_info, 0x10);
-EGCS_SIZE(__class_type_info::base_info, 8);
+EGCS_HOST_SIZE(__class_type_info::base_info, 8);
 
 extern "C" {
 

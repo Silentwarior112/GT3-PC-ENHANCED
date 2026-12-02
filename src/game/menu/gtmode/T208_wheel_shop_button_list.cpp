@@ -42,7 +42,7 @@ namespace gt2k_menu {
  * this constructor's code is the same either way.) */
 // FUNC 0x001B56D0 gt2k_menu::WheelShopButtonList::WheelShopButtonList
 WheelShopButtonList::WheelShopButtonList(int controlType_, int loop_, PageLayout *layout_,
-                                         ButtonData **items, int count,
+                                         ButtonData * EE_PTR *items, int count,
                                          f32 centreX, f32 centreY, f32 width, f32 height,
                                          int relative_, int index_)
     : ButtonList(controlType_, loop_, layout_), soldOut("sold_out", layout_) /* implicit: Item (member constructor), ~Item (exception cleanup) */

@@ -43,7 +43,7 @@ struct PartName {
     const char *name;                       /* 0x0 */
     int         id;                         /* 0x4 */
 };
-EGCS_SIZE(PartName, 8);
+EGCS_HOST_SIZE(PartName, 8);
 
 enum {
     PART_NAME_COUNT    = 0x35,              /* g_0049C638 */

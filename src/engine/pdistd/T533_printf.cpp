@@ -46,7 +46,7 @@ private:
     int   length_;      /* +0x0C */
 };
 
-static_assert(sizeof(PrintTarget) == 0x10, "PrintTarget layout");
+static_assert(sizeof(PrintTarget) == (sizeof(void *) == 8 ? 24 : 0x10), "PrintTarget layout");
 
 // FUNC 0x0026C4C0 PrintTarget::PrintTarget (anonymous namespace of printf.cxx: __Q233_GLOBAL_$N$.._.._printf.cxxQakP7f11PrintTargetPci; abi PrintTarget_ctor)
 // Base ctor (0x0026B1C8), vptr = 0x003476E0, buffer, capacity = size - 1,

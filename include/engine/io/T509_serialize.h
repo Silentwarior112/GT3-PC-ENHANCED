@@ -91,7 +91,7 @@ public:
     void  seal(void *buf);                      /* 0x00242F60 inverts the data, stores its crc */
 };
 } /* namespace Serialize */
-EGCS_SIZE(Serialize::Factory, 8);
+EGCS_HOST_SIZE(Serialize::Factory, 8);
 EGCS_SIZE(Serialize::Header, 0x10);
 EGCS_SIZE(Serialize::Base, 0x4);
 

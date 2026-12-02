@@ -1,6 +1,19 @@
 # Native x64 port tracker
 
-The playable reference is the Linux i686 build of `gt3pc_vk`. The `linux-x64` preset currently builds the direct Vulkan renderer, the game’s tire and brake geometry, model and texture tools, and scheduler tests as native x86-64 binaries. Booting the game, driving a race, and playing a replay on x64 are open milestones. The eventual delivery target includes a native libretro core. [Project roadmap](ROADMAP.md)
+The `linux-x64-game` preset builds the full Linux Vulkan game as an x86-64 process. The US v1.10 disc boots, the Arcade menus accept keyboard input, and a six-car race runs with player input and native rendering. The `linux` preset provides the i686 comparison build. The `linux-x64` preset provides asset tools and component tests. The roadmap also calls for a native libretro core. [Project roadmap](ROADMAP.md)
+
+## Standalone x64 game
+
+Build the native Linux executable with Clang and run it from a KMS/DRM console.
+
+```sh
+cmake --preset linux-x64-game
+cmake --build --preset linux-x64-game
+ctest --test-dir build/linux-x64-game --output-on-failure
+build/linux-x64-game/bin/gt3pc_vk --data /path/to/installed-game --new-game
+```
+
+The standalone executable links the game, Linux scheduler, media libraries and Vulkan renderer. Ordinary host pointers are eight bytes. Relocated fields in the disc records occupy four bytes. Game arenas, game-thread stacks and built-in packets are allocated at addresses representable by the original EE address words. The Linux build uses Clang’s compact pointer types and a non-PIE executable for this purpose.
 
 ## Subsystem status
 
@@ -8,27 +21,27 @@ The playable reference is the Linux i686 build of `gt3pc_vk`. The `linux-x64` pr
 
 | Subsystem | Status | Current evidence | Next acceptance check |
 | --- | --- | --- | --- |
-| Linux build and dependencies | Partial | Separate x64 build directory, KMS-only SDL3, native Vulkan loader and SPIR-V shaders. The `linux` preset builds both i686 game executables. | Build the remaining platform libraries for x64, especially FFmpeg, then link the standalone game with the direct Vulkan backend. |
+| Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. All eight tests pass in each of the standalone x64, i686 and x64 component build directories. | Repeat on a second Linux installation. |
 | File addresses and fixed layouts | Partial | The game’s outer car header stays 24 bytes and survives copying. Bounded readers resolve the body, GTCI axle records, embedded tire and wheel, GTM1 tables, and the GTBR brake file. Tests cover distinct saved bases, backward references, subfile bounds and host addresses above 4 GiB. | Inventory the remaining relocation sites by file type. Keep disk and save sizes explicit as host objects acquire native pointers. |
 | VIF model inspection | Verified for sampled formats | `mdldump` traverses GTM1, wheel, car, course, sprite and bare VIF data without rewriting the file. Real-data comparisons are recorded below. | Add other regions and runtime-generated model packets to the comparisons. |
 | Game model loading and drawing | Partial | Six disc cars draw a body plus front and rear wheel assemblies on x64. Changing wheel spin changes both wheels independently of the body. Reloads and captures match i686. | Connect the mutable ModelSet interpreter and its material, reflection and animation state to a live car draw. |
 | Generated tire, brake and meter packets | Partial | T448 emits movable VIF packets. T462 tread, faces and shadow geometry and T449 disc and caliper packets and poses match the i686 game. Vulkan executes the tread callback’s wrap state and draws textured brakes from queued pose snapshots. | Integrate drivetrain tire profiles and wheel clearance, then compare shadows, brake glow, blur and distance levels in a race. Port the meter packet callers. |
 | Textures, palettes and fonts | Partial | File-backed Tex1 decoding and command recording run on x64. A recorded upload retains the original transfer table. The reload fixture draws body, tread, brake and external wheel-face textures. It selects the full-detail face for each axle and the wheel’s palette variation. | Port VRAM relinking, font and image-pack loading, and CLUT animation. Exercise a menu and a car paint change. |
-| Vulkan rendering and KMS presentation | Partial | GS commands, VU1 models, effects and game-shader fixtures render and read back on x64. | Connect the game-facing frame loop, readback callbacks and host images. Compare live menu, race and replay captures. |
-| EE scheduling | Verified in isolation | `schedtest` runs the game's Linux scheduler and EE kernel adapter on x64, including priorities, wakeups, semaphores, vblank and delay timing. | Exercise loader, audio and render threads together during boot, then test shutdown and a second load. |
-| Heap, startup and runtime ABI | Open | The full game still uses the 32-bit build guard and layout assertions. | Audit arena links, pointer-to-integer conversions, static initialization and callback arguments. Run startup with ordinary x64 allocations. |
-| Disc, volume and databases | Open | The playable reference reads ISO/CHD and extracted data. | Mount content in an x64 host, resolve paths through the game's volume reader, and compare asset bytes and regional database records. |
-| Menus and input | Open | The UI uses relocated layouts, images and fonts. | Reach the title and car selection screens, navigate by controller, and select and load a course. |
-| Simulation and race state | Open | Vehicle and race code are outside the x64 build. | Compare a fixed-input race with i686 at the same region and tick rate. Check car state, timing and replay synchronization. |
-| Sound and movies | Open | ENGN, INST and SEQG bank loaders relocate address tables. The full Linux build also has a 32-bit FFmpeg configuration. | Compare decoded PCM for an engine and a sequence, then verify streamed music and movie audio/video timing. |
+| Vulkan rendering and KMS presentation | Verified in an Arcade race | Live 3840×2160 KMS captures show the track, rival cars, rear-view mirror, minimap, rank and instruments on RADV. | Check more courses, weather, split-screen and replay views. |
+| EE scheduling | Verified through race startup and driving | Loader, pad, audio, render and physics workers ran together. The Linux scheduler suite passes with the x64 game stack allocator. | Repeat race changes and exercise memory pressure. |
+| Heap, startup and runtime ABI | Verified on the tested route | A 768 MiB low-address arena, guarded game-thread stacks, fixed-size disc records and native callback arguments support a playable race. | Audit remaining pointer casts in less-used game modes and save paths. |
+| Disc, volume and databases | Partial | The standalone game mounted PBPX-95503 v1.10, enumerated 5,333 disc files, initialized English text and listed 80 courses. | Verify CHD and another release. |
+| Menus and input | Verified for Arcade selection and driving | Keyboard Start skipped the intro. Confirm selected an Arcade race, and repeated accelerator input moved the player car from the grid. | Verify controller and steering-wheel input, GT Mode and returning from a finished event. |
+| Simulation and race state | Verified in a six-car race | The local player (input ID 256) accelerated from rest past 30 m/s, crossed the start line and moved from sixth to fifth. | Compare fixed-tick trajectories with i686 and complete a multi-lap event. |
+| Sound and movies | Partial | The native port loads INST and ENGN assets for the race, opens SDL audio and decodes the opening and menu movies. | Compare decoded PCM and playback timing against i686. |
 | Saves and replays | Open | Save and replay serializers still run only in the full-game build. | Load an existing i686 save and replay on x64, write a disposable save, and load it back on i686. |
-| Standalone game and libretro | Open | The x64 renderer has its own test executable. Game startup and libretro lifecycle work remain. | Boot user content, complete a race and replay, then verify core load, frame stepping, audio, input and unload/reload. |
+| Standalone game and libretro | Standalone verified in Arcade | The full ELF64 Vulkan game opens the mounted disc, accepts input, drives and exits normally after bounded runs. | Verify additional modes, then port and exercise the core lifecycle. |
 
-## Next game integration
+## Next game checks
 
-1. Read the fitted tire sizes from the equipment and drivetrain data and pass each axle’s width, outer radius and sidewall height through the game’s profile calculation. GTCI supplies brake IDs, radius, offset and caliper angle. The standalone fixture currently uses the T447 default tire profile, a fixed tread phase and zero brake clearance adjustment. [Drivetrain tire dimensions](src/game/car/physics/T293_drivetrain_spec.cpp) · [Race car setup](src/game/car/model/T180_race_car_model.cpp)
-2. Connect the race wheel draw and its wheel-to-car transforms, brake fit, lighting, shadow pass, heat glow, blur and distance levels. The fixture renders the front and rear assemblies in separate inspection views. CPU verification covers the shadow strip. [Race wheel draw](src/game/car/model/T449_race_tire_model.cpp)
-3. Connect the game’s race and menu ModelSet interpreter, materials, paint variations and reflection passes. The car check uses the highest detail and decal textures. [ModelSet interpreter](src/engine/gfx/T451_model_set.cpp)
+1. Complete an event, return to the menus and enter another race in the same process. Check save and replay interoperability in both directions with i686.
+2. Compare wheel and car rendering across camera angles and detail levels, including shadow, brake glow and paint variants.
+3. Repeat the standalone tests with another supported disc, a physical controller and a second GPU.
 
 ## Using PCSX2 as a reference
 
@@ -109,3 +122,13 @@ For model parity, run the reference and candidate versions of `mdldump` on the *
 - Both Linux presets pass eight CTests. The x64 geometry and asset bounds checks pass under AddressSanitizer and UndefinedBehaviorSanitizer. [Wheel geometry regression](tools/vulkan/wheel_geometry_test.cpp) · [Native car fixture](tools/vulkan/car.cpp)
 
 For each subsequent port, update the affected row and append the build, content or fixture, and observed comparison to the verification history.
+
+
+### 2026-12-02 — standalone game and Arcade driving
+
+- Built `gt3pc_vk` as ELF64 x86-64 with the Linux x86-64 dynamic loader. The test host used Clang 23, an AMD Radeon RX 9070 XT, RADV and a KMS console. The mounted US PBPX-95503 v1.10 image supplied 5,333 files. Tests used separate save and settings directories.
+- A bounded 75-second run accepted Start and Confirm, traversed the Arcade menus and ran a six-car, two-lap race. A 3840×2160 capture showed the player on lap one and the game exited normally.
+- In a subsequent race, the driver’s accelerator input moved the local player from rest. At one sample the player reached 31.846 m/s and 322.335 m along the lap. The digital speed, gear, tachometer and speedometer rendered in their expected locations after checking them against the i686 HUD. The timer, mirror, minimap and rival cars were visible.
+- The `linux-x64-game`, `linux` and `linux-x64` test suites each passed eight tests. The standalone test suite exercises both native Linux host services and the scheduler with guarded low-address game stacks.
+
+To repeat a bounded Arcade run on this release, add `--run-for 75 --capture-on-exit` to the launch command. Press Enter to skip the opening, then Z to confirm the Arcade selections and accelerate once the race starts. Screenshots are written under `$XDG_DATA_HOME/gt3pc/screenshots` (normally `~/.local/share/gt3pc/screenshots`).

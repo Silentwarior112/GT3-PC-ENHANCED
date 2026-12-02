@@ -25,7 +25,7 @@ struct GearChartData;                       /* T235_color_box.h */
 class CarCondition;                         /* T280_car_condition.h */
 
 typedef CarEngine EngineCurve;              /* u079, u081 */
-EGCS_SIZE(EngineCurve, 0xC0);
+EGCS_HOST_SIZE(EngineCurve, 0xC0);
 
 /* The drivetrain block (CarDynamics +0x1F8; a stack object of gear_chart_of_spec).
  * u080 calls it Drivetrain, u077 GearboxParam.  Gear 0 is the reverse,

@@ -27,7 +27,7 @@
 class RaceCarState;                         /* T302_car_state.h (pointers only) */
 
 typedef TyreData TyreGrip;                  /* u080, u086 */
-EGCS_SIZE(TyreGrip, 0x1B4);
+EGCS_HOST_SIZE(TyreGrip, 0x1B4);
 
 /* The constants of car_brake_heat, set by brake_heat_setup from g_002D28B0
  * (a byte of 0 counts as 1 for the two divisors).  Per frame:

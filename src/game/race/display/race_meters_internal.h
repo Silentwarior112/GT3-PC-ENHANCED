@@ -104,7 +104,7 @@ struct TachoScale {
     f32         step;                       /* 0x4 */
     const char *suffix;                     /* 0x8 */
 };
-EGCS_SIZE(TachoScale, 0xC);
+EGCS_HOST_SIZE(TachoScale, 0xC);
 /* 0x0032F5B8: {6000, 500, "06"} {7000, 500, "07"} {8000, 500, "08"}
  * {9000, 500, "09"} {10000, 500, "10"} {11000, 500, "11"}
  * {12000, 500, "12"} {18000, 1000, "18"} */
@@ -116,7 +116,7 @@ struct SpeedScale {
     f32         maxSpeed;                   /* 0x0 */
     const char *image;                      /* 0x4 */
 };
-EGCS_SIZE(SpeedScale, 0x8);
+EGCS_HOST_SIZE(SpeedScale, 0x8);
 /* 0x0032F998 (mph): {120, "speed_120mp"} {160, "speed_160mp"}
  * {200, "speed_200mp"} {FLT_MAX, "speed_200mp"} */
 extern const SpeedScale g_0032F998[4];
@@ -137,7 +137,7 @@ struct RaceMiniMapData {
     f32        originZ;                     /* 0x1C */
     f32        scale;                       /* 0x20 world -> map pixels */
     f32        angle;                       /* 0x24 degrees (the map's rotation) */
-    Tex1Image *image;                       /* 0x28 the map (an offset from this record until relocate) */
+    Tex1Image * EE_PTR image;                       /* 0x28 the map (an offset from this record until relocate) */
 
     void relocate();                                        /* 0x0019E230 ? name */
     void project(f32 *outX, f32 *outY, f32 x, f32 z);       /* 0x0019E258 ? name */

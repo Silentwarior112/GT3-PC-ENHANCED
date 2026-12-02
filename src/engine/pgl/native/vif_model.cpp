@@ -605,7 +605,7 @@ bool decodePart(const void *dataV, uint32_t qwc, uint16_t tex, uint16_t partInde
 bool ModelView::open(const void *model, gt3::AssetView file)
 {
     table_ = nullptr;
-    if (!model || (file.data ? !file.contains(model, sizeof(header_)) : sizeof(void *) != 4))
+    if (!model || (file.data ? !file.contains(model, sizeof(header_)) : !gt3::supportsRelocatedAssets))
         return false;
     memcpy(&header_, model, sizeof(header_));
     if (file.data && !file.contains(model, tableBytes()))

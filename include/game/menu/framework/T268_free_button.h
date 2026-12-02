@@ -31,7 +31,7 @@ class MenuControl;                          /* T214 */
 class FreeButton : public Button {
 public:
     FreeButton(ButtonList *owner, int controlType, int loop, PageLayout *layout,
-               f32 offPoint, ButtonData *linkMenu, MenuLayoutItem *elem, ButtonData **items,
+               f32 offPoint, ButtonData *linkMenu, MenuLayoutItem *elem, ButtonData * EE_PTR *items,
                int count, int subControlType, int subLoop, int relative, int depth);               /* 0x001C4550 loop (the owner's) is not used; the sub
                                                list on the button's rectangle, spacing 4; depth 0
                                                starts with the focus */

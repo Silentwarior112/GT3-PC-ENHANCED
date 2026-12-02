@@ -31,7 +31,7 @@ class MenuControl;                          /* T214 */
 class MultiButton : public Button {
 public:
     MultiButton(ButtonList *owner, int controlType, int loop, PageLayout *layout,
-                f32 offPoint, ButtonData *linkMenu, MenuLayoutItem *elem, ButtonData **items,
+                f32 offPoint, ButtonData *linkMenu, MenuLayoutItem *elem, ButtonData * EE_PTR *items,
                 int count, int subControlType, int subLoop, int relative, int depth, void *ctx,
                 const MultiButtonInfo &info); /* 0x001C4978 loop is not used; the sub list
                                                at info->index, its buttons relative (scrolling)

@@ -47,7 +47,7 @@ EGCS_SIZE(McIconKey, 0x8);
 struct McIconFrame {
     int        shape;                       /* 0x0 */
     int        keyCount;                    /* 0x4 */
-    McIconKey *keys;                        /* 0x8 */
+    McIconKey * EE_PTR keys;                        /* 0x8 */
 };
 EGCS_SIZE(McIconFrame, 0xC);
 
@@ -57,7 +57,7 @@ struct McIconAnim {
     f32          speed;                     /* 0x04 */
     f32          offset;                    /* 0x08 the play offset (an int in the file) */
     int          frameCount;                /* 0x0C */
-    McIconFrame *frames;                    /* 0x10 */
+    McIconFrame * EE_PTR frames;                    /* 0x10 */
 };
 EGCS_SIZE(McIconAnim, 0x14);
 
@@ -74,11 +74,11 @@ struct McIconModel {
      * retail. */
     bool       textured;                    /* 0x10 bit 2 of the texture type */
     int        vertexCount;                 /* 0x14 a multiple of 3 */
-    s16       *positions;                   /* 0x18 vertexCount x shapes x (x, y, z) */
-    s16       *uvs;                         /* 0x1C vertexCount x (u, v) */
-    u32       *colors;                      /* 0x20 vertexCount lit colours, alpha 0x80 */
+    s16       * EE_PTR positions;                   /* 0x18 vertexCount x shapes x (x, y, z) */
+    s16       * EE_PTR uvs;                         /* 0x1C vertexCount x (u, v) */
+    u32       * EE_PTR colors;                      /* 0x20 vertexCount lit colours, alpha 0x80 */
     McIconAnim anim;                        /* 0x24 */
-    u16       *texture;                     /* 0x38 128 x 128 16-bit texels (bit 15 set), or NULL */
+    u16       * EE_PTR texture;                     /* 0x38 128 x 128 16-bit texels (bit 15 set), or NULL */
     int        heap;                        /* 0x3C the g_iconHeap it was allocated from */
     u32        bgColor[4];                  /* 0x40 the background's corner colours (RGBA8) */
 };

@@ -15,7 +15,7 @@
 #include "engine/gfx/model_set_internal.h"
 
 // FUNC 0x00225D90 anim_relocate_targets
-void anim_relocate_targets(void **p, u32 n, int delta)
+void anim_relocate_targets(void * EE_PTR *p, u32 n, int delta)
 {
     u32 i;
 
@@ -30,7 +30,7 @@ void anim_relocate_targets(void **p, u32 n, int delta)
 // FUNC 0x00225DC0 anim_angle_relocate
 void anim_angle_relocate(AnimTrackF *t, int delta)
 {
-    anim_relocate_targets((void **)t->targets, t->nTargets, delta);
+    anim_relocate_targets((void * EE_PTR *)t->targets, t->nTargets, delta);
 }
 
 /* cur = start; the targets get start (copied from start, not from cur) */
@@ -69,7 +69,7 @@ void anim_angle_step(AnimTrackF *t, f32 dt)
 // FUNC 0x00225F18 anim_frame_relocate
 void anim_frame_relocate(AnimTrackI *t, int delta)
 {
-    anim_relocate_targets((void **)t->targets, t->nTargets, delta);
+    anim_relocate_targets((void * EE_PTR *)t->targets, t->nTargets, delta);
 }
 
 /* The frame written is initial rounded: a double add of 0.5 (the soft-float
@@ -118,7 +118,7 @@ void anim_frame_step(AnimTrackI *t, f32 dt)
 // FUNC 0x002260C0 anim_blend_relocate
 void anim_blend_relocate(AnimTrackI *t, int delta)
 {
-    anim_relocate_targets((void **)t->targets, t->nTargets, delta);
+    anim_relocate_targets((void * EE_PTR *)t->targets, t->nTargets, delta);
 }
 
 /* frames = pos * (max - min) split into the frame (+ min) and the fraction
@@ -181,7 +181,7 @@ void anim_blend_step(AnimTrackI *t, f32 dt)
 // FUNC 0x00226378 anim_cycle_relocate
 void anim_cycle_relocate(AnimTrackF *t, int delta)
 {
-    anim_relocate_targets((void **)t->targets, t->nTargets, delta);
+    anim_relocate_targets((void * EE_PTR *)t->targets, t->nTargets, delta);
 }
 
 // FUNC 0x002263A0 anim_cycle_reset
@@ -226,7 +226,7 @@ void animset_relocate(AnimSet *a, int delta)
 {
     u32 i;
 
-    anim_relocate_targets((void **)a->tracks, a->count, delta);
+    anim_relocate_targets((void * EE_PTR *)a->tracks, a->count, delta);
     for (i = 0; i < a->count; i++) {
         switch (a->tracks[i]->type) {
         case ANIM_ANGLE_1:

@@ -21,13 +21,13 @@ class ModelSet;                             /* T451 */
 /* A loaded tyre file (its size is the file's). */
 struct TireFile2 {
     u8         unk_00[4];                   /* 0x00 */
-    TireFile2 *base;                        /* 0x04 the address its offsets are relative to */
+    TireFile2 * EE_PTR base;                        /* 0x04 the address its offsets are relative to */
     u8         unk_08[8];                   /* 0x08 */
     u32        texHeight;                   /* 0x10 the tread texture's s range once around the tyre: its repeats
                                                around it (u101: treadRepeat); s wraps (CLAMP.WMS repeat) */
     int        flags;                       /* 0x14 bit 0: tread blur (RaceTireModel::needTreadBlur); bit 1: F1 tyre */
     f32        power;                       /* 0x18 the specular power of the tyre material */
-    Tex1Image *tex;                         /* 0x1C the tread texture */
+    Tex1Image * EE_PTR tex;                         /* 0x1C the tread texture */
 
     int isF1() const { return (flags >> 1) & 1; }   /* (inline: no code of its own) */
 };
@@ -35,13 +35,13 @@ struct TireFile2 {
 /* A loaded wheel file (its size is the file's). */
 struct WheelFile2 {
     u8          unk_00[4];                  /* 0x00 */
-    WheelFile2 *base;                       /* 0x04 the address its offsets are relative to */
+    WheelFile2 * EE_PTR base;                       /* 0x04 the address its offsets are relative to */
     u8          unk_08[4];                  /* 0x08 */
     int         size;                       /* 0x0C the file's size in bytes (carmodelfile_work_area, u102) */
     int         flags;                      /* 0x10 1: the rear wheels use the model's part 1; 2: left / right
                                                variations; 4: mirrored on the odd side; 8: no colours */
     u8          unk_14[8];                  /* 0x14 */
-    ModelSet   *model;                      /* 0x1C the wheel model */
+    ModelSet   * EE_PTR model;                      /* 0x1C the wheel model */
 };
 
 void  tire_file_relocate(TireFile2 *t);                         /* 0x0021F3F0 also relocates the texture */

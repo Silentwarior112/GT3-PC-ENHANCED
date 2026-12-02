@@ -67,7 +67,7 @@ public:
     /* a string table (getColorName calls StringsDataBase::getString on it) */
     StringsDataBase *strings;                   /* 0x4 database/carcolor.sdb */
 };
-EGCS_SIZE(CarColorDataBase, 0x8);
+EGCS_HOST_SIZE(CarColorDataBase, 0x8);
 
 /* The car colour database (built / destroyed by T485's static constructor /
  * destructor, loaded by game_init, T000). */

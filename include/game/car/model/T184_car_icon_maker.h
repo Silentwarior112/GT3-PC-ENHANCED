@@ -48,7 +48,7 @@ struct CarIcon {
     u8  image[0x2040];                      /* 0x0000 (u046 / u050 / u052 data) */
     u8 *pixels;                             /* 0x2040 the aligned 64 x 32 x 4 bytes (u046 .. buffer) */
 };
-EGCS_SIZE(CarIcon, 0x2044);
+EGCS_HOST_SIZE(CarIcon, 0x2044);
 
 /* vtable 0x00330C30 (4 slots: [3] GameObject's), typeinfo
  * __tf12CarIconMaker 0x001AE468 (si, base GameObject).  vptr +0 (GameObject

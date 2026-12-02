@@ -49,7 +49,7 @@ public:
     void F_0022EBB0();                      /* 0x0022EBB0 head = NULL (? an inline; no callers) */
     ControlStatus getPortStatus(u32 slot);  /* 0x0022EBB8 0 for the steering slots and unknown ones */
 };
-EGCS_SIZE(PadManager, 0x974);
+EGCS_HOST_SIZE(PadManager, 0x974);
 
 extern PadManager g_002EA7F8;               /* 0x002EA7F8 the pad / device manager */
 extern Control    g_002EB170;               /* 0x002EB170 a spare Control (? cleared by init) */

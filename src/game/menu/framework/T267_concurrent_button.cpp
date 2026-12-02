@@ -26,7 +26,7 @@ namespace gt2k_menu {
 // FUNC 0x001C1CC8 gt2k_menu::ConcurrentButton::ConcurrentButton
 ConcurrentButton::ConcurrentButton(ButtonList *owner, int controlType, int loop,
                                    PageLayout *layout, f32 offPoint, ButtonData *linkMenu,
-                                   MenuLayoutItem *elem, ButtonData **items, int count,
+                                   MenuLayoutItem *elem, ButtonData * EE_PTR *items, int count,
                                    int listControlType, int listLoop, int relative, int depth)
     : Button(owner, controlType, layout, offPoint, linkMenu, elem, relative, depth)
 {

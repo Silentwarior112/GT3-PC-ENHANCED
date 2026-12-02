@@ -25,7 +25,7 @@ void vision_relocate(VisionList *v)
     U102_RELOC_DP(v->cells, delta);
     for (cell = 0; cell < nx * nz; cell++) {
         if (v->cells[cell] != NULL) {
-            VisionPoint **list;
+            VisionPoint * EE_PTR *list;
             U102_RELOC_DP(v->cells[cell], delta);
             for (list = v->cells[cell]; *list != NULL; list++)
                 U102_RELOC_DP(*list, delta);
@@ -57,7 +57,7 @@ VisionPoint *vision_nearest(VisionList *v, f32 x, f32 y, f32 z)
     int nz = v->nz;
     int ix = (int)((x - v->minX) * (f32)nx * v->scaleX);
     int iz = (int)((z - v->minZ) * (f32)nz * v->scaleZ);
-    VisionPoint **list;
+    VisionPoint * EE_PTR *list;
     VisionPoint *best, *pt;
     f32 bestDist;
 

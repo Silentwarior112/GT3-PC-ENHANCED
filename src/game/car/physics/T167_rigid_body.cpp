@@ -138,7 +138,7 @@ Vec4        g_002C0568[RB_MAX_CAR_BOXES][RB_BOX_PLANES];  /* 0x002C0568 (PC: RB_
 
 /* .sdata 0x00352174..0x00352180 (zeros, after Gadget::step's guard and
  * wallImpulse's FLT_MAX): the statics of the inline Get / Set accessors. */
-GadgetShape **g_00352174;                   /* 0x00352174 */
+GadgetShape * EE_PTR *g_00352174;                   /* 0x00352174 */
 CarBoxList   *g_00352178;                   /* 0x00352178 */
 RaceCourse   *g_0035217C;                   /* 0x0035217C */
 

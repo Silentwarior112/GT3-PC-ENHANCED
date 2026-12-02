@@ -37,7 +37,7 @@ public:
     f32   threshold;                        /* 0x7C of DynWheel.speedFactor (row threshold km/h in m/s / 50) */
     f32   gain;                             /* 0x80 above it */
 };
-EGCS_SIZE(TyreCurveSet, 0x84);
+EGCS_HOST_SIZE(TyreCurveSet, 0x84);
 
 /* The built sets, per surface class (squeal volume g_0049C990[4], its pitch
  * g_0049CBA0[4], the smoke g_0049CDB0[4]) and the squeal on surfaces 1 / 13

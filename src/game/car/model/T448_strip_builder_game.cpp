@@ -6,7 +6,7 @@
 // FUNC 0x00221CA0 TStripBuilder::finish
 VifModel *TStripBuilder::finish(int mode, int scaleFlags)
 {
-    static_assert(sizeof(void *) == 4);
+    static_assert(sizeof(VifPart) == sizeof(gt3vif::VifPartRecord));
     const auto base = reinterpret_cast<uintptr_t>(head);
     auto *header = finishRelative(mode, scaleFlags);
     auto *parts = reinterpret_cast<gt3vif::VifPartRecord *>(header + 1);

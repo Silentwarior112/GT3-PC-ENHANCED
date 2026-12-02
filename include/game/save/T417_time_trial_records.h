@@ -37,7 +37,7 @@ public:
     int points;                                 /* 0x1E8 */
     u8  unk_1EC[4];                             /* 0x1EC ? (not saved) */
 };
-EGCS_SIZE(ChampionshipSaveEntry, 0x1F0);
+EGCS_HOST_SIZE(ChampionshipSaveEntry, 0x1F0);
 
 /* One course: 12 places, best first.  Size 0x2A4 (getSize; the courses'
  * stride). */

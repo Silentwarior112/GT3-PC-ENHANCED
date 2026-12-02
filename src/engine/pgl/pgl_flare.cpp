@@ -66,7 +66,7 @@ alignas(16) static u32 g_002F5B40[36] = {    /* 0x002F5B40 */
     0x00000000, 0x00000000
 };
 VifModel g_002F5BD0 = {                 /* 0x002F5BD0 */
-    NULL, NULL, 0, 0, 1, 4, 2, { { g_002F5B40, 9, 1 } }
+    NULL, NULL, 0, 0, 1, 4, 2, { { ee_static_address(g_002F5B40), 9, 1 } }
 };
 /* (The array is two words longer than the part's 0x15 qwords: the zeros in
  * front of g_002F5D48.) */
@@ -99,7 +99,7 @@ alignas(16) static u32 g_002F5BF0[86] = {    /* 0x002F5BF0 */
     0x00000000, 0x00000000
 };
 VifModel g_002F5D48 = {                 /* 0x002F5D48 */
-    NULL, NULL, 0, 0, 1, 12, 8, { { g_002F5BF0, 0x15, 2 } }
+    NULL, NULL, 0, 0, 1, 12, 8, { { ee_static_address(g_002F5BF0), 0x15, 2 } }
 };
 /* The rays: 72 triangles from the centre to p0 and p1 (x, y used, scaled by
  * 1/32 in flare_build_rays) with a grey level. */

@@ -114,6 +114,6 @@ public:
     CarDynamics     dyn;                    /* 0x03E4 CarDynamics_init */
     EngineSpecSheet sheet;                  /* 0x1294 engine_spec_sheet (u076 engine, h17 EngineOutput) */
 };
-EGCS_SIZE(ShowRoomCar, 0x1344);
+EGCS_HOST_SIZE(ShowRoomCar, 0x1344);
 
 #endif /* GAME_T278_SHOW_ROOM_CAR_H */

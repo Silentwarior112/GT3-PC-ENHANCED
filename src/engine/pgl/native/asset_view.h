@@ -5,6 +5,13 @@
 #include <cstdint>
 
 namespace gt3 {
+// Live game records contain relocated 32-bit addresses into the game arena.
+#if defined(GT3PC_X64_GAME)
+inline constexpr bool supportsRelocatedAssets = true;
+#else
+inline constexpr bool supportsRelocatedAssets = sizeof(void *) == 4;
+#endif
+
 struct AssetView {
     const uint8_t *data;
     size_t size;

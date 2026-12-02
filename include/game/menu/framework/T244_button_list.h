@@ -67,7 +67,7 @@ public:
     ButtonList(int controlType, int loop, PageLayout *layout); /* 0x001C8B90 no buttons yet (the
                                                derived lists build them); spacing 4, relative 1 */
     ButtonList(int controlType, int loop, PageLayout *layout, f32 x, f32 y, f32 w, f32 h,
-               f32 spacing, ButtonData **items, int count, int relative, int index,
+               f32 spacing, ButtonData * EE_PTR *items, int count, int relative, int index,
                MenuLayoutItem *rects);      /* 0x001C88D0 builds the buttons (rects: one element per
                                                record, else the layout's), the cursor at index.
                                                The floats right after layout (as Button's
@@ -82,7 +82,7 @@ public:
                                  int index); /* [5] +0x34 0x001C84A8 a plain Button, attached.
                                                offPoint before index: the calls set $f12 before
                                                $a3 (u070 / u009 matching) */
-    virtual void createButtons(ButtonData **items, int count,
+    virtual void createButtons(ButtonData * EE_PTR *items, int count,
                                MenuLayoutItem *rects); /* [6] +0x3C 0x001C8570 */
     virtual f32  scrollTarget();            /* [7] +0x44 0x001C9B58 */
     virtual Button *focusButton();          /* [8] +0x4C 0x001C9760 the button at the cursor; NULL

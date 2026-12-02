@@ -95,6 +95,6 @@ public:
     s16               blendLeft;            /* 0xD0 frames */
     s16               blendTotal;           /* 0xD2 */
 };
-EGCS_SIZE(CameraTargetInfo, 0xD4);
+EGCS_HOST_SIZE(CameraTargetInfo, 0xD4);
 
 #endif /* GAME_T377_CAMERA_TARGET_INFO_H */

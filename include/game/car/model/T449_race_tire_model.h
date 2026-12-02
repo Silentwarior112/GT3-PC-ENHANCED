@@ -34,14 +34,14 @@ struct BrakeFile {
     void loadTexture();                     /* 0x00221E78 makes tex resident (T513) */
 
     u8            unk_00[4];                /* 0x00 */
-    BrakeFile    *base;                     /* 0x04 */
+    BrakeFile    * EE_PTR base;                     /* 0x04 */
     u8            unk_08[8];                /* 0x08 */
-    Tex1Image    *tex;                      /* 0x10 the textures */
+    Tex1Image    * EE_PTR tex;                      /* 0x10 the textures */
     int           discTex;                  /* 0x14 the first disc texture */
     int           caliperTex;               /* 0x18 the first caliper texture */
     int           glowTex;                  /* 0x1C the heat glow texture */
-    BrakeDisc    *discs;                    /* 0x20 */
-    BrakeCaliper *calipers;                 /* 0x24 */
+    BrakeDisc    * EE_PTR discs;                    /* 0x20 */
+    BrakeCaliper * EE_PTR calipers;                 /* 0x24 */
 };
 
 /* vtable _vt$14RaceTirePacket 0x00340F30 (6 slots), typeinfo

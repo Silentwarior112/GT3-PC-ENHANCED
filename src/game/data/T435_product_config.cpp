@@ -39,7 +39,9 @@ static void pc_merge_course_lists(GcfCourseSection *sec)
     for (int i = 1; i < n; i++)
         if (lists[i]->count > base->count)
             base = lists[i];
-    std::vector<GcfCourse *> all(base->courses, base->courses + base->count);
+    std::vector<GcfCourse *> all;
+    for (int c = 0; c < base->count; ++c)
+        all.push_back(base->courses[c]);
     for (int i = 0; i < n; i++)
         for (int c = 0; c < lists[i]->count; c++) {
             GcfCourse *course = lists[i]->courses[c];
@@ -52,7 +54,7 @@ static void pc_merge_course_lists(GcfCourseSection *sec)
     for (GcfCourse *a : all)
         a->available = 1;
     for (int i = 0; i < n; i++) {
-        GcfCourse **copy = new GcfCourse *[all.size()];
+        GcfCourse * EE_PTR *copy = static_cast<GcfCourse * EE_PTR *>(malloc(all.size() * sizeof(*copy)));
         for (size_t c = 0; c < all.size(); c++)
             copy[c] = all[c];
         printf("PC: product config: %s: %d courses -> %d (UnlockArcade)\n", lists[i]->name, lists[i]->count,
@@ -413,7 +415,7 @@ int ProductConfig::F_0021D758(int i)
 /* Callers: eventIndex, eventValue.  The list slot of event `name', NULL if
  * absent (binary search). */
 // FUNC 0x0021D778 ProductConfig::findEvent
-GcfNamed **ProductConfig::findEvent(const char *name)
+GcfNamed * EE_PTR *ProductConfig::findEvent(const char *name)
 {
     return gcf_find_event(events->list, events->count, name);
 }
@@ -436,8 +438,8 @@ int ProductConfig::eventCount()
 // FUNC 0x0021D7E0 ProductConfig::eventIndex
 u32 ProductConfig::eventIndex(const char *name)
 {
-    GcfNamed **list = events->list;
-    GcfNamed **found = findEvent(name);
+    GcfNamed * EE_PTR *list = events->list;
+    GcfNamed * EE_PTR *found = findEvent(name);
 
     if (found == 0)
         return (u32)-1;                         /* PC: was (NULL - list) / 4 */
@@ -460,7 +462,7 @@ const char *ProductConfig::eventName(int i)
 
 /* Caller: index1C.  The same search in the type 0x6 table. */
 // FUNC 0x0021D858 ProductConfig::find1C
-GcfNamed **ProductConfig::find1C(const char *name)
+GcfNamed * EE_PTR *ProductConfig::find1C(const char *name)
 {
     return gcf_find_1C(table1C->list, table1C->count, name);
 }
@@ -484,8 +486,8 @@ const char *ProductConfig::name1C(int i)
 // FUNC 0x0021D890 ProductConfig::index1C
 u32 ProductConfig::index1C(const char *name)
 {
-    GcfNamed **list = table1C->list;
-    GcfNamed **found = find1C(name);
+    GcfNamed * EE_PTR *list = table1C->list;
+    GcfNamed * EE_PTR *found = find1C(name);
 
     if (found == 0)
         return (u32)-1;                         /* PC */
@@ -620,8 +622,8 @@ u32 ProductConfig::prizeCarColor(const char *set, int i)
 // FUNC 0x0021DC38 ProductConfig::prizeSetIndex
 u32 ProductConfig::prizeSetIndex(const char *set)
 {
-    GcfPrizeSet **list = prizes->list;
-    GcfPrizeSet **found = gcf_find_prize_set(list, prizes->count, set);
+    GcfPrizeSet * EE_PTR *list = prizes->list;
+    GcfPrizeSet * EE_PTR *found = gcf_find_prize_set(list, prizes->count, set);
 
     if (found == 0)
         return (u32)-1;                         /* PC */
@@ -704,11 +706,11 @@ ProductConfig *product_config(void)
 
 /* Callers: findEvent, hasEvent. */
 // FUNC 0x0021DDE8 gcf_find_event
-GcfNamed **gcf_find_event(GcfNamed **list, int n, const char *name)
+GcfNamed * EE_PTR *gcf_find_event(GcfNamed * EE_PTR *list, int n, const char *name)
 {
     if (n <= 0)
         return 0;
-    GcfNamed **mid = &list[n / 2];
+    GcfNamed * EE_PTR *mid = &list[n / 2];
     const char *entryName = (*mid)->name;
     for (int i = 0; ; i++) {
         if ((s8)name[i] != (s8)entryName[i]) {
@@ -731,11 +733,11 @@ GcfNamed **gcf_find_event(GcfNamed **list, int n, const char *name)
 
 /* Caller: find1C. */
 // FUNC 0x0021DE88 gcf_find_1C
-GcfNamed **gcf_find_1C(GcfNamed **list, int n, const char *name)
+GcfNamed * EE_PTR *gcf_find_1C(GcfNamed * EE_PTR *list, int n, const char *name)
 {
     if (n <= 0)
         return 0;
-    GcfNamed **mid = &list[n / 2];
+    GcfNamed * EE_PTR *mid = &list[n / 2];
     const char *entryName = (*mid)->name;
     for (int i = 0; ; i++) {
         if ((s8)name[i] != (s8)entryName[i]) {
@@ -758,11 +760,11 @@ GcfNamed **gcf_find_1C(GcfNamed **list, int n, const char *name)
 
 /* Callers: findPrizeSet, prizeSetIndex. */
 // FUNC 0x0021DF28 gcf_find_prize_set
-GcfPrizeSet **gcf_find_prize_set(GcfPrizeSet **list, int n, const char *name)
+GcfPrizeSet * EE_PTR *gcf_find_prize_set(GcfPrizeSet * EE_PTR *list, int n, const char *name)
 {
     if (n <= 0)
         return 0;
-    GcfPrizeSet **mid = &list[n / 2];
+    GcfPrizeSet * EE_PTR *mid = &list[n / 2];
     const char *entryName = (*mid)->name;
     for (int i = 0; ; i++) {
         if ((s8)name[i] != (s8)entryName[i]) {
@@ -785,11 +787,11 @@ GcfPrizeSet **gcf_find_prize_set(GcfPrizeSet **list, int n, const char *name)
 
 /* Caller: findService. */
 // FUNC 0x0021DFC8 gcf_find_service
-GcfNamed **gcf_find_service(GcfNamed **list, int n, const char *name)
+GcfNamed * EE_PTR *gcf_find_service(GcfNamed * EE_PTR *list, int n, const char *name)
 {
     if (n <= 0)
         return 0;
-    GcfNamed **mid = &list[n / 2];
+    GcfNamed * EE_PTR *mid = &list[n / 2];
     const char *entryName = (*mid)->name;
     for (int i = 0; ; i++) {
         if ((s8)name[i] != (s8)entryName[i]) {

@@ -64,10 +64,10 @@ class Allocator {
 public:
     /* Block header, 0x10 bytes; the payload starts right after it. */
     struct Rep {
-        Rep *prev;      /* +0x00 previous Rep in address order (0 = chain head)        */
-        Rep *next;      /* +0x04 next Rep in address order == end of this block        */
-        Rep *prevFree;  /* +0x08 free-list links; both 0xFFFFFFFF while allocated,     */
-        Rep *nextFree;  /* +0x0C both 0 terminated (prevFree 0 = free-list head)       */
+        Rep * EE_PTR prev;      /* +0x00 previous Rep in address order (0 = chain head)        */
+        Rep * EE_PTR next;      /* +0x04 next Rep in address order == end of this block        */
+        Rep * EE_PTR prevFree;  /* +0x08 free-list links; both 0xFFFFFFFF while allocated,     */
+        Rep * EE_PTR nextFree;  /* +0x0C both 0 terminated (prevFree 0 = free-list head)       */
     };
 
     /* The default argument (core): the arrays of default-constructed
@@ -149,7 +149,7 @@ inline bool Allocator::repValid(Rep *rep)
 } /* namespace pdistd */
 
 static_assert(sizeof(pdistd::Allocator::Rep) == 0x10, "Allocator::Rep");
-static_assert(sizeof(pdistd::Allocator) == 0x18, "pdistd::Allocator");
+static_assert(sizeof(pdistd::Allocator) == (sizeof(void *) == 8 ? 0x30 : 0x18), "pdistd::Allocator");
 
 #endif /* __cplusplus */
 

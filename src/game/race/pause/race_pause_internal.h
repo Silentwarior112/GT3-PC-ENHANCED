@@ -161,7 +161,7 @@ public:
                                                deepest ground contact, 0 above the ground;
                                                resting while 3 of them are 2 */
 };
-static_assert(sizeof(Gadget) == 0x50, "Gadget");
+static_assert(sizeof(Gadget) == (sizeof(void *) == 8 ? 88 : 0x50), "Gadget");
 
 /* The car state block of a CarBox (+0x454..+0x473: statePos, stateVel,
  * stateYaw, stateYawRate; T374's in / out record) as one record.  T167

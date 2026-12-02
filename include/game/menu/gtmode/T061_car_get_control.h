@@ -67,7 +67,7 @@ struct CarGetEntry {
         return *this;
     }
 };
-EGCS_SIZE(gt2k_menu::CarGetEntry, 0x14);
+EGCS_HOST_SIZE(gt2k_menu::CarGetEntry, 0x14);
 
 /* The image name of the "eventname" item: why the car is given (reason 0
  * "solo_race_clear" .. 22 "arcade_complusoly_complete" (sic), jump table

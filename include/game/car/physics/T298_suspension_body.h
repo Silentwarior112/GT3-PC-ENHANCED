@@ -33,7 +33,7 @@ class RaceCarState;                         /* T302_car_state.h (pointers only) 
 typedef RaceCarState RaceCarDynamics;       /* as T154_race_display.h: u051 / u079 / u081 / u087 name it so */
 
 typedef CarDynamics CarParams;              /* u079, u081, u082 */
-EGCS_SIZE(CarParams, 0xEB0);
+EGCS_HOST_SIZE(CarParams, 0xEB0);
 
 void car_ground_contact(RaceCarDynamics *car);                          /* 0x001E8B68 */
 void car_susp_prepare(RaceCarDynamics *car);                            /* 0x001E91A8 */

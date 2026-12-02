@@ -56,7 +56,7 @@ struct FocusFuncData {
     const char *page;                       /* 0x0 */
     int (*func)(void *ctx, PageManager *pm);    /* 0x4 */
 };
-EGCS_SIZE(gt2k_menu::FocusFuncData, 0x8);
+EGCS_HOST_SIZE(gt2k_menu::FocusFuncData, 0x8);
 
 /* Key: the button's link (callValidFunc: first), then its exec name.  The
  * page to open as a popup instead, NULL: none. */
@@ -64,7 +64,7 @@ struct ValidFuncData {
     const char *name;                       /* 0x0 */
     const char *(*func)(void *ctx, ButtonData *rec);    /* 0x4 */
 };
-EGCS_SIZE(gt2k_menu::ValidFuncData, 0x8);
+EGCS_HOST_SIZE(gt2k_menu::ValidFuncData, 0x8);
 
 /* Key: the button's exec name; also the page's cancelExec on "back" (rec
  * NULL, index 0). */
@@ -72,7 +72,7 @@ struct ExecuteFuncData {
     const char *name;                       /* 0x0 */
     void (*func)(void *ctx, ButtonData *rec, int index, PageLayout *layout);    /* 0x4 */
 };
-EGCS_SIZE(gt2k_menu::ExecuteFuncData, 0x8);
+EGCS_HOST_SIZE(gt2k_menu::ExecuteFuncData, 0x8);
 
 /* Key: a layout object of the page (PageLayout::findObject): the first
  * entry whose element exists makes the page's button list (rect: that
@@ -82,7 +82,7 @@ struct MenuFuncData {
     ButtonList *(*create)(void *ctx, LinkPage *page, MenuLayoutItem *rect, Object *parent,
                           int controlType, int loop, PageLayout *layout, int index);  /* 0x4 */
 };
-EGCS_SIZE(gt2k_menu::MenuFuncData, 0x8);
+EGCS_HOST_SIZE(gt2k_menu::MenuFuncData, 0x8);
 
 /* Key: the page.  The availability checks of its buttons (ButtonList::
  * setButtonChecks: check i for button i, the last one repeats). */
@@ -91,7 +91,7 @@ struct SelectableFuncData {
     int       (**checks)(void *ctx, ButtonData *data);  /* 0x4 */
     int         count;                      /* 0x8 */
 };
-EGCS_SIZE(gt2k_menu::SelectableFuncData, 0xC);
+EGCS_HOST_SIZE(gt2k_menu::SelectableFuncData, 0xC);
 
 /* vtable 0x003338C8 (1 slot: createButtonList; no virtual destructor).
  * typeinfo __tfQ29gt2k_menu11PageManager 0x001B82F0 (__user_type_info

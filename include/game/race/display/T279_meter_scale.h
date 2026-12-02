@@ -121,7 +121,7 @@ public:
     f32       wearLoad[2];                  /* 0xE74 per axle, per load */
     TcsParams tcs;                          /* 0xE7C the driving aids from spec ascFlags.. (u077 AidParam) */
 };
-EGCS_SIZE(CarDynamics, 0xEB0);
+EGCS_HOST_SIZE(CarDynamics, 0xEB0);
 
 /* CarSpec.specialKind / CarDynamics.specialKind: Lupo 2's special kinds,
  * set by SetupCarSpec from the car code (physics.md 2; L2 0x001DAC18).

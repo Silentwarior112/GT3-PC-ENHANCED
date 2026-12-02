@@ -21,7 +21,7 @@ using namespace gt2k_menu;
 /* The bytes of one entry: the record pointer, the record, two layout
  * items, two texts and the label. */
 enum {
-    ENTRY_SIZE = sizeof(ButtonData *) + 0x14C + 2 * 0x6C + 2 * 0x10 + 0x80   /* 0x2C8 */
+    ENTRY_SIZE = sizeof(ButtonData * EE_PTR) + sizeof(ButtonData) + 2 * sizeof(MenuLayoutItem) + 2 * sizeof(MenuText) + 0x80   /* 0x2C8 */
 };
 
 /* The arrays are cut with a running pointer (retail keeps one register for
@@ -37,7 +37,7 @@ MenuItemArray::MenuItemArray(int entries)
     for (u32 i = 0; i < size; i++)
         block[i] = 0;
     u8 *p = block;
-    items = (ButtonData **)p;     p += count * 4;
+    items = (ButtonData * EE_PTR *)p;     p += count * sizeof(*items);
     records = (ButtonData *)p;    p += count * 0x14C;
     rects = (MenuLayoutItem *)p;  p += count * 0x6C;
     subRects = (MenuLayoutItem *)p; p += count * 0x6C;

@@ -66,7 +66,7 @@ public:
      * (EABI numbers the int and float registers apart, so only the
      * caller's argument order shows it; u009 matching, which made that
      * caller exact; this constructor's code is the same either way). */
-    WheelShopButtonList(int controlType, int loop, PageLayout *layout, ButtonData **items,
+    WheelShopButtonList(int controlType, int loop, PageLayout *layout, ButtonData * EE_PTR *items,
                         int count, f32 x, f32 y, f32 w, f32 h,
                         int relative, int index);   /* 0x001B56D0 */
     /*  [0] +0x0C 0x001B5D50 the implicit destructor (vptrs, soldOut, ~ButtonList) */

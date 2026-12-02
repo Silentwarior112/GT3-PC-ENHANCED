@@ -16,18 +16,26 @@ configure the settings, and play.
 
 ## Native Linux port
 
-The Linux port is under development. It builds native 32-bit x86 executables
-and uses **KMS/DRM only** for display output. X11, Wayland, offscreen and dummy
+The Linux port is under development. The standalone Vulkan game runs on x86-64 and i686.
+Both builds use **KMS/DRM only** for display output. X11, Wayland, offscreen and dummy
 video backends are disabled. Run the game from an active text console with
 access to the DRM card and input devices. SDL3 handles the console, input and
 audio. **`gt3pc_vk` runs the game through direct Vulkan 1.4**, with no DXVK
 runtime linkage. The older `gt3pc` executable retains DXVK Native for comparison
 during bring-up. Fonts use FreeType; mod movie/image decoding uses FFmpeg.
 See the [roadmap](ROADMAP.md) for the required libretro core, ARM64 compatibility
-through FEX, and native ARM64. The native Linux x64 component build, verification
-results and remaining game dependencies are in the [x64 port tracker](x64_port.md).
+through FEX, and native ARM64. Build the native x86-64 game with Clang and the native development libraries:
 
-Build requirements are CMake 3.25+, Ninja, GCC/G++ with 32-bit multilib support,
+```sh
+cmake --preset linux-x64-game
+cmake --build --preset linux-x64-game
+ctest --test-dir build/linux-x64-game --output-on-failure
+build/linux-x64-game/bin/gt3pc_vk --data /path/to/installed-game
+```
+
+The tested disc, race results and remaining compatibility checks are in the [x64 port tracker](x64_port.md).
+
+The i686 build requires CMake 3.25+, Ninja, GCC/G++ with 32-bit multilib support,
 Make, Flex, Bison, patch, EGL headers, Vulkan 1.4 headers, glslc, DXC (the
 `directx-shader-compiler` package on Arch), spirv-val, and 32-bit libdrm, GBM,
 zlib and C/C++ runtime development libraries. Runtime needs a 32-bit Vulkan loader/driver,

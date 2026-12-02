@@ -58,7 +58,7 @@ public:
     };
 
     u32             magic;                      /* 0x00 'GTM1' */
-    ModelSet       *base;                       /* 0x04 the address the offsets are for */
+    ModelSet       * EE_PTR base;                       /* 0x04 the address the offsets are for */
     u8              unk_08[8];                  /* 0x08 */
     u16             nParts;                     /* 0x10 */
     u16             nPackets;                   /* 0x12 */
@@ -67,14 +67,14 @@ public:
     u16             nTexSets;                   /* 0x18 texture LOD levels (RacePS2Base forces 2 for the mirror / sub views) */
     u16             nMaterialSets;              /* 0x1A */
     u8              unk_1C[4];                  /* 0x1C */
-    u8            **parts;                      /* 0x20 [nParts] command streams */
-    VifModel      **packets;                    /* 0x24 [nPackets] prebuilt packets (vif_model_relocate, model_draw) */
-    ModelMaterial  *materials;                  /* 0x28 [nMaterials] the current set */
-    Tex1Image     **tex;                        /* 0x2C [nTex] */
-    ModelSphere    *bounds;                     /* 0x30 [nParts] */
-    Tex1Image    ***texSets;                    /* 0x34 [nTexSets][nTex] by LOD (modelset_tex_lod); a set may be tex itself */
-    ModelMaterial **materialSets;               /* 0x38 [nMaterialSets] */
-    AnimSet        *anim;                       /* 0x3C NULL: none */
+    u8            * EE_PTR * EE_PTR parts;                      /* 0x20 [nParts] command streams */
+    VifModel      * EE_PTR * EE_PTR packets;                    /* 0x24 [nPackets] prebuilt packets (vif_model_relocate, model_draw) */
+    ModelMaterial  * EE_PTR materials;                  /* 0x28 [nMaterials] the current set */
+    Tex1Image     * EE_PTR * EE_PTR tex;                        /* 0x2C [nTex] */
+    ModelSphere    * EE_PTR bounds;                     /* 0x30 [nParts] */
+    Tex1Image    * EE_PTR * EE_PTR * EE_PTR texSets;                    /* 0x34 [nTexSets][nTex] by LOD (modelset_tex_lod); a set may be tex itself */
+    ModelMaterial * EE_PTR * EE_PTR materialSets;               /* 0x38 [nMaterialSets] */
+    AnimSet        * EE_PTR anim;                       /* 0x3C NULL: none */
 };
 EGCS_SIZE(ModelSet::Callback, 0x4);
 

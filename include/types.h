@@ -12,6 +12,19 @@
 #define BOOT_CAT_(a, b) a##b
 #define BOOT_CAT(a, b)  BOOT_CAT_(a, b)
 
+/* Relocated EE address fields in game-owned binary records. The x64 game
+ * places those records in a checked low arena. All other pointers are native. */
+#if defined(GT3PC_X64_GAME)
+#define EE_PTR __ptr32 __uptr
+#ifdef __cplusplus
+// Clang cannot emit a static relocation into a compact pointer field.
+template<class T> [[clang::noinline]] inline T * EE_PTR ee_static_address(T *p) { return p; }
+#endif
+#else
+#define EE_PTR
+#define ee_static_address(p) (p)
+#endif
+
 /* Attributes of the GCC builds that have no meaning here. */
 #define BOOT_USED
 #define BOOT_MAY_ALIAS
@@ -29,7 +42,7 @@ typedef unsigned int        u32;
 #if defined(__linux__)
 // Serialized EE data aligns 64-bit words to eight bytes. Express that in
 // the game types instead of changing the ABI of SDL, DXVK, or system APIs.
-typedef unsigned long long u64 __attribute__((aligned(8)));
+typedef __UINT64_TYPE__ u64 __attribute__((aligned(8)));
 #else
 typedef unsigned long long  u64;
 #endif
@@ -37,7 +50,7 @@ typedef signed char         s8;
 typedef signed short        s16;
 typedef signed int          s32;
 #if defined(__linux__)
-typedef signed long long s64 __attribute__((aligned(8)));
+typedef __INT64_TYPE__ s64 __attribute__((aligned(8)));
 #else
 typedef signed long long    s64;
 #endif

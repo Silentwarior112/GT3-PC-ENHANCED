@@ -52,7 +52,7 @@ namespace gt2k_menu {
  * Caller: create_menu_records. */
 // FUNC 0x001735A0 gt2k_menu::RecordsButtonList::RecordsButtonList
 RecordsButtonList::RecordsButtonList(int controlType, int loop, PageLayout *layout,
-                                     ButtonData **items, int count, MenuLayoutItem *rect,
+                                     ButtonData * EE_PTR *items, int count, MenuLayoutItem *rect,
                                      MenuLayoutItem *rects, int index, RecordsControl *control,
                                      RecordsMenuArg *records)
     : ButtonList(controlType, loop, layout),

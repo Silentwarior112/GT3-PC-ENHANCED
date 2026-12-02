@@ -21,6 +21,11 @@
 #if defined(__linux__)
 #include "platform/fpu.h"
 #include <pthread.h>
+#if defined(GT3PC_X64_GAME)
+#include <cerrno>
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
 #include <setjmp.h>
 #include <chrono>
 #include <thread>
@@ -377,6 +382,17 @@ unsigned __stdcall native_entry(void *p)
     return 0;
 }
 
+#if defined(GT3PC_X64_GAME)
+// EE callbacks and packet builders can retain addresses of game-thread locals.
+// Keep these stacks below 2 GiB. A joined worker has finished using its stack.
+struct GameStack {
+    pthread_t thread;
+    void *mapping;
+    size_t length;
+};
+std::vector<GameStack> gameStacks; // protected by g_mtx
+#endif
+
 void spawn_native(Thread &t)
 {
     StartBox *box = new StartBox{&t, t.generation};
@@ -384,8 +400,29 @@ void spawn_native(Thread &t)
 #if defined(__linux__)
     pthread_attr_t attr;
     pthread_attr_init(&attr);
+#if defined(GT3PC_X64_GAME)
+    for (auto it = gameStacks.begin(); it != gameStacks.end();) {
+        if (pthread_tryjoin_np(it->thread, nullptr) == 0) {
+            munmap(it->mapping, it->length);
+            it = gameStacks.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    const size_t page = sysconf(_SC_PAGESIZE);
+    const size_t usable = (stack + page - 1) / page * page;
+    const size_t length = page + usable;
+    void *mapping = mmap(nullptr, length, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_32BIT, -1, 0);
+    int error = mapping == MAP_FAILED ? errno : 0;
+    if (!error) {
+        char *base = static_cast<char *>(mapping) + page;
+        error = mprotect(base, usable, PROT_READ | PROT_WRITE) == 0
+                    ? pthread_attr_setstack(&attr, base, usable) : errno;
+    }
+#else
     pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
     int error = pthread_attr_setstacksize(&attr, stack);
+#endif
     pthread_t thread;
     if (!error)
         error = pthread_create(&thread, &attr, [](void *arg) -> void * {
@@ -395,6 +432,12 @@ void spawn_native(Thread &t)
             return nullptr;
         }, box);
     pthread_attr_destroy(&attr);
+#if defined(GT3PC_X64_GAME)
+    if (!error)
+        gameStacks.push_back({thread, mapping, length});
+    else if (mapping != MAP_FAILED)
+        munmap(mapping, length);
+#endif
     if (error) {
         delete box;
         pclog::fatal("could not create a game thread (%s)", strerror(error));

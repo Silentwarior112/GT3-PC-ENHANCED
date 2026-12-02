@@ -69,7 +69,7 @@ struct SliderDesc {
         : min(o.min), max(o.max), value(o.value), step(o.step), set(o.set), mode(o.mode),
           limitMin(o.limitMin), limitMax(o.limitMax) {}
 };
-EGCS_SIZE(gt2k_menu::SliderDesc, 0x20);
+EGCS_HOST_SIZE(gt2k_menu::SliderDesc, 0x20);
 
 
 /* vtables 0x003367E0 (18 slots: [3] .. [7] as Item's, [9] [10] [12] .. [17]

@@ -170,10 +170,9 @@ extern const char *g_00351FBC;              /* 0x00351FBC gp-0x5A34 "font/menu.f
  * memset to zero, then its fields. */
 class RaceDisplay;
 struct RaceMeterLayout {
-    /* egcs stores a pointer to a data member as its offset + 1 (0: the
-     * null pointer); layoutMeters reads it again for each use, as
-     * this->*member does. */
-    RaceDisplayObjectBase RaceDisplay::*member; /* 0x0 */
+    // Each concrete gauge supplies its base reference so virtual layout calls
+    // can reach the inner dial of a composite tachometer.
+    RaceDisplayObjectBase &(*object)(RaceDisplay &display);
     s16 x;                                  /* 0x4 */
     s16 y;                                  /* 0x6 */
     s16 w;                                  /* 0x8 */

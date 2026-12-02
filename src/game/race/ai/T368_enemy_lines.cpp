@@ -267,7 +267,7 @@ int lines_prepare(CourseLines *cl)
     }
     if (raw != 0) {
         for (k = 0; k < 8; k++) {
-            Line **slot = &file->line[g_003529C0[k]];
+            Line * EE_PTR *slot = &file->line[g_003529C0[k]];
             if (*slot != NULL) {
                 Line *line = (Line *)((u8 *)file + (u32)*slot);
                 *slot = line;

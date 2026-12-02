@@ -26,7 +26,7 @@ struct FontDictNode {
     const char   *key;                          /* 0x4 the face's name */
     PglFont      *value;                        /* 0x8 */
 };
-EGCS_SIZE(FontDictNode, 0xC);
+EGCS_HOST_SIZE(FontDictNode, 0xC);
 
 /* PC (ROADMAP 18, no memory limits): the dictionary's nodes (40) and the
  * font files (8) in the original - a 41st face read past the pool, a ninth
@@ -49,7 +49,7 @@ public:
     FontDictNode *freeList;                     /* 0x03C */
     FontDictNode  nodes[FONT_DICT_NODES];       /* 0x040 */
 };
-EGCS_SIZE(FontDict, 0x40 + FONT_DICT_NODES * 0xC);  /* PC: 0x220 with 40 nodes */
+EGCS_HOST_SIZE(FontDict, 0x40 + FONT_DICT_NODES * 0xC);  /* PC: 0x220 with 40 nodes */
 
 /* Not polymorphic.  Size 0x27C (the static object g_002F1968; PC: more with
  * FONT_DICT_NODES / FONT_FILES, the offsets below are the original's). */
@@ -115,7 +115,7 @@ public:
     f32       sizeX;                            /* 0x274 */
     f32       sizeY;                            /* 0x278 */
 };
-EGCS_SIZE(Font, 0x27C - 0x220 - 8 * 4 + sizeof(FontDict) + FONT_FILES * 4);   /* PC: 0x27C originally */
+EGCS_HOST_SIZE(Font, 0x27C - 0x220 - 8 * 4 + sizeof(FontDict) + FONT_FILES * 4);   /* PC: 0x27C originally */
 
 extern Font g_002F1968;                         /* 0x002F1968 the system font (T496 .data, defined
                                                    there; its static constructor / destructor

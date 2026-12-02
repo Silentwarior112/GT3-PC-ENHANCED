@@ -260,7 +260,7 @@ public:
 
 } /* namespace gt2k_menu */
 
-EGCS_SIZE(gt2k_menu::MemorycardMenuResult, 0x8);
+EGCS_HOST_SIZE(gt2k_menu::MemorycardMenuResult, 0x8);
 EGCS_SIZE(gt2k_menu::MemorycardMenuItem, 0xC);
 EGCS_SIZE(gt2k_menu::MemorycardMenuItemItem, 0x20);
 EGCS_SIZE(gt2k_menu::MemorycardLayerMenuItem, 0x24);

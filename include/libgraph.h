@@ -28,7 +28,7 @@ typedef struct {
     short  sceGsOutMode;             /* +0x02 SCE_GS_NTSC / SCE_GS_PAL ...                */
     short  sceGsFFMode;              /* +0x04 SCE_GS_FIELD / SCE_GS_FRAME (stored as !=0) */
     short  sceGsVersion;             /* +0x06 GS CSR bits 23:16 (revision)                */
-    int  (*sceGsVSCfunc)(int);       /* +0x08 v-sync callback; non-NULL = INTC handler installed */
+    int  (* EE_PTR sceGsVSCfunc)(int);       /* +0x08 v-sync callback; non-NULL = INTC handler installed */
     int    sceGsVSCid;               /* +0x0C its INTC_VBLANK_S handler id                */
 } sceGsGParam;                       /* 0x10 */
 

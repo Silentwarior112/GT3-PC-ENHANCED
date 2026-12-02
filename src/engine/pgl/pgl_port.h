@@ -360,7 +360,7 @@ enum { MATSCALE_AMBIENT = 0, MATSCALE_DIFFUSE = 1, MATSCALE_SPECULAR = 2, MATSCA
 /* The CLUT animation records of a Tex1 set. */
 typedef struct ClutKey {
     f32  time;              /* 0x00 duration; negative = hold on this key */
-    u32 *palette;           /* 0x04 nColors RGBA32 colours */
+    u32 * EE_PTR palette;           /* 0x04 nColors RGBA32 colours */
 } ClutKey;
 
 typedef struct ClutAnimChannel {
@@ -368,8 +368,8 @@ typedef struct ClutAnimChannel {
     u16      mode;          /* 0x02 0 loop, 1 ping-pong, 2 once, else hold */
     u16      nColors;       /* 0x04 */
     u16      nKeys;         /* 0x06 */
-    u32     *dest;          /* 0x08 destination CLUT colours */
-    ClutKey *keys;          /* 0x0C */
+    u32     * EE_PTR dest;          /* 0x08 destination CLUT colours */
+    ClutKey * EE_PTR keys;          /* 0x0C */
     u16      cur;           /* 0x10 */
     u16      next;          /* 0x12 */
     f32      time;          /* 0x14 */
@@ -382,8 +382,10 @@ typedef struct ClutAnimChannel {
 typedef struct ClutAnimTable {
     u16              count; /* 0x00 */
     u16              pad02;
-    ClutAnimChannel *ch;    /* 0x04 */
+    ClutAnimChannel * EE_PTR ch;    /* 0x04 */
 } ClutAnimTable;
+static_assert(sizeof(ClutKey) == 8 && sizeof(ClutAnimChannel) == 0x20 && sizeof(ClutAnimTable) == 8,
+              "Tex1 palette animation records");
 
 /* Weather particles (particles.c). */
 typedef struct WeatherDrop {
@@ -424,10 +426,10 @@ typedef struct FlareWork {
     s32  workVram;          /* 0x20 */
     s32  workWidth;         /* 0x24 */
     s32  workHeight;        /* 0x28 */
-    Tex1Image *tex[2];      /* 0x2C */
+    Tex1Image * EE_PTR tex[2];      /* 0x2C */
     f32  aspect;            /* 0x34 */
-    u32 *results;           /* 0x38 */
-    u32 *reduce[16];        /* 0x3C */
+    u32 * EE_PTR results;           /* 0x38 */
+    u32 * EE_PTR reduce[16];        /* 0x3C */
 } FlareWork;
 
 /* ======================================================================== */

@@ -195,7 +195,7 @@ void sound_source_mix(SoundSource *s, SoundChannel *out, RaceOrganization *org,
 void sound_list_relocate(SoundSourceList *l, int delta)
 {
     int left = l->count;
-    SoundSource **item = l->items;
+    SoundSource * EE_PTR *item = l->items;
 
     if (left > 0) {
         do {

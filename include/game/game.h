@@ -27,6 +27,13 @@
 #else
 #define EGCS_SIZE(T, n) typedef char BOOT_CAT(egcs_size_unchecked_, __LINE__)
 #endif
+/* Host-only state may grow with native object, function and library pointers. */
+#if defined(GT3PC_X64_GAME)
+#define EGCS_HOST_SIZE(T, n) static_assert(sizeof(T) >= (n), "native runtime storage for " #T)
+#else
+#define EGCS_HOST_SIZE(T, n) EGCS_SIZE(T, n)
+#endif
+
 /* PC: the PS2 size of a plain type whose size still depends on the C++ ABI
  * (polymorphic members, pointers to members): not checked.  None of them is
  * read from a file. */

@@ -158,7 +158,7 @@ public:
     u32           *pkCur;                   /* 0x50 its write pointer */
     f32            fog[3];                  /* 0x54 pgl_get_fog_constants: the fog's offset, scale and start */
 };
-EGCS_SIZE(RaceSmoke, 0x60);
+EGCS_HOST_SIZE(RaceSmoke, 0x60);
 
 /* T173's tables. */
 extern const int g_003306D0[24];            /* 0x003306D0 the smoke type of a SmokeSource::kind (the surface): 0..5 */

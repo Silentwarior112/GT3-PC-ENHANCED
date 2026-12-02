@@ -111,7 +111,7 @@ struct AIDriver {
                                             /* 0 ahead, 1 ahead -, 2 ahead +, 3 beside -, 4 beside +, */
                                             /* 5 behind -, 6 behind +, 7 behind */
 };
-EGCS_SIZE(AIDriver, 0xBC);
+EGCS_HOST_SIZE(AIDriver, 0xBC);
 
 typedef AIDriver DynSub_EC8;                /* u077, u085 (the plan's name) */
 typedef AIDriver Transmission;              /* u079, u082 (the plan's T300 name; not a gearbox) */

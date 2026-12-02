@@ -53,7 +53,7 @@ public:
     gt2k_menu::PageLayout  layout;          /* 0x134 (u057 / u058 / u061 archive: their ImageArchive) */
     int                    loaded;          /* 0x1B8 */
 };
-EGCS_SIZE(RaceMenuPage, 0x1BC);
+EGCS_HOST_SIZE(RaceMenuPage, 0x1BC);
 
 /* The race menu heap: memalign(0x40, 0x20000) once (game init / exit, u001;
  * g_00352398, gp-0x5658). */

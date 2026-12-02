@@ -106,7 +106,7 @@ public:
      * select (0 or out of range: the menu's car, else the current car, else
      * 0), sorted by sortType. */
     GarageButtonList(gt2k_game::GameStatus *gs, const char *page, int controlType, int loop,
-                     PageLayout *layout, ButtonData **items, int count, MenuLayoutItem *frame,
+                     PageLayout *layout, ButtonData * EE_PTR *items, int count, MenuLayoutItem *frame,
                      MenuLayoutItem *pics, int select, int sortType,
                      SmartIndexT<int> *infoMode);   /* 0x001BD720 */
     /*  [0] +0x0C the implicit destructor 0x001BF228 (after __tf in T219's

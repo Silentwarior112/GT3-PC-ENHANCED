@@ -147,7 +147,7 @@ struct RaceClassInfo {
     RaceBase  *(*create)(void);             /* 0x08 new + construct */
     RaceBase  *(*construct)(void *buf, int arg);    /* 0x0C construct in buf */
 };
-EGCS_SIZE(RaceClassInfo, 0x10);
+EGCS_HOST_SIZE(RaceClassInfo, 0x10);
 
 /* A registry node: the static constructor of each class links one into
  * g_00351DF4 with race_class_register (RaceBasic: g_00351E10). */
@@ -155,7 +155,7 @@ struct RaceClassNode {
     RaceClassNode *next;                    /* 0x00 */
     RaceClassInfo *info;                    /* 0x04 */
 };
-EGCS_SIZE(RaceClassNode, 0x8);
+EGCS_HOST_SIZE(RaceClassNode, 0x8);
 
 /* ------------------------------------------------------------------------ */
 /* RaceBase                                                                 */

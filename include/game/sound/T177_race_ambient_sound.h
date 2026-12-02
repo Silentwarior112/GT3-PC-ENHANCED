@@ -70,6 +70,6 @@ public:
     GtSoundHandle  tunnel2B;                /* 0x40 "tunnel2" program B, hard left (u059 tunnelB1) */
     f32            reverb;                  /* 0x48 the reverb level: 0.125 (none), 0.25, 0.5 */
 };
-EGCS_SIZE(RaceAmbientSound, 0x4C);
+EGCS_HOST_SIZE(RaceAmbientSound, 0x4C);
 
 #endif /* GAME_T177_RACE_AMBIENT_SOUND_H */

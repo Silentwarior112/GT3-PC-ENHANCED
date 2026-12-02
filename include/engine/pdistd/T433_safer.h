@@ -33,7 +33,7 @@ struct SaferCtx {
     SaferTables *tables;                    /* 0x0 */
     SaferKey    *key;                       /* 0x4 */
 };
-EGCS_SIZE(SaferCtx, 0x8);
+EGCS_HOST_SIZE(SaferCtx, 0x8);
 
 SaferTables *safer_tables_init(SaferTables *t);                 /* 0x0021C220 builds both tables; returns t */
 SaferKey *safer_key_init_zero(SaferKey *key, const SaferTables *t,

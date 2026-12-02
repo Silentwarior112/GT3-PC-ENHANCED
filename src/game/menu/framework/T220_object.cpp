@@ -353,10 +353,10 @@ static int compare_z(const void *a, const void *b)
 void RootObject::drawSorted()
 {
     if (child != 0) {
-        Object **list = (Object **)__builtin_alloca(countAlive() * 4);
+        Object **list = (Object **)__builtin_alloca(countAlive() * sizeof(*list));
         int count = collectDrawable(list, child) - list;
         if (count >= 2)
-            qsort(list, count, 4, compare_z);
+            qsort(list, count, sizeof(*list), compare_z);
         for (int i = 0; i < count; i++)
             list[i]->virtual_2();
     }

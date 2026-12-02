@@ -14,6 +14,11 @@ else()
         -fno-threadsafe-statics -fpermissive -Wno-narrowing -w)
 endif()
 
+# LLVM cannot lower vector operations on mixed-width EE address fields.
+if(GT3PC_X64_GAME)
+    list(APPEND GT3_DECOMP_OPTIONS -fno-vectorize -fno-slp-vectorize)
+endif()
+
 # ---- the game: the decompiled C++ of src/game --------------------------------
 file(GLOB_RECURSE GT3_GAME_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/game/*.cpp)
 # Files still being ported (VU0 / MMI inline assembly): none left (the

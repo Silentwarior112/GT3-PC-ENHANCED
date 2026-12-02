@@ -22,7 +22,7 @@ typedef struct Curve {
     f32 *x;                                 /* 0x4 */
     f32 *y;                                 /* 0x8 */
 } Curve;
-EGCS_SIZE(Curve, 0xC);
+EGCS_HOST_SIZE(Curve, 0xC);
 
 int  curveSetCount(struct Curve *c, int n); /* 0x001D8DA0 count = (s16)n; 1 (T320_setUnk0) */
 int  curveSetXs(struct Curve *c, f32 *xs);  /* 0x001D8DB0 1 (T320_setUnk4) */

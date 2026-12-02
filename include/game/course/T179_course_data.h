@@ -46,7 +46,7 @@ class FlareClass;                           /* T159_flare.h */
  * &obj[0] to the rigid bodies (g_00352174, T130). */
 struct CourseObjTable {
     u32          base;                      /* 0x00 */
-    GadgetShape *obj[1];                    /* 0x04 [n] (NULL: none) */
+    GadgetShape * EE_PTR obj[1];                    /* 0x04 [n] (NULL: none) */
 };
 EGCS_SIZE(CourseObjTable, 0x8);
 
@@ -56,50 +56,50 @@ class CourseData {
 public:
     u32               base;                 /* 0x00 the address the offsets were made for */
     /* the course: the parts the vision list point lists (course_draw) */
-    ModelSet         *model04;              /* 0x04 animated */
-    VisionList       *visionList;           /* 0x08 the main view's (u045; u059 vis08) */
-    VisionList       *visionMirror;         /* 0x0C the rear-view mirror's (u045; vis0C) */
-    VisionList       *visionSub;            /* 0x10 (u045; vis10) */
+    ModelSet         * EE_PTR model04;              /* 0x04 animated */
+    VisionList       * EE_PTR visionList;           /* 0x08 the main view's (u045; u059 vis08) */
+    VisionList       * EE_PTR visionMirror;         /* 0x0C the rear-view mirror's (u045; vis0C) */
+    VisionList       * EE_PTR visionSub;            /* 0x10 (u045; vis10) */
     /* the course as the dynamic environment map draws it (u075 model,
      * vision; u059 model14, vis18) */
-    ModelSet         *envModel;             /* 0x14 animated */
-    VisionList       *envVision;            /* 0x18 */
+    ModelSet         * EE_PTR envModel;             /* 0x14 animated */
+    VisionList       * EE_PTR envVision;            /* 0x18 */
     /* the mirror's in the sub view, when the course has it */
-    VisionList       *visionMirrorAlt;      /* 0x1C (u045; vis1C) */
+    VisionList       * EE_PTR visionMirrorAlt;      /* 0x1C (u045; vis1C) */
     u8                unk_20[4];            /* 0x20 */
     /* the road reflection's models (u045): course_draw_reflection_a's model and vision
      * list (RacePS2Base::drawReflections, the reflection pass, runs when it is
      * set; the first reading, u045 hasShadow, was "the shadows") */
-    ModelSet         *model24;              /* 0x24 animated */
-    VisionList       *vis28;                /* 0x28 */
+    ModelSet         * EE_PTR model24;              /* 0x24 animated */
+    VisionList       * EE_PTR vis28;                /* 0x28 */
     u8                unk_2C[8];            /* 0x2C */
     /* the road reflection's too, course_draw_reflection_b's (u045 f34: drawn first in
      * drawReflections, after clearing the frame's alpha) */
-    ModelSet         *model34;              /* 0x34 animated in the enhanced engine (Lupo 2; rendering.md 8 a) */
-    VisionList       *vis38;                /* 0x38 */
+    ModelSet         * EE_PTR model34;              /* 0x34 animated in the enhanced engine (Lupo 2; rendering.md 8 a) */
+    VisionList       * EE_PTR vis38;                /* 0x38 */
     u8                unk_3C[0x18];         /* 0x3C */
-    ModelSet         *model54;              /* 0x54 drawn whole first in the main view (u045 f54) */
-    ModelSet         *model58;              /* 0x58 F_001A9240's, scaled by 0.01 (animated) */
-    ModelSet         *envSky;               /* 0x5C the environment map's sky (u075 sky; model5C) */
-    ModelSet         *model60;              /* 0x60 drawn whole first in the mirror view (u045 f60) */
-    void             *unk_64;               /* 0x64 relocated only */
+    ModelSet         * EE_PTR model54;              /* 0x54 drawn whole first in the main view (u045 f54) */
+    ModelSet         * EE_PTR model58;              /* 0x58 F_001A9240's, scaled by 0.01 (animated) */
+    ModelSet         * EE_PTR envSky;               /* 0x5C the environment map's sky (u075 sky; model5C) */
+    ModelSet         * EE_PTR model60;              /* 0x60 drawn whole first in the mirror view (u045 f60) */
+    void             * EE_PTR unk_64;               /* 0x64 relocated only */
     /* RaceSmoke::setTexture (T173) gets it (u059 tex68, u044 unk68) */
-    Tex1Image        *smokeTex;             /* 0x68 the tyre smoke's texture */
-    ModelSet         *model6C;              /* 0x6C drawn whole after the course (course_draw) */
-    Runway           *runway;               /* 0x70 (u043 table: its markers) */
-    FlareSourceData  *flares;               /* 0x74 the flare sources (course_submit_flares) */
+    Tex1Image        * EE_PTR smokeTex;             /* 0x68 the tyre smoke's texture */
+    ModelSet         * EE_PTR model6C;              /* 0x6C drawn whole after the course (course_draw) */
+    Runway           * EE_PTR runway;               /* 0x70 (u043 table: its markers) */
+    FlareSourceData  * EE_PTR flares;               /* 0x74 the flare sources (course_submit_flares) */
     /* drawn with the course's parts when course_draw's flags bit 0 is set */
-    SpriteModel      *model78;              /* 0x78 animated */
-    EnemyLines       *enemyLine;            /* 0x7C relocated without a NULL test */
-    CourseEnv        *env;                  /* 0x80 */
-    RaceMiniMapData  *miniMap;              /* 0x84 */
+    SpriteModel      * EE_PTR model78;              /* 0x78 animated */
+    EnemyLines       * EE_PTR enemyLine;            /* 0x7C relocated without a NULL test */
+    CourseEnv        * EE_PTR env;                  /* 0x80 */
+    RaceMiniMapData  * EE_PTR miniMap;              /* 0x84 */
     /* replay and demo cameras (u092 cameras, u093 camera) */
-    CourseCamera     *replay;               /* 0x88 the course cameras */
-    CourseSound      *sound;                /* 0x8C */
+    CourseCamera     * EE_PTR replay;               /* 0x88 the course cameras */
+    CourseSound      * EE_PTR sound;                /* 0x8C */
     /* u044 / u050 unk90: the course has rigid bodies */
-    CourseObjTable   *objs;                 /* 0x90 the gadget shapes */
+    CourseObjTable   * EE_PTR objs;                 /* 0x90 the gadget shapes */
     /* per drive class (getDriveParam, T361) */
-    CourseDriveParam *driveParam[4];        /* 0x94 (u085; u059 p94, p98, p9C, pA0) */
+    CourseDriveParam * EE_PTR driveParam[4];        /* 0x94 (u085; u059 p94, p98, p9C, pA0) */
 };
 
 /* Relocates a loaded course in place (RaceCourse::load, after

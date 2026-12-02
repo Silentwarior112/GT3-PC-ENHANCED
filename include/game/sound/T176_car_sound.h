@@ -109,14 +109,14 @@ struct CarSoundEngine {
     GtSoundVoice voice;                     /* 0x014 */
     EngineSound  bank;                      /* 0x044 */
 };
-EGCS_SIZE(CarSoundEngine, 0x168);
+EGCS_HOST_SIZE(CarSoundEngine, 0x168);
 
 /* A program slot, 0x1C bytes (CarSound +0x44C + i x 0x1C). */
 struct CarSoundSlot {
     CarSoundPan   pan;                      /* 0x00 */
     GtSoundHandle handle;                   /* 0x14 */
 };
-EGCS_SIZE(CarSoundSlot, 0x1C);
+EGCS_HOST_SIZE(CarSoundSlot, 0x1C);
 
 /* The enhanced engine (Lupo 2, cameras_sound.md S1): the Pod voice's part of
  * a car's sound frame, what CarSound::update takes besides the
@@ -218,7 +218,7 @@ public:
     CarSoundPan    podPan;                  /* 0x818 */
     GtSoundChannel podVoice;                /* 0x82C */
 };
-EGCS_SIZE(CarSound, 0x838);
+EGCS_HOST_SIZE(CarSound, 0x838);
 
 /* RaceBase::virtual_8: resets the SPU allocators (sound_set_header_buffer
  * (0, 0), sound_set_spu_addr(0xAC000)).  (u059 car_sound_reset_spu.) */

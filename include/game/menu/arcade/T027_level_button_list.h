@@ -56,7 +56,7 @@ class LevelButtonList : public ButtonList {
 public:
     /* Inline (expanded in create_level_button_list): the buttons of the
      * page's records, the cursor on `level' (2 for 3). */
-    LevelButtonList(ArcadeControl *ctl, int level, ButtonData **items, int count,
+    LevelButtonList(ArcadeControl *ctl, int level, ButtonData * EE_PTR *items, int count,
                     int controlType, int loop, PageLayout *layout)
         : ButtonList(controlType, loop, layout)
     {
@@ -127,7 +127,7 @@ EGCS_SIZE(gt2k_menu::LevelButtonList, 0x130);
 class GoodiesButtonList : public ButtonList {
 public:
     /* Inline (expanded in create_goodies_button_list). */
-    GoodiesButtonList(ButtonData **items, int count, int controlType, int loop,
+    GoodiesButtonList(ButtonData * EE_PTR *items, int count, int controlType, int loop,
                       PageLayout *layout)
         : ButtonList(controlType, loop, layout)
     {

@@ -68,7 +68,7 @@ struct CarBoxList {
     /* PC: PC_RACE_CARS_MAX (was 8), races of up to 32 cars (game/race/race_cars.h) */
     CarBox             box[PC_RACE_CARS_MAX];   /* 0x00C (u057 cars[count], u089 cars) */
 };
-EGCS_SIZE(CarBoxList, 0x960C);              /* PC: was 0x278C (32 boxes of 0x4B0, T376) */
+EGCS_HOST_SIZE(CarBoxList, 0x960C);              /* PC: was 0x278C (32 boxes of 0x4B0, T376) */
 
 /* ? name (u057's; u059 CourseObj).  The shape of a gadget, 0xB0 bytes: the
  * objects of the course file (CourseData +0x90, T179; their model is an
@@ -82,7 +82,7 @@ struct GadgetShape {
     f32       mass;                         /* 0x94 */
     f32       invMass;                      /* 0x98 */
     u8        unk_9C[0x10];                 /* 0x9C */
-    ModelSet *model;                        /* 0xAC (RigidBodyManager::GetModel; T179 relocates it) */
+    ModelSet * EE_PTR model;                        /* 0xAC (RigidBodyManager::GetModel; T179 relocates it) */
 };
 EGCS_SIZE(GadgetShape, 0xB0);
 
@@ -136,7 +136,7 @@ public:
     static Vec3        *GetLightVector();               /* 0x001A24E8 */
     static ModelSet    *GetModel(int i);                /* 0x001A24F8 shape i's model (u057 void *) */
     static GadgetShape *GetGadgetShape(int i);          /* 0x001A2510 */
-    static void         SetGadgetShapes(GadgetShape **s);   /* 0x001A2528 g_00352174 */
+    static void         SetGadgetShapes(GadgetShape * EE_PTR *s);   /* 0x001A2528 g_00352174 */
     static CarBoxList  *GetCarBoxes();                  /* 0x001A2530 */
     static void         SetCarBoxes(CarBoxList *l);     /* 0x001A2538 g_00352178 */
     static RaceCourse  *GetCourse();                    /* 0x001A2540 */
@@ -157,7 +157,7 @@ EGCS_SIZE(RigidBodyManager, 0x18);
 extern GadgetShape g_002C04B8;              /* 0x002C04B8 */
 /* The statics of the Get / Set accessors (T167's .sdata, after the FLT_MAX
  * at 0x00352170); RacePS2Base::virtual_8 sets them (u057's names). */
-extern GadgetShape **g_00352174;            /* 0x00352174 gp-0x587C the shapes: course->data +0x90, + 4 */
+extern GadgetShape * EE_PTR *g_00352174;            /* 0x00352174 gp-0x587C the shapes: course->data +0x90, + 4 */
 extern CarBoxList   *g_00352178;            /* 0x00352178 gp-0x5878 the car boxes (the conductor's +0xBBB4) */
 extern RaceCourse   *g_0035217C;            /* 0x0035217C gp-0x5874 the course */
 /* The light direction of the shadows (T167's .data, (0, 1, 0) at start):
@@ -171,7 +171,7 @@ inline void         RigidBodyManager::SetCourse(RaceCourse *c)  { g_0035217C = c
 inline RaceCourse  *RigidBodyManager::GetCourse()               { return g_0035217C; }
 inline void         RigidBodyManager::SetCarBoxes(CarBoxList *l) { g_00352178 = l; }
 inline CarBoxList  *RigidBodyManager::GetCarBoxes()             { return g_00352178; }
-inline void         RigidBodyManager::SetGadgetShapes(GadgetShape **s) { g_00352174 = s; }
+inline void         RigidBodyManager::SetGadgetShapes(GadgetShape * EE_PTR *s) { g_00352174 = s; }
 inline GadgetShape *RigidBodyManager::GetGadgetShape(int i)     { return g_00352174[i]; }
 inline ModelSet    *RigidBodyManager::GetModel(int i)           { return g_00352174[i]->model; }
 inline Vec3        *RigidBodyManager::GetLightVector()          { return &g_002C04A8; }

@@ -211,7 +211,7 @@ struct ShortMenuArgs {
     ShortMenuResultEntry all[PC_RACE_CARS_MAX]; /* 0x190 */
     int  allCount;                          /* 0x490 */
 };
-EGCS_SIZE(ShortMenuArgs, 0x498);            /* (GT3 0x188; the enhanced engine 0x190) */
+EGCS_HOST_SIZE(ShortMenuArgs, 0x498);            /* (GT3 0x188; the enhanced engine 0x190) */
 
 /* (? name, u015) Which menu a session runs: static data of the race modes
  * (e.g. 0x0029D4FC), copied to the caller's stack.  Not polymorphic. */
@@ -222,7 +222,7 @@ struct ShortMenuParams {
                                                0, 1) (run_short_menu) / ShortmenuLicenseControl::
                                                bgmGroup (first pass: mode) */
 };
-EGCS_SIZE(ShortMenuParams, 0xC);
+EGCS_HOST_SIZE(ShortMenuParams, 0xC);
 
 /* (? name, u015) What race_memcard gives the memory card screen
  * (F_0014AE00, T068): the licence and test of the race. */
@@ -231,7 +231,7 @@ struct MemCardRaceInfo {
     int         test;                       /* 0x4 -1: none */
     int         licence;                    /* 0x8 */
 };
-EGCS_SIZE(MemCardRaceInfo, 0xC);
+EGCS_HOST_SIZE(MemCardRaceInfo, 0xC);
 
 /* (The entry counts of T113's tables, g_00351454 / g_00351480, which the
  * plan put here, are declared with the tables in T113_shortmenu_items.h.) */

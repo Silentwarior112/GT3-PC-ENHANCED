@@ -167,7 +167,7 @@ struct AnimTrackF {
     f32 speed;                              /* 0x04 */
     f32 start;                              /* 0x08 */
     f32 cur;                                /* 0x0C */
-    u8 *targets[1];                         /* 0x10 [nTargets] */
+    u8 * EE_PTR targets[1];                         /* 0x10 [nTargets] */
 };
 /* types 5 (a 16-bit frame) and 6 (a fraction f32 at +0, a 16-bit frame at +5) */
 struct AnimTrackI {
@@ -178,15 +178,15 @@ struct AnimTrackI {
     u16 max;                                /* 0x0A end frame */
     f32 initial;                            /* 0x0C type 5: a frame, type 6: a position */
     f32 cur;                                /* 0x10 */
-    u8 *targets[1];                         /* 0x14 [nTargets] */
+    u8 * EE_PTR targets[1];                         /* 0x14 [nTargets] */
 };
 /* ModelSet::anim (T451 forward-declares it). */
 struct AnimSet {
     u32        count;                       /* 0x00 */
-    AnimTrack *tracks[1];                   /* 0x04 [count] */
+    AnimTrack * EE_PTR tracks[1];                   /* 0x04 [count] */
 };
 
-void anim_relocate_targets(void **p, u32 n, int delta); /* 0x00225D90 */
+void anim_relocate_targets(void * EE_PTR *p, u32 n, int delta); /* 0x00225D90 */
 void anim_angle_relocate(AnimTrackF *t, int delta);     /* 0x00225DC0 */
 void anim_angle_reset(AnimTrackF *t);                   /* 0x00225DE8 */
 void anim_angle_step(AnimTrackF *t, f32 dt);            /* 0x00225E58 */

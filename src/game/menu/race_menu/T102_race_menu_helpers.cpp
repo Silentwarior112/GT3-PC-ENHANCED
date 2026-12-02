@@ -111,7 +111,7 @@ int run_short_menu(ShortMenuParams *params, ShortMenuArgs *args, RacePS2Base *ra
     ShortMenuHeapBlock heapBlock(heapSize); /* PC: was __builtin_alloca(heapSize) */
     char *block = heapBlock.mem;
     args->result = QM_EXIT;
-    char *heap = (char *)(((int)block + 0x3F) & ~0x3F);
+    char *heap = (char *)((reinterpret_cast<uintptr_t>(block) + 63) & ~uintptr_t(63));
     g_003514F0 = args;
     heapSize -= heap - block;
 
@@ -149,7 +149,7 @@ int run_short_menu_license(ShortMenuParams *params, ShortMenuArgs *args, RacePS2
     ShortMenuHeapBlock heapBlock(heapSize); /* PC: was __builtin_alloca(heapSize) */
     char *block = heapBlock.mem;
     args->result = QM_EXIT;
-    char *heap = (char *)(((int)block + 0x3F) & ~0x3F);
+    char *heap = (char *)((reinterpret_cast<uintptr_t>(block) + 63) & ~uintptr_t(63));
     g_003514F0 = args;
     heapSize -= heap - block;
 

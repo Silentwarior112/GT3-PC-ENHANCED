@@ -42,7 +42,7 @@ public:
     f32   turboK[2];                        /* 0xB4 per stage: boost / turboRpm^2 */
     f32   turboMax;                         /* 0xBC the total boost cap (0: no turbo) */
 };
-EGCS_SIZE(CarEngine, 0xC0);
+EGCS_HOST_SIZE(CarEngine, 0xC0);
 
 /* The engine's spec sheet (u076 EngineOutput: power, torque, powerRpm,
  * torqueRpm).  Not polymorphic.  Size 0xB0 (ValuateAutomobilePerformance's

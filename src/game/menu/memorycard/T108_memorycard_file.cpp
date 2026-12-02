@@ -1190,8 +1190,8 @@ struct IconSysBuffer {
             *p++ = 0;
     }
     ~IconSysBuffer() {}
-    MemorycardIconSys *get() { return (MemorycardIconSys *)(((int)buf + 0x3F) & ~0x3F); }
-    u8 buf[0x440];
+    MemorycardIconSys *get() { return reinterpret_cast<MemorycardIconSys *>(buf); }
+    alignas(64) u8 buf[0x440];
 };
 
 /* Loads menu/icon/icon.sys into a 64-byte aligned buffer (cleared byte by

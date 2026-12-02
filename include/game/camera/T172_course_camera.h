@@ -62,12 +62,12 @@ public:
     f32          effect[3];                 /* 0x1C > 0: effect bits 0x2000, 0x4000, 0x8000 */
     f32          zoomMin;                   /* 0x28 */
     f32          zoomMax;                   /* 0x2C */
-    InterpTable *table30;                   /* 0x30 */
-    InterpTable *zoom;                      /* 0x34 over the range */
-    InterpTable *table38[2];                /* 0x38 */
-    InterpTable *pos[3];                    /* 0x40 camera x, y, z (u091 x / y / z) */
-    InterpTable *table4C[3];                /* 0x4C */
-    InterpTable *target[3];                 /* 0x58 look-at x, y, z */
+    InterpTable * EE_PTR table30;                   /* 0x30 */
+    InterpTable * EE_PTR zoom;                      /* 0x34 over the range */
+    InterpTable * EE_PTR table38[2];                /* 0x38 */
+    InterpTable * EE_PTR pos[3];                    /* 0x40 camera x, y, z (u091 x / y / z) */
+    InterpTable * EE_PTR table4C[3];                /* 0x4C */
+    InterpTable * EE_PTR target[3];                 /* 0x58 look-at x, y, z */
     f32          fadeOutTime;               /* 0x64 */
     u8           unk_68[0x18];              /* 0x68 */
 };
@@ -118,17 +118,17 @@ public:
     int   zoneInRange(f32 lo, f32 hi, u32 mask);    /* 0x001A4490 */
 
     u8                  unk_00[4];          /* 0x00 */
-    void               *base;               /* 0x04 the address the offsets are relative to */
+    void               * EE_PTR base;               /* 0x04 the address the offsets are relative to */
     u8                  unk_08[0x10];       /* 0x08 */
     f32                 length;             /* 0x18 the lap length */
     f32                 end;                /* 0x1C */
     u8                  unk_20[4];          /* 0x20 */
     int                 count;              /* 0x24 (u092 count24) */
-    CourseCameraRecord *records;            /* 0x28 sorted by start (u092 rec28, u093 positions) */
+    CourseCameraRecord * EE_PTR records;            /* 0x28 sorted by start (u092 rec28, u093 positions) */
     int                 count2;             /* 0x2C (u092 count2C) */
-    CourseCameraRecord *records2;           /* 0x30 the demo camera records (u092 rec30; T385) */
+    CourseCameraRecord * EE_PTR records2;           /* 0x30 the demo camera records (u092 rec30; T385) */
     u32                 zoneCount;          /* 0x34 */
-    CourseCameraZone   *zones;              /* 0x38 */
+    CourseCameraZone   * EE_PTR zones;              /* 0x38 */
 };
 
 #endif /* GAME_T172_COURSE_CAMERA_H */

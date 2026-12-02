@@ -44,7 +44,7 @@ struct RankingHash {
     u8            buf[8];                   /* 0x14 */
     u32           len;                      /* 0x1C bytes in buf */
 };
-EGCS_SIZE(RankingHash, 0x20);
+EGCS_HOST_SIZE(RankingHash, 0x20);
 
 /* The 80 packed bits of a record, at +1 (the encoder's stack layout). */
 struct RankingBits {
@@ -95,7 +95,7 @@ struct RankingRecord {
     int tyreRear;                           /* 0x24 4 bits */
     const char *name;                       /* 0x28 the name entered for the record (not encoded; u015 extra) */
 };
-EGCS_SIZE(RankingRecord, 0x2C);
+EGCS_HOST_SIZE(RankingRecord, 0x2C);
 
 /* The hash of the word clock_seconds() and of salt (unless NULL), folded
  * to 32 bits. */

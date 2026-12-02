@@ -92,7 +92,7 @@ struct KeyRow {
     const int *options;                     /* 0x0 */
     int        count;                       /* 0x4 */
 };
-EGCS_SIZE(gt2k_menu::KeyRow, 0x8);
+EGCS_HOST_SIZE(gt2k_menu::KeyRow, 0x8);
 
 } /* namespace gt2k_menu */
 

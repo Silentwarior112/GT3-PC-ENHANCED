@@ -38,14 +38,14 @@ struct MenuText {
     u16         flags;                      /* 0x02 & 0x0F: anchor 0..8 (3 x 3); 0x10 scroll,
                                                0x20 typewriter */
     u32         color;                      /* 0x04 RGBA8, R in the low byte */
-    const char *text;                       /* 0x08 */
-    const char *font;                       /* 0x0C NULL / "": "sw_16" */
+    const char * EE_PTR text;                       /* 0x08 */
+    const char * EE_PTR font;                       /* 0x0C NULL / "": "sw_16" */
 };
 EGCS_SIZE(gt2k_menu::MenuText, 0x10);
 
 /* The object type of an object item (its hook's name). */
 struct MenuItemType {
-    const char *name;                       /* 0x00 "": none (createObject makes nothing) */
+    const char * EE_PTR name;                       /* 0x00 "": none (createObject makes nothing) */
 };
 
 /* MenuLayoutItem::flags (u065's names for what Item reads, u069's for what
@@ -88,11 +88,11 @@ struct MenuLayoutItem {
     f32             z;                      /* 0x4C depth (the object's z) */
     f32             w;                      /* 0x50 */
     f32             h;                      /* 0x54 */
-    MenuItemType   *type;                   /* 0x58 */
-    MenuLayoutItem *active;                 /* 0x5C */
-    MenuUV         *uv;                     /* 0x60 */
-    const u8       *colors;                 /* 0x64 4 x RGBA8 */
-    MenuText       *text;                   /* 0x68 */
+    MenuItemType   * EE_PTR type;                   /* 0x58 */
+    MenuLayoutItem * EE_PTR active;                 /* 0x5C */
+    MenuUV         * EE_PTR uv;                     /* 0x60 */
+    const u8       * EE_PTR colors;                 /* 0x64 4 x RGBA8 */
+    MenuText       * EE_PTR text;                   /* 0x68 */
 };
 EGCS_SIZE(gt2k_menu::MenuLayoutItem, 0x6C);
 
@@ -101,9 +101,9 @@ EGCS_SIZE(gt2k_menu::MenuLayoutItem, 0x6C);
 struct MenuLayer {
     char             name[0x40];            /* 0x00 */
     int              itemCount;             /* 0x40 */
-    MenuLayoutItem **items;                 /* 0x44 sorted by name */
+    MenuLayoutItem * EE_PTR * EE_PTR items;                 /* 0x44 sorted by name */
     int              objectCount;           /* 0x48 */
-    MenuLayoutItem **objects;               /* 0x4C sorted by name */
+    MenuLayoutItem * EE_PTR * EE_PTR objects;               /* 0x4C sorted by name */
 };
 EGCS_SIZE(gt2k_menu::MenuLayer, 0x50);
 
@@ -111,18 +111,18 @@ EGCS_SIZE(gt2k_menu::MenuLayer, 0x50);
 struct MenuPage {
     char             name[0x40];            /* 0x00 */
     int              itemCount;             /* 0x40 */
-    MenuLayoutItem **items;                 /* 0x44 sorted by name */
+    MenuLayoutItem * EE_PTR * EE_PTR items;                 /* 0x44 sorted by name */
     int              layerCount;            /* 0x48 */
-    MenuLayer      **layers;                /* 0x4C sorted by name */
+    MenuLayer      * EE_PTR * EE_PTR layers;                /* 0x4C sorted by name */
 };
 EGCS_SIZE(gt2k_menu::MenuPage, 0x50);
 
 /* The header of a loaded layout file (relocated by T243 relocate_archive). */
 struct MenuLayoutData {
     int          pageCount;                 /* 0x00 */
-    MenuPage   **pages;                     /* 0x04 sorted by name */
+    MenuPage   * EE_PTR * EE_PTR pages;                     /* 0x04 sorted by name */
     int          textureCount;              /* 0x08 */
-    MenuTexture *textures;                  /* 0x0C */
+    MenuTexture * EE_PTR textures;                  /* 0x0C */
 };
 
 /* Translation unit T243 (u069, the .pmb relocation) has no canonical header;
@@ -147,7 +147,7 @@ struct MenuHook {
     int         p10;                        /* 0x10 */
     int         p14;                        /* 0x14 */
 };
-EGCS_SIZE(gt2k_menu::MenuHook, 0x18);
+EGCS_HOST_SIZE(gt2k_menu::MenuHook, 0x18);
 
 /* What a MultiButton (T269) needs, filled by its MenuMultiFunc.  It has
  * constructors: retail returns these 8 bytes in memory (a hidden buffer in
@@ -163,7 +163,7 @@ struct MultiButtonInfo {
     MultiButtonInfo(void (*changed_)(void *ctx, int index), int index_)
         : changed(changed_), index(index_) {}
 };
-EGCS_SIZE(gt2k_menu::MultiButtonInfo, 0x8);
+EGCS_HOST_SIZE(gt2k_menu::MultiButtonInfo, 0x8);
 
 /* The two button function tables, sorted by name: sliders (ButtonList
  * createSlider, T238) and multi buttons (ButtonList createMultiButton).  The
@@ -251,14 +251,14 @@ public:
     int                   multiCount;       /* 0x7C */
     void                 *multiCtx;         /* 0x80 */
 };
-EGCS_SIZE(gt2k_menu::PageLayout, 0x84);
+EGCS_HOST_SIZE(gt2k_menu::PageLayout, 0x84);
 
 /* The binary searches by name (seven instances of one search, ? a template;
  * signed character compares, a hit is a full match).  NULL if not found. */
-MenuPage       **find_page(MenuPage **table, int n, const char *name);              /* 0x001C2FA8 */
-MenuLayer      **find_layer(MenuLayer **table, int n, const char *name);            /* 0x001C3040 */
-MenuLayoutItem **find_layer_item(MenuLayoutItem **table, int n, const char *name);  /* 0x001C30D8 */
-MenuLayoutItem **find_item(MenuLayoutItem **table, int n, const char *name);        /* 0x001C3170 */
+MenuPage * EE_PTR *find_page(MenuPage * EE_PTR *table, int n, const char *name);              /* 0x001C2FA8 */
+MenuLayer * EE_PTR *find_layer(MenuLayer * EE_PTR *table, int n, const char *name);            /* 0x001C3040 */
+MenuLayoutItem * EE_PTR *find_layer_item(MenuLayoutItem * EE_PTR *table, int n, const char *name);  /* 0x001C30D8 */
+MenuLayoutItem * EE_PTR *find_item(MenuLayoutItem * EE_PTR *table, int n, const char *name);        /* 0x001C3170 */
 const MenuHook       *find_hook(const MenuHook *table, int n, const char *name);    /* 0x001C3208 */
 const MenuSliderFunc *find_slider_func(const MenuSliderFunc *table, int n,
                                        const char *name);                           /* 0x001C32A8 */

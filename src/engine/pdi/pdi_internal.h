@@ -115,7 +115,7 @@ struct SectorCacheEntry {
     u32 lsn;                    /* 0x4 0xFFFFFFFF after a failed read */
     u8 *data;                   /* 0x8 0x800 bytes */
 };
-static_assert(sizeof(SectorCacheEntry) == 0xC, "SectorCacheEntry");
+static_assert(sizeof(SectorCacheEntry) == (sizeof(void *) == 8 ? 16 : 0xC), "SectorCacheEntry");
 
 struct SectorCache {
     int               capacity; /* 0x00 */
@@ -124,7 +124,7 @@ struct SectorCache {
     SectorCacheEntry *entries;  /* 0x0C sorted by lsn */
     u8               *data;     /* 0x10 64-byte aligned, capacity x 0x800 */
 };
-static_assert(sizeof(SectorCache) == 0x14, "SectorCache");
+static_assert(sizeof(SectorCache) == (sizeof(void *) == 8 ? 32 : 0x14), "SectorCache");
 
 #define SECTOR_SIZE 0x800
 

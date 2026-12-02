@@ -147,7 +147,7 @@ struct TrophyModelEntry {
     const char *name;                       /* 0x0 "champ_00" .. */
     f32         rate;                       /* 0x4 the weight of the random pick */
 };
-EGCS_SIZE(gt2k_menu::TrophyModelEntry, 0x8);
+EGCS_HOST_SIZE(gt2k_menu::TrophyModelEntry, 0x8);
 
 /* (? name; a jitter point) The sub-pixel offset of one pass of
  * draw_trophy_ring (gfx_offset_xy, pixels 0..1): the tables are the OpenGL

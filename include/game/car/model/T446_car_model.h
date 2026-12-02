@@ -135,7 +135,7 @@ public:
                                                the new id; the Pod's face; Lupo 2 +0x3C) */
 };
 EGCS_SIZE(CarModel::Callback, 0x24);
-EGCS_SIZE(CarModel, 0x54);
+EGCS_HOST_SIZE(CarModel, 0x54);
 
 int         car_list_compare(const void *a, const void *b);     /* 0x0021E7D8 qsort: by code (unsigned) */
 void        car_list_load(void);                                /* 0x0021E800 */

@@ -70,6 +70,6 @@ public:
     u8   unk_08C[4];                            /* 0x08C ? (not saved) */
     ChampionshipSaveEntry entries[8];           /* 0x090 */
 };
-EGCS_SIZE(ChampionshipSave, 0x1010);
+EGCS_HOST_SIZE(ChampionshipSave, 0x1010);
 
 #endif /* GAME_T422_CHAMPIONSHIP_SAVE_H */

@@ -69,7 +69,7 @@ public:
     int      suspended;                     /* 0x5C nonzero: update does nothing */
     mpegif  *stream;                        /* 0x60 NULL: none */
 };
-EGCS_SIZE(MenuBgMovie, 0x64);
+EGCS_HOST_SIZE(MenuBgMovie, 0x64);
 
 extern MenuBgMovie g_002CDC10;              /* 0x002CDC10 (T253 .data, defined there) the menu background movie */
 

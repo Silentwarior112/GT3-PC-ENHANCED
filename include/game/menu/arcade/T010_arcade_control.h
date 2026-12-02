@@ -101,7 +101,7 @@ struct PageHookTable {
     int         count;                      /* 0x4 */
     void       *context;                    /* 0x8 */
 };
-EGCS_SIZE(gt2k_menu::PageHookTable, 0xC);
+EGCS_HOST_SIZE(gt2k_menu::PageHookTable, 0xC);
 
 /* vtable 0x0030D980 (2 slots).  typeinfo __tfQ29gt2k_menu13ArcadeControl
  * 0x00115588 (si, base ControlBase; storage 0x004B1500).  ControlBase's

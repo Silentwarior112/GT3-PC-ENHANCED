@@ -20,7 +20,7 @@ GcfCourseList *gcf_relocate_course_list(GcfCourseList *list)
     int i = 0;
 
     list->name = GCF_REL(const char *, list, off, list->name);
-    list->courses = GCF_REL(GcfCourse **, list, off, list->courses);
+    list->courses = GCF_REL(GcfCourse * EE_PTR *, list, off, list->courses);
     for (; i < list->count; i++)
         list->courses[i] = gcf_relocate_course(GCF_REL(GcfCourse *, list, off, list->courses[i]));
     return list;
@@ -33,7 +33,7 @@ GcfCourseSection *gcf_relocate_courses(GcfCourseSection *sec)
     long off;
     int i = 0;
 
-    sec->list = GCF_REL(GcfCourseList **, sec, off, sec->list);
+    sec->list = GCF_REL(GcfCourseList * EE_PTR *, sec, off, sec->list);
     for (; i < sec->count; i++)
         sec->list[i] = gcf_relocate_course_list(GCF_REL(GcfCourseList *, sec, off, sec->list[i]));
     return sec;

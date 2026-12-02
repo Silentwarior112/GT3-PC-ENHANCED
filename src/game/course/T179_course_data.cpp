@@ -63,7 +63,7 @@ template <class T> static inline T *reloc(T *p, int delta)
 #define VOL_NAME_MASK           0xFFFFFF
 
 /* *p moved by delta bytes. */
-template <class T> static inline void reloc_at(T **p, int delta)
+template <class T> static inline void reloc_at(T * EE_PTR *p, int delta)
 {
     *p = (T *)((u8 *)*p + delta);
 }

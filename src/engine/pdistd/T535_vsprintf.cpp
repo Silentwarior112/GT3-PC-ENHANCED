@@ -37,7 +37,7 @@ private:
     char *cur_;         /* +0x04 next byte to write */
 };
 
-static_assert(sizeof(PrintTarget) == 8, "PrintTarget layout");
+static_assert(sizeof(PrintTarget) == (sizeof(void *) == 8 ? 16 : 8), "PrintTarget layout");
 
 // FUNC 0x0026C750 PrintTarget::PrintTarget (anonymous namespace of vsprintf.cxx: __Q235_GLOBAL_$N$.._.._vsprintf.cxxUhxD9r11PrintTargetPc; abi SPrintTarget_ctor)
 // Base ctor (0x0026B1C8), cur = buffer, vptr = 0x00347730; returns this.

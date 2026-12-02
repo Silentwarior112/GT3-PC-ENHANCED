@@ -457,12 +457,9 @@ void *file_read_sound_bank(const char *path, int spuAddr, void *buf, int size)
     FileLoc loc;                                /* fp+0x000 */
     char hostName[IO_PATH_MAX];                 /* fp+0x010 (PC: was 0x100 bytes) */
     int openLsn;                                /* fp+0x114 */
-    /* sp -= 0x80 ($fp is the frame pointer).  The mask is set before the
-     * alloca: retail loads it first ($v1; written in place, it comes after
-     * the sum and takes $v0). */
-    int alignMask = ~0x3F;
-    SoundBankHeader *head =
-        (SoundBankHeader *)(((int)__builtin_alloca(0x80) + 0x3F) & alignMask);
+    alignas(64) SoundBankHeader header{};
+    static_assert(sizeof(header) == SOUND_BANK_HEAD_SIZE, "sound bank prefix");
+    SoundBankHeader *head = &header;
 
     while (file_resolve(path, &loc, &vol_device_object) == -1)
         file_missing_wait(path);   /* PC: log and yield (a disc never lacked a file) */

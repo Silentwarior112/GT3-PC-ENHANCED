@@ -17,7 +17,7 @@ namespace gt2k_menu {
  * bytes; PageLayout::getTexture returns &textures[item->uv->texture]. */
 struct MenuTexture {
     u32   size;                             /* 0x0 the unpacked size */
-    void *data;                             /* 0x4 TEX1 image, gzipped when the item flag 0x40000 is set */
+    void * EE_PTR data;                             /* 0x4 TEX1 image, gzipped when the item flag 0x40000 is set */
 };
 
 /* The texture record of a layout item (MenuLayoutItem::uv): the texture's

@@ -43,7 +43,7 @@ namespace gt2k_menu {
 /* One caller.  The pointer picture is the hidden layout item "pointer"; the
  * view starts at the screen centre with zoom 1. */
 // FUNC 0x001B4900 gt2k_menu::MapButtonList::MapButtonList
-MapButtonList::MapButtonList(ButtonData **items, int count, PageLayout *layout_, int index_)
+MapButtonList::MapButtonList(ButtonData * EE_PTR *items, int count, PageLayout *layout_, int index_)
     : ButtonList(0, 0, layout_), pointer(0), focusedButton(0), selected(0), unk134(1.0f),
       targetX(MENU_SCREEN_CX), targetY(MENU_SCREEN_CY), magBegin(0), unk144(0),
       viewX(MENU_SCREEN_CX), viewY(MENU_SCREEN_CY), zoom(1.0f)

@@ -270,16 +270,17 @@ void scale_cell_map(RunwayCellMap *m, const f32 s[3])
         m->bounds[nx + i] *= s[2];
     if (nx < 2 || nz < 2)
         return;
+    u16 * EE_PTR *cells = m->cells;
     if (s[0] < 0.0f) {
         std::reverse(m->bounds, m->bounds + nx);
         for (int j = 0; j < nz - 1; j++)
-            std::reverse(m->cells + j * (nx - 1), m->cells + (j + 1) * (nx - 1));
+            std::reverse(cells + j * (nx - 1), cells + (j + 1) * (nx - 1));
     }
     if (s[2] < 0.0f) {
         std::reverse(m->bounds + nx, m->bounds + nx + nz);
         for (int j = 0; j < (nz - 1) / 2; j++)
-            std::swap_ranges(m->cells + j * (nx - 1), m->cells + (j + 1) * (nx - 1),
-                             m->cells + (nz - 2 - j) * (nx - 1));
+            std::swap_ranges(cells + j * (nx - 1), cells + (j + 1) * (nx - 1),
+                             cells + (nz - 2 - j) * (nx - 1));
     }
 }
 
@@ -319,7 +320,8 @@ void reverse_walls(Runway *r, int walls)
 {
     if (walls <= 1 || r->walls == nullptr)
         return;
-    const std::vector<WallSeg> old(r->walls, r->walls + walls);
+    const WallSeg *wall = r->walls;
+    const std::vector<WallSeg> old(wall, wall + walls);
     std::vector<int> newOf((size_t)walls);
     for (int i = 0; i < walls; i++)
         newOf[(size_t)i] = i;

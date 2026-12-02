@@ -103,7 +103,7 @@ public:
     const char *set[6];                         /* 0x04 prize set codes (T435) [PRIZE_CATEGORY_COUNT] */
     s8 reason[6];                               /* 0x1C why each is given (PrizeReason) */
 };
-EGCS_SIZE(PrizeCarList, 0x24);
+EGCS_HOST_SIZE(PrizeCarList, 0x24);
 
 /* "UNKNOWN_REASON" (-1), "SOLO_RACE_CLEAR" (0) .. "ARCADE_COMPULSOLY_COMPLETE"
  * (22), else "???". */

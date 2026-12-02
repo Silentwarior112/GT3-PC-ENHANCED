@@ -58,7 +58,7 @@ public:
      * out of the class (T044's source had it so before u009's data pass) its
      * out-of-line copy came first in the end-of-unit group, ahead of
      * DealerButtonList's members (the frame info's order). */
-    CarGoodsButtonList(int controlType, int loop, PageLayout *layout, ButtonData **items,
+    CarGoodsButtonList(int controlType, int loop, PageLayout *layout, ButtonData * EE_PTR *items,
                        int count, int relative, int cursor, f32 cx, f32 cy, f32 cw, f32 ch,
                        MenuLayoutItem *rects)
         : ButtonList(controlType, loop, layout)
@@ -93,7 +93,7 @@ public:
      *      ~ButtonList, operator delete if flags & 1) */
     /* A button per entry that is not locked and has a page item of its name
      * (rects is not read), one after the other, spacing apart. */
-    virtual void createButtons(ButtonData **items, int count,
+    virtual void createButtons(ButtonData * EE_PTR *items, int count,
                                MenuLayoutItem *rects);  /* [6] +0x3C 0x0011ADF8 */
 };
 EGCS_SIZE(gt2k_menu::CarGoodsButtonList, 0x128);
@@ -111,7 +111,7 @@ public:
      * 0x0011B7D8 has no callers): the centre (cx, cy) and size, the buttons
      * (createButtons, called directly), the cursor on `cursor'.  relative is
      * not read (create_menu_dealer passes 1). */
-    DealerButtonList(int controlType, int loop, PageLayout *layout, ButtonData **items,
+    DealerButtonList(int controlType, int loop, PageLayout *layout, ButtonData * EE_PTR *items,
                      int count, int relative, int cursor, f32 cx, f32 cy, f32 cw, f32 ch,
                      MenuLayoutItem *rects)
         : ButtonList(controlType, loop, layout)
@@ -129,7 +129,7 @@ public:
     /* ButtonList's, with the element of entry i from rects[i] when rects is
      * given, without the "opel" entry in country 2 (UK: g_00352FD8) and the
      * "vauxhall" one elsewhere; every new button hidden (virtual_9(0)). */
-    virtual void createButtons(ButtonData **items, int count,
+    virtual void createButtons(ButtonData * EE_PTR *items, int count,
                                MenuLayoutItem *rects);  /* [6] +0x3C 0x0011B138 */
 };
 EGCS_SIZE(gt2k_menu::DealerButtonList, 0x128);

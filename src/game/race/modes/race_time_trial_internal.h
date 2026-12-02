@@ -83,7 +83,7 @@ struct PrizeRankEntry {
     /* localized != 0: the text, else the file suffix. */
     const char *get(int localized) const;   /* 0x0018A0E8 */
 };
-EGCS_SIZE(PrizeRankEntry, 8);
+EGCS_HOST_SIZE(PrizeRankEntry, 8);
 
 /* A sub-pixel offset of the antialiased draw. */
 struct PrizeJitter {

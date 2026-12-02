@@ -95,7 +95,7 @@ int LinkManager::setPage(const char *name)
 // FUNC 0x001C7380 gt2k_menu::LinkManager::findPage
 LinkPage *LinkManager::findPage(const char *name)
 {
-    LinkPage **entry = bsearch_page(data->pages, data->count, name);
+    LinkPage * EE_PTR *entry = bsearch_page(data->pages, data->count, name);
     if (entry == 0)
         return 0;
     return *entry;
@@ -275,7 +275,7 @@ int LinkManager::isImportCommon()
 
 /* Depth-first search of the button `name` in list and its sub lists. */
 // FUNC 0x001C78B8 gt2k_menu::find_button
-ButtonData *find_button(ButtonData **list, int count, const char *name)
+ButtonData *find_button(ButtonData * EE_PTR *list, int count, const char *name)
 {
     for (int i = 0; i < count; i++) {
         if (strcmp(name, list[i]->name) == 0)
@@ -300,11 +300,11 @@ ButtonData *LinkManager::findButtonData(const char *name)
  * signed chars).  NULL if absent.  The name-search shape of the menu units
  * (tail recursion, each half's count in its own variable; ref/MATCHING.md). */
 // FUNC 0x001C7988 gt2k_menu::bsearch_page
-LinkPage **bsearch_page(LinkPage **pages, int count, const char *name)
+LinkPage * EE_PTR *bsearch_page(LinkPage * EE_PTR *pages, int count, const char *name)
 {
     if (count <= 0)
         return 0;
-    LinkPage **entry = &pages[count / 2];
+    LinkPage * EE_PTR *entry = &pages[count / 2];
     const char *key = (*entry)->name;
     for (int i = 0; ; i++) {
         if (name[i] != key[i]) {

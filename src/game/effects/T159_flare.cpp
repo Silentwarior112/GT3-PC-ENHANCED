@@ -272,7 +272,7 @@ FlareClass::FlareClass()
     /* implicit: GSBuffer (member constructors), ~GSBuffer (exception cleanup) */
     int i;
 
-    results = (u32 *)(((int)resultsBuf + 0x3F) & ~0x3F);
+    results = (u32 *)((reinterpret_cast<uintptr_t>(resultsBuf) + 63) & ~uintptr_t(63));
     glareImg = (Tex1Image *)file_read_blocking("race/glare.img", NULL, 0, 1, &vol_device_object);
     tex1_relocate(glareImg);
     flareBin = (VifModel *)file_read_blocking("race/flare.bin", NULL, 0, 1, &vol_device_object);

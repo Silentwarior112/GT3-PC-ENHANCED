@@ -90,7 +90,7 @@ struct MenuArgs {
     int         assist1;                    /* 0x3C */
     int         assist2;                    /* 0x40 */
 };
-EGCS_SIZE(MenuArgs, 0x44);                  /* (GT3 0x3C) */
+EGCS_HOST_SIZE(MenuArgs, 0x44);                  /* (GT3 0x3C) */
 
 /* A movie to play: play_movie (T051) and MenuBgMovie::start (T253); the
  * arcade menu's table g_00292930 (T029).  Size 0x18. */
@@ -102,7 +102,7 @@ struct MovieParam {
     int         withSound;                  /* 0x10 != 0 -> mpegif::start's withSound */
     int         oneShot;                    /* 0x14 != 0 -> mpegif::start's oneShot */
 };
-EGCS_SIZE(MovieParam, 0x18);
+EGCS_HOST_SIZE(MovieParam, 0x18);
 
 /* One car of a race information (RaceInformation +0x58 + i * 0x200: T133's
  * entry, T137 / T139's entries).  The race classes copy the words to the
@@ -124,7 +124,7 @@ struct RaceEntry {
      * entries[i].equip = eq does not give. */
     void setEquipments(const CarEquipments &eq) { equip = eq; }
 };
-EGCS_SIZE(RaceEntry, 0x200);
+EGCS_HOST_SIZE(RaceEntry, 0x200);
 
 int  main(int argc, char **argv);           /* 0x00100140 (crt0, G000) */
 /* Mode 2 (runMode 2): run_championship(cont) (T053); cont = 1 after a

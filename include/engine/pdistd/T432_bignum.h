@@ -17,7 +17,7 @@ struct BigNum {
     u8  *data;                              /* 0x0 */
     u32  len;                               /* 0x4 bytes */
 };
-EGCS_SIZE(BigNum, 0x8);
+EGCS_HOST_SIZE(BigNum, 0x8);
 
 u32     bignum_to_u32(const BigNum *n);                         /* 0x0021B790 the first 4 bytes */
 BigNum *bignum_shl1(BigNum *n);                                 /* 0x0021B7D0 n <<= 1 */

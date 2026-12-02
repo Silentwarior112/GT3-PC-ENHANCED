@@ -175,7 +175,7 @@ bool tex1_parse(const uint8_t *file, size_t size, size_t offset, Tex1Set &out, s
 
 bool tex1_from_memory(const void *img, Tex1Set &out)
 {
-    if (sizeof(void *) != 4 || img == nullptr)
+    if (!gt3::supportsRelocatedAssets || img == nullptr)
         return false;
     Resolver r;
     r.memory = true;
@@ -186,7 +186,7 @@ bool tex1_from_memory(const void *img, Tex1Set &out)
 bool tex1_from_copy(const uint8_t *hdr, const uint8_t *tex, const uint8_t *xfer, Tex1Set &out,
                     gt3::AssetView file, const void *original)
 {
-    if (hdr == nullptr || (file.data ? !file.contains(original, 0x30) : sizeof(void *) != 4))
+    if (hdr == nullptr || (file.data ? !file.contains(original, 0x30) : !gt3::supportsRelocatedAssets))
         return false;
     Resolver r;
     r.memory = !file.data;

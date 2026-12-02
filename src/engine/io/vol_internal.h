@@ -187,11 +187,11 @@ struct McManager {                      /* 0x1880, memalign(0x40) */
 /* PC: the PS2 sizes plus the longer paths (MC_PATH_GROW per path) */
 static_assert(sizeof(McSlot) == 0x6C + MC_PATH_GROW, "McSlot");
 static_assert(sizeof(McPort) == 0x1BC + MC_SLOTS * MC_PATH_GROW, "McPort");
-static_assert(sizeof(McRequest) == 0x5C + MC_PATH_GROW, "McRequest");
+static_assert(sizeof(McRequest) == (sizeof(void *) == 8 ? 296 : 0x5C + MC_PATH_GROW), "McRequest");
 static_assert(offsetof(McManager, ports) == 0x1414, "McManager.ports");
 static_assert(offsetof(McManager, req) == 0x1790 + MC_PORTS * MC_SLOTS * MC_PATH_GROW, "McManager.req");
-static_assert(offsetof(McManager, busy) == 0x1848 + (MC_PORTS * MC_SLOTS + 2) * MC_PATH_GROW, "McManager.busy");
-static_assert(sizeof(McManager) == 0x1880 + (MC_PORTS * MC_SLOTS + 2) * MC_PATH_GROW, "McManager");
+static_assert(offsetof(McManager, busy) == (sizeof(void *) == 8 ? 8160 : 0x1848 + (MC_PORTS * MC_SLOTS + 2) * MC_PATH_GROW), "McManager.busy");
+static_assert(sizeof(McManager) == (sizeof(void *) == 8 ? 8256 : 0x1880 + (MC_PORTS * MC_SLOTS + 2) * MC_PATH_GROW), "McManager");
 
 /* A save: a directory with up to three files and its icon.sys. */
 struct McSaveFile {

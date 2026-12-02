@@ -45,7 +45,7 @@ struct VolToc {
     VolToc() : data(0), cwd(0) {}
     ~VolToc() {}
 };
-EGCS_SIZE(VolToc, 0x8);                         /* VolDevice: toc +0x10, the next member +0x18 */
+EGCS_HOST_SIZE(VolToc, 0x8);                         /* VolDevice: toc +0x10, the next member +0x18 */
 
 /* A directory of a TOC: the TOC it is in and the offset of its record in the
  * TOC image.  vol_dir_root / vol_toc_lookup / vol_dir_lookup (T500) fill one;
@@ -54,7 +54,7 @@ struct VolDir {
     VolToc *toc;                                /* 0x0 (its first word: the TOC image) */
     u32     off;                                /* 0x4 the directory record's offset in the image */
 };
-EGCS_SIZE(VolDir, 0x8);
+EGCS_HOST_SIZE(VolDir, 0x8);
 
 /* An entry record of the TOC, at VolDir::off in VolToc::data (file_resolve,
  * T502, reads it). */

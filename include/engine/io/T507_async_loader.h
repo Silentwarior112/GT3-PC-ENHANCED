@@ -48,7 +48,7 @@ public:
     int   delay;                                /* 0x14 polls before the request */
     char  name[ASYNC_NAME_SIZE];                /* 0x18 the file loaded / loading (PC: was 0x40) */
 };
-EGCS_SIZE(AsyncLoader, 0x18 + ASYNC_NAME_SIZE);     /* PC: was 0x58 */
+EGCS_HOST_SIZE(AsyncLoader, 0x18 + ASYNC_NAME_SIZE);     /* PC: was 0x58 */
 
 void async_loader_create(int bufSize);          /* 0x00242298 the loader = new AsyncLoader(bufSize) */
 void async_loader_destroy(void);                /* 0x00242300 waits for the loader thread to be idle, deletes it */

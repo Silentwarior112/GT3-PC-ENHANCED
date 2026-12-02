@@ -30,7 +30,7 @@ class ConcurrentButton : public Button {
 public:
     ConcurrentButton(ButtonList *owner, int controlType, int loop, PageLayout *layout,
                      f32 offPoint, ButtonData *linkMenu, MenuLayoutItem *elem,
-                     ButtonData **items, int count, int listControlType, int listLoop,
+                     ButtonData * EE_PTR *items, int count, int listControlType, int listLoop,
                      int relative, int depth);         /* 0x001C1CC8 loop (the owner's) is not read; the sub
                                                list on the button's rectangle, spacing 4 */
     virtual ~ConcurrentButton();            /* [0] +0x0C 0x001C1DF8 */

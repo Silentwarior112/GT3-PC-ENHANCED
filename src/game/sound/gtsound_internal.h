@@ -85,7 +85,7 @@
 #include "engine/system/T473_link_session.h"             /* LinkStatus */
 
 /* Adds a byte offset to a pointer (the relocation of loaded .inf files). */
-template <class T> static inline void u104_reloc(T *&p, int delta)
+template <class T> static inline void u104_reloc(T * EE_PTR &p, int delta)
 {
     p = (T *)((u8 *)p + delta);
 }
@@ -218,12 +218,12 @@ extern int  g_soundHeaderLeft;                  /* 0x00352B94 gp-0x4E5C header b
 
 /* sound/se.inf */
 struct SeInfEntry {
-    const char *name;                           /* 0x0 */
+    const char * EE_PTR name;                           /* 0x0 */
     u32         code;                           /* 0x4 */
 };
 struct SeInf {
     u8         unk_00[8];                       /* 0x00 */
-    SeInf     *base;                            /* 0x08 the address it was built for */
+    SeInf     * EE_PTR base;                            /* 0x08 the address it was built for */
     u32        count;                           /* 0x0C */
     SeInfEntry entry[1];                        /* 0x10 [count] */
 };

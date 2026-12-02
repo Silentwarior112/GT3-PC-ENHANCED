@@ -21,8 +21,8 @@ struct VifModel;                                /* G001_flare.h: a prebuilt VU1 
 typedef struct Sprite {
     f32  w;                                     /* 0x00 half width */
     f32  h;                                     /* 0x04 height */
-    f32 *uvs;                                   /* 0x08 relocated if not NULL */
-    u32 *colors;                                /* 0x0C relocated if not NULL */
+    f32 * EE_PTR uvs;                                   /* 0x08 relocated if not NULL */
+    u32 * EE_PTR colors;                                /* 0x0C relocated if not NULL */
 } Sprite;
 EGCS_SIZE(Sprite, 0x10);
 
@@ -45,18 +45,18 @@ typedef struct SpritePart {
 
 typedef struct SpriteModel {
     u32                   magic;                /* 0x00 */
-    struct SpriteModel   *base;                 /* 0x04 the address the offsets are for */
-    void                 *unk_08;               /* 0x08 relocated if not NULL */
+    struct SpriteModel   * EE_PTR base;                 /* 0x04 the address the offsets are for */
+    void                 * EE_PTR unk_08;               /* 0x08 relocated if not NULL */
     u8                    unk_0C[4];            /* 0x0C */
     u16                   nParts;               /* 0x10 */
     u16                   nMaterials;           /* 0x12 */
     u16                   nSprites;             /* 0x14 */
     u16                   nPackets;             /* 0x16 */
-    SpritePart          **parts;                /* 0x18 [nParts] */
-    struct Tex1Image     *tex;                  /* 0x1C its GsTexRegs: the texture table (texsel_set_table) */
-    struct GsMaterial *materials;               /* 0x20 [nMaterials] the material table (matsel_set_table) */
-    Sprite               *sprites;              /* 0x24 [nSprites] */
-    struct VifModel     **packets;              /* 0x28 [nPackets] prebuilt packets (vif_model_relocate, model_draw) */
+    SpritePart          * EE_PTR * EE_PTR parts;                /* 0x18 [nParts] */
+    struct Tex1Image     * EE_PTR tex;                  /* 0x1C its GsTexRegs: the texture table (texsel_set_table) */
+    struct GsMaterial * EE_PTR materials;               /* 0x20 [nMaterials] the material table (matsel_set_table) */
+    Sprite               * EE_PTR sprites;              /* 0x24 [nSprites] */
+    struct VifModel     * EE_PTR * EE_PTR packets;              /* 0x28 [nPackets] prebuilt packets (vif_model_relocate, model_draw) */
 } SpriteModel;
 
 void spriteset_relocate(SpriteModel *m);                        /* 0x00226AA0 NULL: nothing */

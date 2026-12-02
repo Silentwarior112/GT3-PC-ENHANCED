@@ -43,15 +43,15 @@ EGCS_SIZE(SoundProgram, 0x18);
  * header part is kept in EE RAM. */
 typedef struct SoundBankHeader {
     u32           magic;                        /* 0x00 'INST' / 'ENGN' */
-    void         *self;                         /* 0x04 the address it was built for */
+    void         * EE_PTR self;                         /* 0x04 the address it was built for */
     int           size;                         /* 0x08 bytes of the header */
     u32           spuBase;                      /* 0x0C the SPU address of the samples (the bank setup) */
     int           spuSize;                      /* 0x10 bytes of sample data */
-    void         *samples;                      /* 0x14 the sample data: in the file its offset (= the bytes of the
+    void         * EE_PTR samples;                      /* 0x14 the sample data: in the file its offset (= the bytes of the
                                                    header part, file_read_sound_bank), relocated by the setup
                                                    (G002 inst_relocate / engn_relocate: + the load delta) */
     u32           nPrograms;                    /* 0x18 (InstBank.nzones) */
-    SoundProgram *programs;                     /* 0x1C (InstBank.zones) */
+    SoundProgram * EE_PTR programs;                     /* 0x1C (InstBank.zones) */
 } SoundBankHeader;
 
 /* One of the two crossfaded SPU voices of a GtSoundVoice, 0x10 bytes (u123). */
@@ -90,7 +90,7 @@ struct GtSoundVoice {
     s16             volR;                       /* 0x0E */
     EngineLayer     layer[2];                   /* 0x10 (first pass: sub0 = layer[0].voice, sub1 = layer[1].voice) */
 };
-EGCS_SIZE(struct GtSoundVoice, 0x30);
+EGCS_HOST_SIZE(struct GtSoundVoice, 0x30);
 
 #ifdef __cplusplus
 
@@ -114,7 +114,7 @@ struct GtSoundHandle {
     s8            voice;                        /* 0x4 the voice handle, -1: none */
     u8            unk_05[3];                    /* 0x5 */
 };
-EGCS_SIZE(GtSoundHandle, 0x8);
+EGCS_HOST_SIZE(GtSoundHandle, 0x8);
 
 /* The enhanced engine (Lupo 2, cameras_sound.md S1): a program keyed on
  * once and followed while it sounds, 0xC bytes: GtSoundHandle with a
@@ -150,7 +150,7 @@ struct GtSoundChannel {
     u8            unk_05[3];                    /* 0x5 */
     int           pending;                      /* 0x8 the key-on is still to come */
 };
-EGCS_SIZE(GtSoundChannel, 0xC);
+EGCS_HOST_SIZE(GtSoundChannel, 0xC);
 
 /* vtable 0x003415A0 (2 slots), typeinfo __tf17GTSOUNDINSTRUMENT 0x0022C360
  * (__user_type_info 0x00353468).  0x1C bytes of data, egcs vptr +0x1C; 0x20

@@ -23,7 +23,7 @@ typedef struct MatrixSlerp {
     const struct PrizeMatrix *a;                /* 0x48 */
     const struct PrizeMatrix *b;                /* 0x4C */
 } MatrixSlerp;
-EGCS_SIZE(MatrixSlerp, 0x50);
+EGCS_HOST_SIZE(MatrixSlerp, 0x50);
 
 /* The rotation part of out (and row / column 3).  0: wa + wb == 0 or no
  * rotation axis (out untouched); 1: done. */

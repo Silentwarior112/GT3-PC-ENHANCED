@@ -19,7 +19,7 @@ GcfNamedTable *gcf_relocate_table_0A(GcfNamedTable *table)
     long off;
     int i = 0;
 
-    table->list = GCF_REL(GcfNamed **, table, off, table->list);
+    table->list = GCF_REL(GcfNamed * EE_PTR *, table, off, table->list);
     for (; i < table->count; i++)
         table->list[i] = gcf_relocate_named_0A(GCF_REL(GcfNamed *, table, off, table->list[i]));
     return table;

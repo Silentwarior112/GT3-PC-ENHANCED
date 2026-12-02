@@ -69,7 +69,7 @@ struct ChampionshipEntry {
      * too) first.  GCC 14 keeps an int (as presetCar; the values are 0 / 1). */
     int highlight;
 };
-EGCS_SIZE(ChampionshipEntry, 0x1F8);
+EGCS_HOST_SIZE(ChampionshipEntry, 0x1F8);
 
 /* vtable 0x0032D6E0 (15 slots; 0, 9 and 11 its own), typeinfo
  * __tf27RaceChampionshipInformation 0x0018F390.  vptr +0x54

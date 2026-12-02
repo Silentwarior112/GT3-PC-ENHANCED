@@ -18,7 +18,7 @@ GT2KRealTimeText *g_realtimeTables;             /* 0x00353024 gp-0x49CC */
 /* An offset in the file -> a pointer (in place).  The field's address is the
  * reference argument: retail computes &entries[i].name into a register for
  * the load and the store. */
-template <class T> static inline void realtime_reloc(T *&p, const void *base)
+template <class T> static inline void realtime_reloc(T * EE_PTR &p, const void *base)
 {
     p = (T *)((u32)p + (u32)base);
 }

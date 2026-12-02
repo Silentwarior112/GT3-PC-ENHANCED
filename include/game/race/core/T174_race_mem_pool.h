@@ -25,7 +25,7 @@ struct RaceMemPoolBufs {
     void         *small;                    /* 0x0 g_003529B4 bytes */
     OneLapGhostInfo *sectors;                  /* 0x4 40 x 0x1B00 bytes (u058 big) */
 };
-EGCS_SIZE(RaceMemPoolBufs, 0x8);
+EGCS_HOST_SIZE(RaceMemPoolBufs, 0x8);
 
 /* u047's name.  Not polymorphic, 0x38 bytes. */
 class RaceMemPool {
@@ -61,7 +61,7 @@ public:
     LoggerCourseMap  *pcBigMap;             /* a bigger map's own buffer (NULL: none yet) */
     u32               pcBigMapSize;
 };
-EGCS_SIZE(RaceMemPool, 0x44);               /* PC: 0x38 + the three PC members */
+EGCS_HOST_SIZE(RaceMemPool, 0x44);               /* PC: 0x38 + the three PC members */
 
 /* g_003529B4, the size of one control record buffer (two of it are taken
  * per car), is T318's data and declared in T318_control_record.h. */

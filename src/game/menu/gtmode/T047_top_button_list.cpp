@@ -33,7 +33,7 @@ namespace gt2k_menu {
  * createButtons is called directly (not through the vtable).  (The floats
  * come before relative and index, as the caller's argument order shows:
  * u009 notes; this constructor's code is the same either way.) */
-TopButtonList::TopButtonList(int controlType, int loop, PageLayout *layout, ButtonData **items,
+TopButtonList::TopButtonList(int controlType, int loop, PageLayout *layout, ButtonData * EE_PTR *items,
                              int count, f32 x, f32 y, f32 w, f32 h, int relative,
                              int index)
     : ButtonList(controlType, loop, layout)

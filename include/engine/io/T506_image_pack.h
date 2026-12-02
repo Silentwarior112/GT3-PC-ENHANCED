@@ -19,7 +19,7 @@ struct Tex1Image;                               /* G001 (pointers only) */
 /* One named image of a pack. */
 struct ImagePackEntry {
     char       name[0x3C];                      /* 0x00 */
-    Tex1Image *image;                           /* 0x3C in the file: the image's index in the pack */
+    Tex1Image * EE_PTR image;                           /* 0x3C in the file: the image's index in the pack */
 };
 EGCS_SIZE(ImagePackEntry, 0x40);                /* the stride of ImagePack::entries */
 
@@ -27,7 +27,7 @@ EGCS_SIZE(ImagePackEntry, 0x40);                /* the stride of ImagePack::entr
 struct ImagePack {
     u8             unk_00[8];                   /* 0x00 */
     int            count;                       /* 0x08 entries */
-    u8            *images;                      /* 0x0C in the file: the offset of the first image */
+    u8            * EE_PTR images;                      /* 0x0C in the file: the offset of the first image */
     ImagePackEntry entries[1];                  /* 0x10 [count], sorted by name */
 };
 

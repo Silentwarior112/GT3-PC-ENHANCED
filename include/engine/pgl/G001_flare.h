@@ -112,14 +112,14 @@ typedef struct GsLight {
     f32    linearAtten;     /* 0xC8 */
     f32    quadAtten;       /* 0xCC */
 } GsLight;
-EGCS_SIZE(GsLight, 0xD0);
+EGCS_HOST_SIZE(GsLight, 0xD0);
 
 /* GsMaterial word 0x44: in the context's materials the pow table of the CPU
  * lighting (read by pgl_shade_vertices, cleared by gs_set_material_param and
  * the init); in the material table records loaded by material_load (model
  * data, the tables of texmat_select) a flags byte. */
 typedef union GsMaterialX44 {
-    const f32 *powTable;    /* pow(x, shininess) table, NULL: float_pow_encoded */
+    const f32 * EE_PTR powTable;    /* pow(x, shininess) table, NULL: float_pow_encoded */
     u8         flags;       /* bit 0: scaled by the library's matScale (material_load) */
 } GsMaterialX44;
 
@@ -128,7 +128,7 @@ typedef union GsMaterialX44 {
  * SpriteModel) an offset in the file, relocated with the model. */
 typedef union GsMaterialX48 {
     f32   powTableScale;    /* table index = (int)(x * scale + 0.5) */
-    void *offset;           /* model file records: relocated if not NULL */
+    void * EE_PTR offset;           /* model file records: relocated if not NULL */
 } GsMaterialX48;
 
 /* Material parameters, one block per face (GsContext.material, stride 0x50;
@@ -327,7 +327,7 @@ typedef struct GsContext {
     GsVec4 limits;          /* 0xBA0 clamp of the clip coordinates (FLT_MAX x 4; .w fog start); vf21 */
     GsVec4 vBB0;            /* 0xBB0 {0.5, 0.5, 1, 1}; vf20 */
 } GsContext;
-EGCS_SIZE(GsContext, 0xBC0);
+EGCS_HOST_SIZE(GsContext, 0xBC0);
 
 #define GS_CTX ((GsContext *)0x70003000)
 
@@ -386,7 +386,7 @@ typedef struct GfxWaitNode {
     struct GfxWaitNode *next;   /* 0x00 */
     int    tid;                 /* 0x04 the thread to wake */
 } GfxWaitNode;
-EGCS_SIZE(GfxWaitNode, 0x8);
+EGCS_HOST_SIZE(GfxWaitNode, 0x8);
 
 /* Per DMA channel record (0 VIF0, 1 VIF1, 2 GIF) of GfxDriverState. */
 typedef struct GfxDmaChan {
@@ -396,7 +396,7 @@ typedef struct GfxDmaChan {
     GfxWaitNode * volatile waiters; /* 0x04 threads sleeping in gfx_dma_sync */
     int    sema;                /* 0x08 channel mutex (gfx_dma_lock / gfx_dma_unlock) */
 } GfxDmaChan;
-EGCS_SIZE(GfxDmaChan, 0xC);
+EGCS_HOST_SIZE(GfxDmaChan, 0xC);
 
 /* GS -> EE download record in the VIF1 chain, built by gs_download_image
  * after its transfer header.  The header's tag has the IRQ bit, so the
@@ -417,7 +417,7 @@ typedef struct GsReadbackRec {
     GsReadbackFunc callback; /* 0x08 GsContext.readbackCallback, NULL: none */
     u32    arg;             /* 0x0C GsContext.readbackArg */
 } GsReadbackRec;
-EGCS_SIZE(GsReadbackRec, 0x10);
+EGCS_HOST_SIZE(GsReadbackRec, 0x10);
 
 /* GfxDriverState.vsyncCallback */
 typedef void (*GfxVsyncFunc)(int count);
@@ -464,7 +464,7 @@ typedef struct GfxDriverState {
     int    intcIdGs;            /* 0xB8 AddIntcHandler(INTC_GS) id */
     u8     unk_BC[4];           /* 0xBC */
 } GfxDriverState;
-EGCS_SIZE(GfxDriverState, 0xC0);
+EGCS_HOST_SIZE(GfxDriverState, 0xC0);
 
 /* One EE DMAC channel register block (Dn_CHCR at 0x00; g_gsDmaChan[]). */
 typedef struct EeDmaChanRegs {
@@ -490,7 +490,7 @@ typedef struct EeDmaChanRegs {
 
 /* One VIF1 packet of a model (8 bytes). */
 typedef struct VifPart {
-    u32 *data;              /* 0x00 VIF codes (relocated by vif_model_relocate; data + 4: a GIFtag) */
+    u32 * EE_PTR data;              /* 0x00 VIF codes (relocated by vif_model_relocate; data + 4: a GIFtag) */
     u16  qwc;               /* 0x04 */
     u16  tex;               /* 0x06 1-based texture index for partTexFunc (0 = none) */
 } VifPart;
@@ -499,8 +499,8 @@ EGCS_SIZE(VifPart, 0x8);
 /* A prebuilt VU1 model ("race/flare.bin", the sun discs, model data): per
  * part a VIF1 packet for the VU1 program at GsContext.vu1Prog. */
 typedef struct VifModel {
-    struct VifModel *self;  /* 0x00 address the pointers are relative to */
-    void  *ptr04;           /* 0x04 relocated if non-NULL */
+    struct VifModel * EE_PTR self;  /* 0x00 address the pointers are relative to */
+    void  * EE_PTR ptr04;           /* 0x04 relocated if non-NULL */
     u8     mode;            /* 0x08 bits 0..4 lighting mode, 5..7 vertex format; 0 = unlit (model_draw's fast path) */
     u8     scaleFlags;      /* 0x09 bit 0: colour scale 255 (else 128), bit 1: alpha scale 255 */
     u16    nParts;          /* 0x0A */
@@ -524,7 +524,7 @@ EGCS_SIZE(GsTexRegs, 0x28);
  * the pixels and the upper word of their BITBLTBUF (tex1_set_vram_base /
  * tex1_upload_*; u023 builds one on the stack for an icon upload). */
 typedef struct Tex1Xfer {
-    void *data;             /* 0x00 pixel data (relocated) */
+    void * EE_PTR data;             /* 0x00 pixel data (relocated) */
     u16   dbp;              /* 0x04 BITBLTBUF.DBP (64-word blocks, relative to Tex1Image.vramBase) */
     u8    dbw;              /* 0x06 BITBLTBUF.DBW */
     u8    dpsm;             /* 0x07 BITBLTBUF.DPSM */
@@ -538,17 +538,17 @@ EGCS_SIZE(Tex1Xfer, 0xC);
  * relative to block 0 (vramBase = 0); the data start at 0x30. */
 typedef struct Tex1Image {
     u32    magic;               /* 0x00 'Tex1' (0x31786554; never checked) */
-    struct Tex1Image *self;     /* 0x04 address the pointers are relative to */
-    void  *ptr08;               /* 0x08 relocated if non-NULL */
+    struct Tex1Image * EE_PTR self;     /* 0x04 address the pointers are relative to */
+    void  * EE_PTR ptr08;               /* 0x08 relocated if non-NULL */
     u32    size;                /* 0x0C bytes to the next image of a pack */
     u16    vramBase;            /* 0x10 VRAM base the set is linked for (64-word blocks) */
     u16    vramSize;            /* 0x12 VRAM footprint in 64-word blocks */
     u16    nTex;                /* 0x14 GsTexRegs entries */
     u16    nXfer;               /* 0x16 Tex1Xfer entries */
-    struct GsTexRegs *tex;      /* 0x18 per-texture GS register blocks (stride 0x28) */
-    struct Tex1Xfer *xfer;      /* 0x1C upload list */
-    u32   *ptrTable;            /* 0x20 {count, ptr[count]}: picture / CLUT variations */
-    struct ClutAnimTable *clutAnim; /* 0x24 */
+    struct GsTexRegs * EE_PTR tex;      /* 0x18 per-texture GS register blocks (stride 0x28) */
+    struct Tex1Xfer * EE_PTR xfer;      /* 0x1C upload list */
+    u32   * EE_PTR ptrTable;            /* 0x20 {count, ptr[count]}: picture / CLUT variations */
+    struct ClutAnimTable * EE_PTR clutAnim; /* 0x24 */
     u8     unk_28[8];           /* 0x28 zero in startupa.img */
 } Tex1Image;
 EGCS_SIZE(Tex1Image, 0x30);
@@ -562,8 +562,8 @@ typedef struct FontGlyph {
     u8  advance;            /* 0x04 */
     u8  u;                  /* 0x05 texel position in the font texture */
     u16 v;                  /* 0x06 */
-    const s8 *left;         /* 0x08 left kerning profile, one byte per row (relocated) */
-    const s8 *right;        /* 0x0C right kerning profile (relocated) */
+    const s8 * EE_PTR left;         /* 0x08 left kerning profile, one byte per row (relocated) */
+    const s8 * EE_PTR right;        /* 0x0C right kerning profile (relocated) */
 } FontGlyph;
 EGCS_SIZE(FontGlyph, 0x10);
 
@@ -571,8 +571,8 @@ EGCS_SIZE(FontGlyph, 0x10);
  * called it Font, u109 FontFace (T496 Font keeps them in a dictionary by
  * name; Font +0x244 is the current one); T499 reads width / lineHeight. */
 typedef struct PglFont {
-    const char *name;       /* 0x00 relocated; the key of T496's dictionary */
-    FontGlyph  *glyphs;     /* 0x04 glyph of code first..last (relocated) */
+    const char * EE_PTR name;       /* 0x00 relocated; the key of T496's dictionary */
+    FontGlyph  * EE_PTR glyphs;     /* 0x04 glyph of code first..last (relocated) */
     u16  first;             /* 0x08 */
     u16  last;              /* 0x0A */
     u8   width;             /* 0x0C character width (T499 text_char_width) */
@@ -584,20 +584,20 @@ typedef struct PglFont {
     s8   kanjiX;            /* 0x12 kanji cell x offset */
     s8   kanjiY;            /* 0x13 kanji cell y offset */
     u8   unk_14[8];         /* 0x14 */
-    Tex1Image *tex;         /* 0x1C its texture (FontSet.tex[i]); u109 passes &tex->tex[palette] to font_set */
+    Tex1Image * EE_PTR tex;         /* 0x1C its texture (FontSet.tex[i]); u109 passes &tex->tex[palette] to font_set */
 } PglFont;
 
 /* A font-set file as loaded (fontset_relocate relocates it in place; u109:
  * FontFile, T496 Font.files[]). */
 typedef struct FontSet {
     u32  magic;             /* 0x00 */
-    struct FontSet *self;   /* 0x04 load address it was relocated for */
-    void *unk_08;           /* 0x08 relocated if non-NULL */
+    struct FontSet * EE_PTR self;   /* 0x04 load address it was relocated for */
+    void * EE_PTR unk_08;           /* 0x08 relocated if non-NULL */
     u32  unk_0C;            /* 0x0C */
     u16  count;             /* 0x10 faces (and textures) */
     u16  unk_12;            /* 0x12 */
-    PglFont   **fonts;      /* 0x14 count faces (entries may be NULL) */
-    Tex1Image **tex;        /* 0x18 count Tex1 images (tex1_relocate) */
+    PglFont   * EE_PTR * EE_PTR fonts;      /* 0x14 count faces (entries may be NULL) */
+    Tex1Image * EE_PTR * EE_PTR tex;        /* 0x18 count Tex1 images (tex1_relocate) */
 } FontSet;
 
 /* The kanji font: 4-bit glyphs uploaded one at a time into a VRAM cell
@@ -606,12 +606,12 @@ typedef struct FontSet {
 typedef struct KanjiFont {
     u16        lo;          /* 0x00 first code (JIS row/cell & 0x7F7F) */
     u16        hi;          /* 0x02 last code */
-    const u8  *data;        /* 0x04 glyph images (relocated) */
+    const u8  * EE_PTR data;        /* 0x04 glyph images (relocated) */
     s32        glyphBytes;  /* 0x08 bytes per glyph */
     u16        w;           /* 0x0C glyph width (pixels) */
     u16        h;           /* 0x0E glyph height */
-    const u16 *map;         /* 0x10 code - lo -> glyph index (relocated) */
-    const void *unk_14;     /* 0x14 relocated by kanjifile_relocate, not read by G001 */
+    const u16 * EE_PTR map;         /* 0x10 code - lo -> glyph index (relocated) */
+    const void * EE_PTR unk_14;     /* 0x14 relocated by kanjifile_relocate, not read by G001 */
 } KanjiFont;
 EGCS_SIZE(KanjiFont, 0x18);
 
@@ -620,13 +620,13 @@ EGCS_SIZE(KanjiFont, 0x18);
  * layout. */
 typedef struct KanjiFontFile {
     u32    magic;           /* 0x00 */
-    struct KanjiFontFile *self; /* 0x04 load address it was relocated for */
-    void  *unk_08;          /* 0x08 relocated if non-NULL */
+    struct KanjiFontFile * EE_PTR self; /* 0x04 load address it was relocated for */
+    void  * EE_PTR unk_08;          /* 0x08 relocated if non-NULL */
     u32    unk_0C;          /* 0x0C */
     u16    count;           /* 0x10 */
     u16    unk_12;          /* 0x12 */
-    KanjiFont **fonts;      /* 0x14 count records (entries may be NULL); [0] -> T496 Font::texBase */
-    const u32  *cluts;      /* 0x18 16-colour CLUTs, 0x40 bytes each (Font::clutBase; Font::begin
+    KanjiFont * EE_PTR * EE_PTR fonts;      /* 0x14 count records (entries may be NULL); [0] -> T496 Font::texBase */
+    const u32  * EE_PTR cluts;      /* 0x18 16-colour CLUTs, 0x40 bytes each (Font::clutBase; Font::begin
                              *      passes cluts + palette * 0x10 to font_set_kanji) */
 } KanjiFontFile;
 EGCS_SIZE(KanjiFontFile, 0x1C);
@@ -682,7 +682,7 @@ typedef struct GsLibState {
     u8     unk_DD[3];       /* 0xDD */
     char  *out;             /* 0xE0 output pointer of fmt_vsprintf (sprintf_putc) */
 } GsLibState;
-EGCS_SIZE(GsLibState, 0xE8);
+EGCS_HOST_SIZE(GsLibState, 0xE8);
 
 /* ======================================================================== */
 /* Globals                                                                  */
@@ -900,7 +900,7 @@ int  fmt_put_octal(PglPutcFunc put, int flags, int width, int prec, u64 v,
                    int sign);                               /* 0x0024D9C0 */
 int  fmt_put_hex(PglPutcFunc put, int flags, int width, int prec, u64 v,
                  int conv);                                 /* 0x0024DA38 */
-int  fmt_vprintf(PglPutcFunc put, const u8 *fmt, const u8 *args); /* 0x0024DB30 %d %u %t %o %i %x %X %c %s */
+int  fmt_vprintf(PglPutcFunc put, const u8 *fmt, va_list ap); /* 0x0024DB30 %d %u %t %o %i %x %X %c %s */
 
 /* vu1_lighting.c */
 void vifmodel_draw_lit(const VifModel *m, u32 prog);        /* 0x0024E2B8 */

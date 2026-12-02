@@ -40,7 +40,7 @@ struct cp_eh_info {
     s64         handlers;                       /* 0x20 `long`, 64-bit on the EE (ld / sd): active handlers */
     void       *original_value;                 /* 0x28 the object as allocated */
 };
-EGCS_SIZE(cp_eh_info, 0x30);
+EGCS_HOST_SIZE(cp_eh_info, 0x30);
 
 /* class exception - vtable _vt$9exception 0x003482B0 (2 slots), vptr +0x00
  * (no data members), size 0x4.  typeinfo __tf9exception 0x0027A3C0,

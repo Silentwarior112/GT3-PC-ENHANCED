@@ -80,12 +80,12 @@ enum {
 
 struct GcfSectionRef {
     int   type;                             /* 0x0 GCF_* (0x0 .. 0xF) */
-    void *data;                             /* 0x4 */
+    void * EE_PTR data;                             /* 0x4 */
 };
 
 struct GcfHeader {                          /* the file start */
     int            count;                   /* 0x0 */
-    GcfSectionRef *sections;                /* 0x4 */
+    GcfSectionRef * EE_PTR sections;                /* 0x4 */
 };
 
 /* Type 0x0 (T438): general values (not relocated). */
@@ -96,8 +96,8 @@ struct GcfGeneral {
 
 /* Type 0xE (T437): cars, by category ("class list"). */
 struct GcfCar {
-    const char *code;                       /* 0x0 car code */
-    const char *race;                       /* 0x4 (? a race code: its only reader, ArcadeControl::raceCode,
+    const char * EE_PTR code;                       /* 0x0 car code */
+    const char * EE_PTR race;                       /* 0x4 (? a race code: its only reader, ArcadeControl::raceCode,
                                                runs it; ProductConfig::carRace returns it) */
     s16         selectable;                 /* 0x8 1: can be chosen */
     s16         level;                      /* 0xA the arcade level it needs (GameStatus::isArcadeLevelOpen) */
@@ -105,13 +105,13 @@ struct GcfCar {
                                                (ArcadeControl::raceCode, classes 0..4) */
 };
 struct GcfCarCategory {
-    const char *name;                       /* 0x0 */
+    const char * EE_PTR name;                       /* 0x0 */
     int         count;                      /* 0x4 */
-    GcfCar    **cars;                       /* 0x8 */
+    GcfCar    * EE_PTR * EE_PTR cars;                       /* 0x8 */
 };
 struct GcfCarSection {
     int              count;                 /* 0x0 */
-    GcfCarCategory **list;                  /* 0x4 */
+    GcfCarCategory * EE_PTR * EE_PTR list;                  /* 0x4 */
 
     GcfCarCategory *find(const char *category);         /* 0x0021D100 */
     GcfCar         *car(int i, const char *category);   /* 0x0021D198 */
@@ -119,7 +119,7 @@ struct GcfCarSection {
 
 /* Type 0x8 (T439): courses, by list (game mode). */
 struct GcfCourse {
-    const char *name;                       /* 0x0 */
+    const char * EE_PTR name;                       /* 0x0 */
     s8          available;                  /* 0x4 1: available */
     s8          unk5;                       /* 0x5 (read only by F_0021D528, which has no callers) */
     s16         level;                      /* 0x6 the arcade level it needs */
@@ -127,13 +127,13 @@ struct GcfCourse {
                                                UnitSettings::convertDistance) */
 };
 struct GcfCourseList {
-    const char *name;                       /* 0x0 */
+    const char * EE_PTR name;                       /* 0x0 */
     int         count;                      /* 0x4 */
-    GcfCourse **courses;                    /* 0x8 */
+    GcfCourse * EE_PTR * EE_PTR courses;                    /* 0x8 */
 };
 struct GcfCourseSection {
     int             count;                  /* 0x0 */
-    GcfCourseList **list;                   /* 0x4 */
+    GcfCourseList * EE_PTR * EE_PTR list;                   /* 0x4 */
 
     GcfCourseList *find(const char *list);              /* 0x0021D1D0 */
     GcfCourse     *course(int i, const char *list);     /* 0x0021D268 */
@@ -141,17 +141,17 @@ struct GcfCourseSection {
 
 /* Type 0xC (T441): the attract demos (run_attract_demo, T000). */
 struct GcfDemo {
-    const char *race;                       /* 0x00 race code (RaceInformation::setRaceCode;
+    const char * EE_PTR race;                       /* 0x00 race code (RaceInformation::setRaceCode;
                                                ProductConfig::demoCar returns it) */
-    const char *course;                     /* 0x04 course code (RaceDataBase::getCourseKind,
+    const char * EE_PTR course;                     /* 0x04 course code (RaceDataBase::getCourseKind,
                                                RaceInformation::setCourseCode) */
-    const char *shopCar;                    /* 0x08 car code or NULL (RaceArcadeDemoInformation::shopCar) */
+    const char * EE_PTR shopCar;                    /* 0x08 car code or NULL (RaceArcadeDemoInformation::shopCar) */
     int         shopCarPos;                 /* 0x0C RaceArcadeDemoInformation::shopCarPos */
     int         requirement;                /* 0x10 shown once GameStatus::isLicenseSPassed() >= it */
 };
 struct GcfDemoSection {
     int       count;                        /* 0x0 */
-    GcfDemo **list;                         /* 0x4 */
+    GcfDemo * EE_PTR * EE_PTR list;                         /* 0x4 */
 };
 
 /* Types 0x4, 0x6, 0xA, 0xD (T445, T440, T443, T444): named values; the
@@ -159,29 +159,29 @@ struct GcfDemoSection {
  * requirement (GameStatus::isLicenseSPassed() >= it), a service price, a
  * memory card demo's level; type 0x6's is never read here. */
 struct GcfNamed {
-    const char *name;                       /* 0x0 */
+    const char * EE_PTR name;                       /* 0x0 */
     int         value;                      /* 0x4 */
 };
 struct GcfNamedTable {
     int        count;                       /* 0x0 */
-    GcfNamed **list;                        /* 0x4 */
+    GcfNamed * EE_PTR * EE_PTR list;                        /* 0x4 */
 };
 
 /* Type 0xF (T442): the prize car sets, sorted by name. */
 struct GcfPrizeCar {
     int         unk0;                       /* 0x0 (never read here) */
-    const char *code;                       /* 0x4 car code */
+    const char * EE_PTR code;                       /* 0x4 car code */
     int         color;                      /* 0x8 */
     int         weight;                     /* 0xC its chance */
 };
 struct GcfPrizeSet {
-    const char   *name;                     /* 0x0 */
+    const char   * EE_PTR name;                     /* 0x0 */
     int           count;                    /* 0x4 */
-    GcfPrizeCar **cars;                     /* 0x8 */
+    GcfPrizeCar * EE_PTR * EE_PTR cars;                     /* 0x8 */
 };
 struct GcfPrizeSection {
     int           count;                    /* 0x0 */
-    GcfPrizeSet **list;                     /* 0x4 */
+    GcfPrizeSet * EE_PTR * EE_PTR list;                     /* 0x4 */
 };
 
 /* The regional car code table of gcf_regional_car_code (a function-local
@@ -192,7 +192,7 @@ struct GcfCarAlias {
     int         countries;                  /* 0x8 bit c: applies in country c (COUNTRY_*) */
 
 };
-EGCS_SIZE(GcfCarAlias, 0xC);
+EGCS_HOST_SIZE(GcfCarAlias, 0xC);
 
 
 /* Relocation (T436..T445).  Each takes the section (or entry) and returns it. */

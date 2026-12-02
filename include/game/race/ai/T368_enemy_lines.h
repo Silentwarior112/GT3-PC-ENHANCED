@@ -62,7 +62,7 @@ struct Line {
 struct EnemyLines {
     int   state;                            /* 0x00 > 0: as loaded (lines_prepare negates it) */
     int   unk_04;                           /* 0x04 */
-    Line *line[8];                          /* 0x08 offsets from the file start until prepared, */
+    Line * EE_PTR line[8];                          /* 0x08 offsets from the file start until prepared, */
                                             /* then pointers (NULL for an empty line) */
 };
 EGCS_SIZE(EnemyLines, 0x28);
@@ -77,8 +77,8 @@ struct CourseLines {
      * a register and reads +8). */
     int hasPitLane() { return hasPit; }
 
-    RaceCourse *course;                     /* 0x0 */
-    EnemyLines *data;                       /* 0x4 course->data->enemyLine (u086: lines) */
+    RaceCourse * EE_PTR course;                     /* 0x0 */
+    EnemyLines * EE_PTR data;                       /* 0x4 course->data->enemyLine (u086: lines) */
     int         hasPit;                     /* 0x8 lines 3 and 4 both exist */
 };
 EGCS_SIZE(CourseLines, 0xC);

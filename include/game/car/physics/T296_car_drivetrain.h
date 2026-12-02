@@ -75,7 +75,7 @@ public:
     f32   loadX[4];                         /* 0x194 x 20 x 9.8 */
     f32   loadY[4];                         /* 0x1A4 */
 };
-EGCS_SIZE(TyreData, 0x1B4);
+EGCS_HOST_SIZE(TyreData, 0x1B4);
 
 /* The angular speed of the driven axle(s) by GearCalc.driveType: the rear,
  * the front, the mean (3) or a blend by awdSplit (7). */

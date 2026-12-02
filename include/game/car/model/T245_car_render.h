@@ -77,6 +77,6 @@ public:
     f32            vpW;                     /* 0x9C 640 */
     f32            vpH;                     /* 0xA0 224 */
 };
-EGCS_SIZE(CarRender, 0xA4);
+EGCS_HOST_SIZE(CarRender, 0xA4);
 
 #endif /* GAME_T245_CAR_RENDER_H */

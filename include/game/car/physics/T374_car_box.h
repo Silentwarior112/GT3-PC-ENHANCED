@@ -53,7 +53,7 @@ struct BoxVertex {
     int      otherCar;                      /* 0x3C the box it rests on (flags bit 1) */
     int      otherEdge;                     /* 0x40 that box's edge */
 };
-EGCS_SIZE(BoxVertex, 0x44);
+EGCS_HOST_SIZE(BoxVertex, 0x44);
 
 /* The saved corners of a box (car_box_save / car_box_load), 0x228 bytes. */
 struct CarBoxSave {
@@ -61,7 +61,7 @@ struct CarBoxSave {
     int       size;                         /* 0x4 car_box_save_size() */
     BoxVertex v[8];                         /* 0x8 (wall: the index of a 16-byte record of Runway +0x3C) */
 };
-EGCS_SIZE(CarBoxSave, 0x228);
+EGCS_HOST_SIZE(CarBoxSave, 0x228);
 
 /* The box of car `index': the corners from the lengths (cut by the
  * chamfers), the edges, the radius, 1 / mass, 1 / (inertia x 10). */

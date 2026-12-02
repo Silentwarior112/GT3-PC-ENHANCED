@@ -90,7 +90,7 @@ struct LicenseEntry {
     int         license;                    /* 0x4 0 B, 1 A, 2 IB, 3 IA, 4 S, 5 R */
     const char *message;                    /* 0x8 the popup when it is missing */
 };
-EGCS_SIZE(LicenseEntry, 0xC);
+EGCS_HOST_SIZE(LicenseEntry, 0xC);
 extern LicenseEntry g_002966B0[6];          /* 0x002966B0 */
 extern LicenseEntry g_002966F8[7];          /* 0x002966F8 */
 

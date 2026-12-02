@@ -65,14 +65,14 @@ namespace gt2k_menu {
  * sorted by name (binary search, signed characters). */
 struct LinkFile {
     int        count;                       /* 0x00 */
-    LinkPage **pages;                       /* 0x04 */
+    LinkPage * EE_PTR * EE_PTR pages;                       /* 0x04 */
 };
 EGCS_SIZE(gt2k_menu::LinkFile, 0x8);
 
 /* T241, no callers outside it. */
-ButtonData *find_button(ButtonData **list, int count, const char *name); /* 0x001C78B8 depth first,
+ButtonData *find_button(ButtonData * EE_PTR *list, int count, const char *name); /* 0x001C78B8 depth first,
                                                the sub lists too; NULL if none */
-LinkPage  **bsearch_page(LinkPage **pages, int count, const char *name); /* 0x001C7988 NULL if absent */
+LinkPage * EE_PTR *bsearch_page(LinkPage * EE_PTR *pages, int count, const char *name); /* 0x001C7988 NULL if absent */
 
 /* T242 / T243: a pointer field of the file becomes base + its offset,
  * through `off', one `long' local per relocation function (as u099's

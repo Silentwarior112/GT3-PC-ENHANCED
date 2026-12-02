@@ -20,7 +20,7 @@ public:
     int   size;                             /* 0x08 bytes of each (0xA0000) */
     int   cur;                              /* 0x0C the buffer of the frame being built */
 };
-EGCS_SIZE(PacketBuffers, 0x10);
+EGCS_HOST_SIZE(PacketBuffers, 0x10);
 
 extern PacketBuffers g_0028F550;            /* 0x0028F550 */
 

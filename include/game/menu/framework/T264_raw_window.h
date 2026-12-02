@@ -63,7 +63,7 @@ struct RawWindowArgs {
     int             p2;                     /* 0x18 */
     int             p3;                     /* 0x1C */
 };
-EGCS_SIZE(gt2k_menu::RawWindowArgs, 0x20);
+EGCS_HOST_SIZE(gt2k_menu::RawWindowArgs, 0x20);
 
 /* The events a RawWindow sends up its parents: RawWindow::virtual_16 makes
  * them of the menu control's buttons, in this order (virtual_17 / 18 / 19's

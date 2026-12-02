@@ -63,7 +63,7 @@ static int garage_info_mode(void *ctx)
 // FUNC 0x001BD720 gt2k_menu::GarageButtonList::GarageButtonList
 GarageButtonList::GarageButtonList(gt2k_game::GameStatus *gs_, const char *page_,
                                    int controlType_, int loop_, PageLayout *layout_,
-                                   ButtonData **items, int count, MenuLayoutItem *frame,
+                                   ButtonData * EE_PTR *items, int count, MenuLayoutItem *frame,
                                    MenuLayoutItem *pics, int select, int sortType_,
                                    SmartIndexT<int> *infoMode_)
     : ButtonList(controlType_, loop_, layout_),

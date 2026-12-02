@@ -34,13 +34,13 @@ struct VramBlock {
     const void *tag;                            /* 0x20 who owns the image (a Tex1Image, pixels), NULL none */
     int         loaded;                         /* 0x24 the image has been uploaded */
 };
-EGCS_SIZE(VramBlock, 0x28);                     /* the stride of VramAllocator::blocks */
+EGCS_HOST_SIZE(VramBlock, 0x28);                     /* the stride of VramAllocator::blocks */
 
 struct VramList {
     VramBlock *head;                            /* 0x0 */
     VramBlock *tail;                            /* 0x4 */
 };
-EGCS_SIZE(VramList, 0x8);
+EGCS_HOST_SIZE(VramList, 0x8);
 
 /* PC (ROADMAP 18, no memory limits): block records, 64 in the original - a
  * frame's sets beyond them found no VRAM with room left. */
@@ -85,6 +85,6 @@ public:
     int        async;                           /* 0xA2C gfx_packet_is_open() when locked: uploads go on the
                                                    GIF packet list, synchronised with VIF1 by markers */
 };
-EGCS_SIZE(VramAllocator, 0x30 + VRAM_RECORDS * 0x28);  /* PC: 0xA30 with 64 records */
+EGCS_HOST_SIZE(VramAllocator, 0x30 + VRAM_RECORDS * 0x28);  /* PC: 0xA30 with 64 records */
 
 #endif /* GAME_T513_VRAM_ALLOCATOR_H */

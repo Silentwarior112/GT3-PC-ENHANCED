@@ -161,15 +161,15 @@ void         *sceSifGetDataTable(void);                                   /* 0x0
 #define SIF_RPC_M_NOWAIT  SIF_RPCM_NOWAIT   /* ps2sdk spelling */
 #define SIF_RPC_M_NOWBDC  SIF_RPCM_NOWBDC
 
-typedef void  (*sceSifEndFunc)(void *end_para);
-typedef void *(*sceSifRpcFunc)(unsigned int fno, void *data, int size);
+typedef void  (* EE_PTR sceSifEndFunc)(void *end_para);
+typedef void *(* EE_PTR sceSifRpcFunc)(unsigned int fno, void *data, int size);
 
 struct _sif_serve_data;
 struct _sif_queue_data;
 
 /* Common head of client / receive data. */
 typedef struct _sif_rpc_data {
-    void         *paddr;      /* +0x00 RPC packet in flight            */
+    void         * EE_PTR paddr;      /* +0x00 RPC packet in flight            */
     unsigned int  pid;        /* +0x04 packet id (copy of pkt+0x18)    */
     int           tid;        /* +0x08 EE: semaphore id, -1 = NOWAIT   */
     unsigned int  mode;       /* +0x0C call mode                       */
@@ -178,11 +178,11 @@ typedef struct _sif_rpc_data {
 typedef struct _sif_client_data {
     sceSifRpcData            rpcd;     /* +0x00                                     */
     unsigned int             command;  /* +0x10 server id (cleared on bind)          */
-    void                    *buff;     /* +0x14 server receive buffer (IOP)          */
-    void                    *cbuff;    /* +0x18                                      */
+    void                    * EE_PTR buff;     /* +0x14 server receive buffer (IOP)          */
+    void                    * EE_PTR cbuff;    /* +0x18                                      */
     sceSifEndFunc            func;     /* +0x1C end function                         */
-    void                    *para;     /* +0x20 end parameter                        */
-    struct _sif_serve_data  *serve;    /* +0x24 non-NULL once bound (callers spin on it) */
+    void                    * EE_PTR para;     /* +0x20 end parameter                        */
+    struct _sif_serve_data  * EE_PTR serve;    /* +0x24 non-NULL once bound (callers spin on it) */
 } sceSifClientData;                    /* 0x28 */
 
 typedef struct _sif_receive_data {
@@ -195,21 +195,21 @@ typedef struct _sif_receive_data {
 typedef struct _sif_serve_data {
     unsigned int             command;  /* +0x00 sid                              */
     sceSifRpcFunc            func;     /* +0x04                                  */
-    void                    *buff;     /* +0x08                                  */
+    void                    * EE_PTR buff;     /* +0x08                                  */
     int                      size;     /* +0x0C request data size                */
     sceSifRpcFunc            cfunc;    /* +0x10                                  */
-    void                    *cbuff;    /* +0x14                                  */
+    void                    * EE_PTR cbuff;    /* +0x14                                  */
     int                      csize;    /* +0x18                                  */
-    sceSifClientData        *client;   /* +0x1C                                  */
-    void                    *paddr;    /* +0x20 client packet echo               */
+    sceSifClientData        * EE_PTR client;   /* +0x1C                                  */
+    void                    * EE_PTR paddr;    /* +0x20 client packet echo               */
     unsigned int             fno;      /* +0x24                                  */
-    void                    *receive;  /* +0x28 EE dest for reply                */
+    void                    * EE_PTR receive;  /* +0x28 EE dest for reply                */
     int                      rsize;    /* +0x2C                                  */
     int                      rmode;    /* +0x30 0 = raw sceSifSetDma reply        */
     unsigned int             rid;      /* +0x34                                  */
-    struct _sif_serve_data  *link;     /* +0x38 registered-server list            */
-    struct _sif_serve_data  *next;     /* +0x3C pending-request list              */
-    struct _sif_queue_data  *base;     /* +0x40 owning queue                      */
+    struct _sif_serve_data  * EE_PTR link;     /* +0x38 registered-server list            */
+    struct _sif_serve_data  * EE_PTR next;     /* +0x3C pending-request list              */
+    struct _sif_queue_data  * EE_PTR base;     /* +0x40 owning queue                      */
 } sceSifServeData;                     /* 0x44 */
 
 typedef struct _sif_queue_data {

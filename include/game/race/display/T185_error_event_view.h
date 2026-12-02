@@ -24,7 +24,7 @@ struct ErrorEntry {
     s16         timer;                      /* 0x2 frames left (signed: tick's test is sll 16; bnez) */
     const char *msg;                        /* 0x4 the argument of the event */
 };
-EGCS_SIZE(ErrorEntry, 0x8);
+EGCS_HOST_SIZE(ErrorEntry, 0x8);
 
 /* vtable 0x00330C90 (1 slot), typeinfo __tf14ErrorEventView 0x001AE840
  * (user).  0x18 bytes of data, egcs vptr +0x18: size 0x1C (RacePS2Base

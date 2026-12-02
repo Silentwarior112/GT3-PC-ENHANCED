@@ -31,7 +31,7 @@ struct LinkPage {
     char         back[0x40];                /* 0x084 the page "back" goes to */
     char         cancelExec[0x40];          /* 0x0C4 the ExecuteFuncData run on "back" */
     int          count;                     /* 0x104 buttons */
-    ButtonData **items;                     /* 0x108 */
+    ButtonData * EE_PTR * EE_PTR items;                     /* 0x108 */
 };
 EGCS_SIZE(gt2k_menu::LinkPage, 0x10C);
 
@@ -72,7 +72,7 @@ public:
     int       duplicateLinks;               /* 0xC8 two buttons of the current page lead to the same
                                                page */
 };
-EGCS_SIZE(gt2k_menu::LinkManager, 0xCC);
+EGCS_HOST_SIZE(gt2k_menu::LinkManager, 0xCC);
 
 } /* namespace gt2k_menu */
 

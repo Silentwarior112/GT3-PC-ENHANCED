@@ -5,6 +5,9 @@
  * one bounding sphere per part and an AnimSet (T452).
  */
 #include "engine/gfx/model_set_internal.h"
+#if defined(GT3PC_X64_GAME)
+#include <vector>
+#endif
 #include "vu0asm.h"
 #include "engine/gfx/T451_model_set.h"
 #include "platform/settings.h"                  /* PC: settings::lod_enabled (levels of detail off) */
@@ -56,13 +59,20 @@ void modelset_relocate(ModelSet *m)
         }
         /* PC: the overlays among the packets (a lamp's lit glow lying on its
          * lens: the GS's integer Z tied them, a float depth did not) */
+#if defined(GT3PC_X64_GAME)
+        std::vector<const void *> packets(m->nPackets);
+        for (int i = 0; i < m->nPackets; ++i)
+            packets[i] = m->packets[i];
+        pglr_modelset_loaded(packets.data(), m->nPackets);
+#else
         pglr_modelset_loaded((const void *const *)m->packets, m->nPackets);
+#endif
     }
     if (m->materials != NULL) {
         int i;
         U102_RELOC_STMT(m->materials, delta);
         for (i = 0; i < m->nMaterials; i++) {
-            void **ofs = &m->materials[i].x48.offset;
+            auto *ofs = &m->materials[i].x48.offset;
             if (*ofs != NULL)
                 *ofs = (u8 *)*ofs + delta;
         }
@@ -133,7 +143,7 @@ void modelset_reset_anims(ModelSet *m, int id)
     }
     if (m->texSets != NULL) {
         for (i = 0; i < m->nTexSets; i++) {
-            Tex1Image **set = m->texSets[i];
+            Tex1Image * EE_PTR *set = m->texSets[i];
             if (set != NULL && set != m->tex) {
                 for (j = 0; j < m->nTex; j++)
                     clut_anim_reset_all(m->texSets[i][j], id);
@@ -158,7 +168,7 @@ void modelset_step_anims(ModelSet *m, f32 dt, int id)
     }
     if (m->texSets != NULL) {
         for (i = 0; i < m->nTexSets; i++) {
-            Tex1Image **set = m->texSets[i];
+            Tex1Image * EE_PTR *set = m->texSets[i];
             if (set != NULL && set != m->tex) {
                 for (j = 0; j < m->nTex; j++)
                     clut_anim_step(m->texSets[i][j], dt, id);
@@ -192,7 +202,7 @@ void modelset_pose_clut_anims(ModelSet *m, int id, f32 ofs)
     }
     if (m->texSets != NULL) {
         for (i = 0; i < m->nTexSets; i++) {
-            Tex1Image **set = m->texSets[i];
+            Tex1Image * EE_PTR *set = m->texSets[i];
             if (set != NULL && set != m->tex) {
                 for (j = 0; j < m->nTex; j++)
                     clut_anim_pose(m->texSets[i][j], id, ofs);
@@ -218,7 +228,7 @@ void modelset_step_clut_anims(ModelSet *m, f32 dt, int id)
     }
     if (m->texSets != NULL) {
         for (i = 0; i < m->nTexSets; i++) {
-            Tex1Image **set = m->texSets[i];
+            Tex1Image * EE_PTR *set = m->texSets[i];
             if (set != NULL && set != m->tex) {
                 for (j = 0; j < m->nTex; j++)
                     clut_anim_step(m->texSets[i][j], dt, id);
@@ -240,7 +250,7 @@ void modelset_apply_clut_anims(ModelSet *m)
     }
     if (m->texSets != NULL) {
         for (i = 0; i < m->nTexSets; i++) {
-            Tex1Image **set = m->texSets[i];
+            Tex1Image * EE_PTR *set = m->texSets[i];
             if (set != NULL && set != m->tex) {
                 for (j = 0; j < m->nTex; j++)
                     clut_anim_apply_all(m->texSets[i][j]);
@@ -262,7 +272,7 @@ void modelset_release_clut_anims(ModelSet *m, int id)
     }
     if (m->texSets != NULL) {
         for (i = 0; i < m->nTexSets; i++) {
-            Tex1Image **set = m->texSets[i];
+            Tex1Image * EE_PTR *set = m->texSets[i];
             if (set != NULL && set != m->tex) {
                 for (j = 0; j < m->nTex; j++)
                     clut_anim_release(m->texSets[i][j], id);

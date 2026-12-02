@@ -235,7 +235,7 @@ alignas(16) static const TirePrismPart g_00340D40 = {   /* 0x00340D40 */
  * quadwords, 20 vertices, 16 triangles, unlit. */
 const VifModel g_00340CE0 = {               /* 0x00340CE0 */
     NULL, NULL, 0, 0, 1, 20, 16,
-    { { (u32 *)&g_00340D40, 0x17, 0 } },
+    { { ee_static_address((u32 *)&g_00340D40), 0x17, 0 } },
 };
 
 /* Draws the prebuilt packet g_00340CE0 (a coarse unit tyre) with gfx state

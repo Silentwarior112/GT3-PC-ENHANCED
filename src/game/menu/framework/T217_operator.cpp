@@ -540,7 +540,8 @@ int Operator::opAdd8C(const OperatorCode *op, Transitive *target)
 // FUNC 0x001BCFF0 gt2k_menu::Operator::opCall
 int Operator::opCall(const OperatorCode *op, Transitive *target)
 {
-    op->func(target);
+    void (*call)(Transitive *) = op->func;
+    call(target);
     pc++;
     return op->result;
 }

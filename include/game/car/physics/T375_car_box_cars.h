@@ -35,7 +35,7 @@ struct BoxEdge {
     f32      t;                             /* 0x24 the crossing's part of the step (2.0: none) */
     WallSeg *wall;                          /* 0x28 that wall vertex */
 };
-EGCS_SIZE(BoxEdge, 0x2C);
+EGCS_HOST_SIZE(BoxEdge, 0x2C);
 
 /* Corners resting on an edge of another box (flags bit 1): released when
  * they leave the edge, the boxes pushed apart when inside, the approaching

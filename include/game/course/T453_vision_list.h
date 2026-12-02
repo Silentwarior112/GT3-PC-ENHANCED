@@ -15,7 +15,7 @@
 /* A point of the grid, 0x10 bytes (vision_nearest_index: the byte
  * difference / 16). */
 typedef struct VisionPoint {
-    u16 *parts;                                 /* 0x00 the parts visible from here: {n, part[n]} */
+    u16 * EE_PTR parts;                                 /* 0x00 the parts visible from here: {n, part[n]} */
     f32  x;                                     /* 0x04 */
     f32  y;                                     /* 0x08 */
     f32  z;                                     /* 0x0C */
@@ -24,18 +24,18 @@ EGCS_SIZE(VisionPoint, 0x10);
 
 typedef struct VisionList {
     u32                  magic;                 /* 0x00 */
-    struct VisionList   *base;                  /* 0x04 the address the offsets are for */
+    struct VisionList   * EE_PTR base;                  /* 0x04 the address the offsets are for */
     u8                   unk_08[8];             /* 0x08 */
     u16                  nx;                    /* 0x10 */
     u16                  nz;                    /* 0x12 */
-    VisionPoint       ***cells;                 /* 0x14 [nz][nx] NULL-terminated point lists */
+    VisionPoint       * EE_PTR * EE_PTR * EE_PTR cells;                 /* 0x14 [nz][nx] NULL-terminated point lists */
     f32                  minX;                  /* 0x18 */
     f32                  minZ;                  /* 0x1C */
     u8                   unk_20[8];             /* 0x20 */
     f32                  scaleX;                /* 0x28 1 / width */
     f32                  scaleZ;                /* 0x2C 1 / depth */
     int                  nPoints;               /* 0x30 */
-    VisionPoint         *points;                /* 0x34 [nPoints] */
+    VisionPoint         * EE_PTR points;                /* 0x34 [nPoints] */
 } VisionList;
 
 void         vision_relocate(VisionList *v);                            /* 0x00226860 */

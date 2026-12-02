@@ -29,7 +29,7 @@ public:
     RaceCourse        *course;              /* 0x8 */
     RaceInput         *input;               /* 0xC (u083 CarDynamics *cd) */
 };
-EGCS_SIZE(CarLinks, 0x10);
+EGCS_HOST_SIZE(CarLinks, 0x10);
 
 /* Each Curve of the parameter block gets its x / y pointing at the arrays
  * that follow it: the engine's (+0x138), steer0..2 (+0x5C / +0x98 / +0xD4),

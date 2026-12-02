@@ -81,7 +81,7 @@ typedef struct PadPortCtl {
     int                unk14;                   /* 0x14 only cleared (pad_init_rpc) */
     int                unk18;                   /* 0x18 only cleared (pad_init_rpc) */
 } PadPortCtl;
-EGCS_SIZE(PadPortCtl, 0x1C);
+EGCS_HOST_SIZE(PadPortCtl, 0x1C);
 
 /* File-static in the original (libpad .bss 0x004AB840..). */
 extern sceSifClientData s_padClient[2];         /* 0x004AB840 padman servers 0x80000100, 0x80000101 */

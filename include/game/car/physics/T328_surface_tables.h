@@ -36,7 +36,7 @@ public:
     static s8  bumpSpeed[16];               /* 0x002D2DB0 non-zero: the bump grows with the wheel speed (lb) */
     static s8  bumpKind[16];                /* 0x002D2DC0 the bump wave kind (F_001E8AE0; lb) */
 };
-EGCS_SIZE(SurfaceTable, 0x10);
+EGCS_HOST_SIZE(SurfaceTable, 0x10);
 
 extern f32          g_002D2CA0[8];          /* 0x002D2CA0 the curve's speeds, m/s (DynParams.speed x 2 km/h) */
 extern f32          g_002D2CC0[8];          /* 0x002D2CC0 its values (DynParams.speedValue / 1000) */

@@ -30,11 +30,11 @@ struct MenuItemArray {
      * arguments makes egcs evaluate items before the other arguments of the
      * list's constructor (the garage lists, as retail).  T091 and T209 read
      * the fields directly. */
-    gt2k_menu::ButtonData **getItems() { return items; }
+    gt2k_menu::ButtonData * EE_PTR *getItems() { return items; }
     gt2k_menu::MenuLayoutItem *getRects() { return rects; }
     void *getBuffer() { return buffer; }
 
-    gt2k_menu::ButtonData     **items;      /* 0x00 count: entry i -> &records[i] */
+    gt2k_menu::ButtonData * EE_PTR *items;      /* 0x00 count: entry i -> &records[i] */
     gt2k_menu::ButtonData      *records;    /* 0x04 count * 0x14C */
     gt2k_menu::MenuLayoutItem  *rects;      /* 0x08 count * 0x6C */
     gt2k_menu::MenuLayoutItem  *subRects;   /* 0x0C count * 0x6C the active items */
@@ -44,6 +44,6 @@ struct MenuItemArray {
     void                       *buffer;     /* 0x1C the block (menu heap) */
     int                         count;      /* 0x20 */
 };
-EGCS_SIZE(MenuItemArray, 0x24);
+EGCS_HOST_SIZE(MenuItemArray, 0x24);
 
 #endif /* GAME_T225_MENU_ITEM_ARRAY_H */

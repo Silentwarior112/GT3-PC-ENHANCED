@@ -87,7 +87,7 @@ struct RunwayQuery {
     const RunwayTri    *tri;                /* 0x38 out: the triangle */
     const RunwayVertex *verts;              /* 0x3C out: its sector's vertices */
 };
-EGCS_SIZE(RunwayQuery, 0x40);
+EGCS_HOST_SIZE(RunwayQuery, 0x40);
 
 /* The road under a point (RaceCourse::getContact, one; runway_query_contacts,
  * four in a row: the wheels, RaceCarState +0x14BC).  4-aligned.  T330's

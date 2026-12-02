@@ -160,7 +160,7 @@ public:
     u8                 podSound;            /* 0x1715 the emotion the Pod's voice plays (physics; sound S1, L2
                                                0x001E19D0; Lupo 2 car+0x5F6) */
 };
-EGCS_SIZE(RaceCarState, 0x1718);
+EGCS_HOST_SIZE(RaceCarState, 0x1718);
 
 /* GT3's RaceCarState: the bytes a snapshot holds (OneLapGhostInfo::car,
  * car_copy / car_restore, T351). */

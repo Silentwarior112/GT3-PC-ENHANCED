@@ -99,7 +99,10 @@ struct frame_state *__frame_state_for(void *pc, struct frame_state *state); /* 0
 
 /* ---- tinfo2.cc helpers used by the EH runtime ------------------------------ */
 void *__throw_type_match_rtti_2(const void *catch_type, const void *throw_type, void *objptr); /* 0x0101A298 */
+#ifndef __clang__
 int   __is_pointer(void *type_info_ptr);                            /* 0x0101A760 */
+
+#endif
 
 /* ---- libgcc arithmetic used by libkernl's printf (compiler-emitted) ------- */
 long long          __divdi3(long long a, long long b);              /* 0x01023678 */

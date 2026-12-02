@@ -2254,10 +2254,11 @@ void RaceDisplay::layoutMeters(int kind)
     default:
         return;
     }
-    for (; entry->member != 0; entry++) {
-        (this->*entry->member).setRegion(entry->x, entry->y, entry->w, entry->h);
-        (this->*entry->member).setAlignment(entry->alignX, entry->alignY);
-        (this->*entry->member).enabled = 1;
+    for (; entry->object; ++entry) {
+        RaceDisplayObjectBase &object = entry->object(*this);
+        object.setRegion(entry->x, entry->y, entry->w, entry->h);
+        object.setAlignment(entry->alignX, entry->alignY);
+        object.enabled = 1;
     }
 }
 
@@ -2324,7 +2325,7 @@ const char *const g_raceDisplayEnhTexts[RD_TEXT_COUNT] = {
  * below builds them at run time, each entry memset to zero, then its
  * fields (the members are RaceDisplayObjectBase-derived objects of
  * RaceDisplay; egcs's pointer is the member's offset + 1). */
-#define RD_METER(m)     ((RaceDisplayObjectBase RaceDisplay::*)&RaceDisplay::m)
+#define RD_METER(m)     [](RaceDisplay &display) -> RaceDisplayObjectBase & { return display.m; }
 /* The enhanced engine (Lupo 2's layoutMeters L2 0x00193018 builds its
  * tables on the stack; GT3's stay static): the battery gauge in both
  * (hud.md C1 / C4: nothing is drawn for a car that is not a hybrid), and

@@ -44,7 +44,7 @@ namespace gt2k_menu {
  * parameter that is assigned gets its register there). */
 // FUNC 0x001C0D18 gt2k_menu::WheelButtonList::WheelButtonList
 WheelButtonList::WheelButtonList(int controlType, int loop, PageLayout *layout,
-                                 ButtonData **items, int count, MenuResource *elem,
+                                 ButtonData * EE_PTR *items, int count, MenuResource *elem,
                                  MenuResource *rects, int defaultIndex)
     : ButtonList(controlType, loop, layout), mark() /* implicit: Item (member constructor), ~Item (exception cleanup) */
 {

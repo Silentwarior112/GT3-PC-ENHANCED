@@ -15,7 +15,7 @@
 #include <fstream>
 #include <thread>
 
-static_assert(sizeof(void *)==4 && sizeof(u64)==8 && alignof(u64)==8,"EE data layout");
+static_assert(sizeof(void * EE_PTR)==4 && sizeof(u64)==8 && alignof(u64)==8,"EE data layout");
 static int failures;
 void check(bool ok,const char *what){printf("%s %s\n",ok?"ok  ":"FAIL",what);if(!ok)++failures;}
 int main(int argc,char **argv)

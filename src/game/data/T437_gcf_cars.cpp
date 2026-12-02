@@ -21,7 +21,7 @@ GcfCarCategory *gcf_relocate_car_category(GcfCarCategory *cat)
     int i = 0;
 
     cat->name = GCF_REL(const char *, cat, off, cat->name);
-    cat->cars = GCF_REL(GcfCar **, cat, off, cat->cars);
+    cat->cars = GCF_REL(GcfCar * EE_PTR *, cat, off, cat->cars);
     for (; i < cat->count; i++)
         cat->cars[i] = gcf_relocate_car(GCF_REL(GcfCar *, cat, off, cat->cars[i]));
     return cat;
@@ -34,7 +34,7 @@ GcfCarSection *gcf_relocate_cars(GcfCarSection *sec)
     long off;
     int i = 0;
 
-    sec->list = GCF_REL(GcfCarCategory **, sec, off, sec->list);
+    sec->list = GCF_REL(GcfCarCategory * EE_PTR *, sec, off, sec->list);
     for (; i < sec->count; i++)
         sec->list[i] = gcf_relocate_car_category(GCF_REL(GcfCarCategory *, sec, off, sec->list[i]));
     return sec;

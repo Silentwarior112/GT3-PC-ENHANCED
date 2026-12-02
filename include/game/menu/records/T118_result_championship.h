@@ -32,7 +32,7 @@ struct ChampionshipStanding {
     int           points;                   /* 0x4 the points so far + the points of this race */
     RaceEntryCar *car;                      /* 0x8 */
 };
-EGCS_SIZE(ChampionshipStanding, 0xC);
+EGCS_HOST_SIZE(ChampionshipStanding, 0xC);
 
 /* vtable 0x00326198 (10 slots).  Size 0x9A8 (RaceChampionship: the next
  * member is at +0x25A44).  The destructor is implicit.  The enhanced engine:

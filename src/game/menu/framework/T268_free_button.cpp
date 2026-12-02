@@ -44,7 +44,7 @@ namespace gt2k_menu {
 // FUNC 0x001C4550 gt2k_menu::FreeButton::FreeButton
 FreeButton::FreeButton(ButtonList *owner_, int controlType_, int loop, PageLayout *layout_,
                        f32 offPoint_, ButtonData *linkMenu_, MenuLayoutItem *elem,
-                       ButtonData **items, int count, int subControlType, int subLoop,
+                       ButtonData * EE_PTR *items, int count, int subControlType, int subLoop,
                        int relative_, int depth_)
     : Button(owner_, controlType_, layout_, offPoint_, linkMenu_, elem, relative_, depth_)
 {

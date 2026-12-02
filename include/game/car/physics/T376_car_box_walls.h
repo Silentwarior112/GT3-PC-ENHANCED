@@ -107,7 +107,7 @@ struct CarBox {
     int           soundTimer;               /* 0x4E8 (PC: 0x4A8) */
     f32           soundLevel;               /* 0x4EC (PC: 0x4AC) */
 };
-EGCS_SIZE(CarBox, 0x4B0);                   /* PC: was 0x4F0 (the reach tables dropped) */
+EGCS_HOST_SIZE(CarBox, 0x4B0);                   /* PC: was 0x4F0 (the reach tables dropped) */
 
 /* Corners sliding along a wall (flags bit 0) move on to the next / previous
  * segment; a box still moving into the wall is put back on it, its velocity

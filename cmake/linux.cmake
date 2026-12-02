@@ -1,4 +1,4 @@
-# Native Linux targets. The decompiled game keeps its original 32-bit ABI.
+# Native Linux game targets. Both architectures support the direct Vulkan backend.
 find_package(Threads REQUIRED)
 add_subdirectory(${GT3PC_ROOT}/tools/schedtest ${CMAKE_BINARY_DIR}/tools/schedtest)
 include(${GT3PC_ROOT}/cmake/linux-dependencies.cmake)
@@ -18,6 +18,11 @@ file(GLOB platform_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/platfo
 foreach(name audio audio_ks crash file_alert gpu log memstat paths png_image sample_prof window)
     list(REMOVE_ITEM platform_sources "${CMAKE_CURRENT_SOURCE_DIR}/platform/${name}.cpp")
 endforeach()
+include(${CMAKE_CURRENT_SOURCE_DIR}/engine/media/native/sources.cmake)
+list(REMOVE_ITEM GT3_MEDIA_SERVICE_SOURCES
+    "${GT3_MEDIA_NATIVE_DIR}/mp4_movie.cpp" "${GT3_MEDIA_NATIVE_DIR}/mp4_gpu.cpp")
+
+if(NOT GT3PC_X64_GAME)
 add_library(gt3_platform STATIC ${platform_sources}
     platform/linux/audio.cpp platform/linux/crash.cpp platform/linux/file_alert.cpp
     platform/linux/gpu.cpp platform/linux/log.cpp platform/linux/memstat.cpp platform/linux/paths.cpp
@@ -30,9 +35,6 @@ target_link_libraries(gt3_platform PUBLIC gt3_linux_host gt3_sqlite gt3_chd gt3_
 target_link_libraries(gt3_platform PUBLIC gt3_dxvk_d3d11 gt3_dxvk_dxgi)
 add_dependencies(gt3_platform gt3_ffmpeg_build)
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/engine/media/native/sources.cmake)
-list(REMOVE_ITEM GT3_MEDIA_SERVICE_SOURCES
-    "${GT3_MEDIA_NATIVE_DIR}/mp4_movie.cpp" "${GT3_MEDIA_NATIVE_DIR}/mp4_gpu.cpp")
 add_library(gt3_media STATIC ${GT3_MEDIA_NATIVE_SOURCES} ${GT3_MEDIA_SERVICE_SOURCES}
     platform/linux/mp4_movie.cpp platform/linux/mp4_gpu.cpp)
 target_link_libraries(gt3_media PUBLIC gt3_platform)
@@ -59,6 +61,8 @@ add_custom_command(TARGET gt3launcher POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${GT3PC_ROOT}/demo" "$<TARGET_FILE_DIR:gt3launcher>/demo"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${GT3PC_ROOT}/lang" "$<TARGET_FILE_DIR:gt3launcher>/lang")
 
+endif()
+
 # Bring up the direct renderer independently while retaining the existing
 # executable for comparisons. No DXVK or D3D runtime is linked by this target.
 add_library(gt3_platform_vk STATIC ${platform_sources}
@@ -83,17 +87,28 @@ add_executable(gt3pc_vk main/linux_main.cpp main/static_inits.cpp
     $<TARGET_OBJECTS:gt3_game> $<TARGET_OBJECTS:gt3_engine>)
 target_link_libraries(gt3pc_vk PRIVATE -Wl,--start-group gt3_platform_vk gt3_media_vk gt3_render_vk -Wl,--end-group)
 target_link_options(gt3pc_vk PRIVATE -rdynamic)
+if(GT3PC_X64_GAME)
+    # The EE address space also names built-in packets and static game data.
+    target_link_options(gt3pc_vk PRIVATE -no-pie)
+endif()
 add_dependencies(gt3pc_vk gt3_vulkan_shaders)
 add_custom_command(TARGET gt3pc_vk POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${GT3PC_ROOT}/lang" "$<TARGET_FILE_DIR:gt3pc_vk>/lang")
 
 if(BUILD_TESTING)
     add_executable(linux_host_test ${GT3PC_ROOT}/tools/linux_host/main.cpp)
-    target_link_libraries(linux_host_test PRIVATE -Wl,--start-group gt3_platform gt3_media gt3_render -Wl,--end-group)
+    if(GT3PC_X64_GAME)
+        target_link_libraries(linux_host_test PRIVATE -Wl,--start-group gt3_platform_vk gt3_media_vk gt3_render_vk -Wl,--end-group)
+        add_test(NAME kms_backend COMMAND gt3pc_vk --video-info)
+    else()
+        target_link_libraries(linux_host_test PRIVATE -Wl,--start-group gt3_platform gt3_media gt3_render -Wl,--end-group)
+        add_test(NAME kms_backend COMMAND gt3pc --video-info)
+    endif()
     add_test(NAME linux_host COMMAND linux_host_test)
     add_test(NAME scheduler COMMAND schedtest)
-    add_test(NAME kms_backend COMMAND gt3pc --video-info)
     set_tests_properties(linux_host scheduler kms_backend PROPERTIES TIMEOUT 30)
 endif()
 
-include(${GT3PC_ROOT}/cmake/linux-install.cmake)
+if(NOT GT3PC_X64_GAME)
+    include(${GT3PC_ROOT}/cmake/linux-install.cmake)
+endif()

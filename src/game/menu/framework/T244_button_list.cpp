@@ -152,7 +152,7 @@ Button *ButtonList::createButton(MenuLayoutItem *elem, ButtonData *data, f32 off
  * virtual createButton.  Every new button starts hidden (virtual_9(0)) and
  * is appended to the list. */
 // FUNC 0x001C8570 gt2k_menu::ButtonList::createButtons
-void ButtonList::createButtons(ButtonData **items, int count, MenuLayoutItem *rects)
+void ButtonList::createButtons(ButtonData * EE_PTR *items, int count, MenuLayoutItem *rects)
 {
     f32 pos = 0.0f;
     for (int i = 0; i < count; i++) {
@@ -204,7 +204,7 @@ void ButtonList::createFocusItems()
  * here (the members of those names). */
 // FUNC 0x001C88D0 gt2k_menu::ButtonList::ButtonList
 ButtonList::ButtonList(int controlType, int loop, PageLayout *layout, f32 posX, f32 posY,
-                       f32 width, f32 height, f32 spacing, ButtonData **items, int count,
+                       f32 width, f32 height, f32 spacing, ButtonData * EE_PTR *items, int count,
                        int relative, int cursor, MenuLayoutItem *rects)
     : controlType(controlType), loop(loop), layout(layout), helpLayer(NULL), helpLayer2(NULL),
       focusDisabled(0), active(1), concurrent(NULL), spacing(spacing), relative(relative),

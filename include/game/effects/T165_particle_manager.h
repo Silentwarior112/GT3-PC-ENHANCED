@@ -50,7 +50,7 @@ struct Particle {
     u32       color;                        /* 0x44 (never read) */
     f32       screen[3];                    /* 0x48 the last transformed position */
 };
-EGCS_SIZE(Particle, 0x54);
+EGCS_HOST_SIZE(Particle, 0x54);
 
 /* ? name (u056's).  The wheel record emitDebris reads (RaceCourse::
  * emitDebris, T153, passes it on). */

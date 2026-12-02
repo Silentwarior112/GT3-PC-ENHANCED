@@ -32,7 +32,7 @@
 //   Relocates the cell table and the (nx - 1) * (nz - 1) cell pointers.
 void runway_map_relocate(RunwayCellMap *m, int delta)
 {
-    u16 **p;
+    u16 * EE_PTR *p;
     int i, j;
     int nz, nx;
 

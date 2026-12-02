@@ -44,7 +44,7 @@ struct MemorycardSlotMenuRoot {
     Item                *insertText;        /* 0x10 "root_text_insert_card" */
     Item                *selectText;        /* 0x14 "root_text_select_card" */
 };
-EGCS_SIZE(gt2k_menu::MemorycardSlotMenuRoot, 0x18);
+EGCS_HOST_SIZE(gt2k_menu::MemorycardSlotMenuRoot, 0x18);
 
 /* The autoload at boot (? name; MemorycardControl::autoLoad's local): the
  * load of WorkingMenu from slot 1 without the menus, with a dialog on an
@@ -69,7 +69,7 @@ struct MemorycardAutoLoad {
 
     MemorycardLayerMenu *menu;              /* 0x00 the dialog shown, NULL once done */
 };
-EGCS_SIZE(gt2k_menu::MemorycardAutoLoad, 0x4);
+EGCS_HOST_SIZE(gt2k_menu::MemorycardAutoLoad, 0x4);
 
 } /* namespace gt2k_menu */
 

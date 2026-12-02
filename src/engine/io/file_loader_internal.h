@@ -94,7 +94,7 @@ struct FileWaiter {
     int         size;                           /* 0x0C */
     int         thread;                         /* 0x10 the thread to wake, -1 none */
 };
-static_assert(sizeof(FileWaiter) == 0x14, "FileWaiter");
+static_assert(sizeof(FileWaiter) == (sizeof(void *) == 8 ? 32 : 0x14), "FileWaiter");
 enum {
     FILE_WAIT_QUEUED    = 0,
     FILE_WAIT_READING   = 1,
@@ -112,7 +112,7 @@ struct FileRequest {
     int         size;                           /* 0x20 */
     int         unpack;                         /* 0x24 inflate a packed file */
 };
-static_assert(sizeof(FileRequest) == 0x28, "FileRequest");
+static_assert(sizeof(FileRequest) == (sizeof(void *) == 8 ? 56 : 0x28), "FileRequest");
 
 /* vol_thread_object, 0x58 bytes. */
 struct VolThread {
@@ -129,7 +129,7 @@ struct VolThread {
     void        *resultBuf;                     /* 0x50 */
     int          resultStatus;                  /* 0x54 */
 };
-static_assert(sizeof(VolThread) == 0x58, "VolThread");
+static_assert(sizeof(VolThread) == (sizeof(void *) == 8 ? 128 : 0x58), "VolThread");
 /* T503 defines them (.data after vol_device_object / .sdata after its
  * strings: uninitialised C++ globals, written at the end of the file in
  * this declaration order); its sector cache vol_cache_buffer (0x004A0CB8)
@@ -170,7 +170,7 @@ struct FileQueueEntry {
     FileDoneFn  done;                           /* 0x18 */
     void       *arg;                            /* 0x1C (sound bank: the GTSOUNDINSTRUMENT) */
 };
-static_assert(sizeof(FileQueueEntry) == 0x20, "FileQueueEntry");
+static_assert(sizeof(FileQueueEntry) == (sizeof(void *) == 8 ? 56 : 0x20), "FileQueueEntry");
 /* Volatile (changed with interrupts off, read by the loads' callers):
  * retail keeps the count store out of the intr_resume branch's delay slot
  * and file_req_run's head store, count load and count store in order.
@@ -241,7 +241,7 @@ struct LoaderCallback {
         arg2 = 0;
     }
 };
-static_assert(sizeof(LoaderCallback) == 0xC, "LoaderCallback");
+static_assert(sizeof(LoaderCallback) == (sizeof(void *) == 8 ? 24 : 0xC), "LoaderCallback");
 #define LOADER_RING_SIZE 16
 /* A ring of 16 of them (g_002F3C30).
  * PC: no overflow (the PS2's 17th call overwrote the oldest and the count
@@ -255,7 +255,7 @@ struct LoaderRing {
     LoaderCallback *more;                       /* PC: the entries once grown (NULL: e) */
     int            size;                        /* PC: their number (0: LOADER_RING_SIZE) */
 };
-static_assert(sizeof(LoaderRing) == 0xCC + 2 * sizeof(void *), "LoaderRing");  /* PC: was 0xCC */
+static_assert(sizeof(LoaderRing) == (sizeof(void *) == 8 ? 416 : 0xCC + 2 * sizeof(void *)), "LoaderRing");  /* PC: was 0xCC */
 /* T508 defines them (.data after the ring / .sdata, in this declaration
  * order); the thread's stack g_004A4240 (0x004A4240) is a static of T508
  * (.bss). */

@@ -92,7 +92,7 @@ struct RaceDisplayFader {
      * by nothing found (RaceDisplay::getLogoFader gives the fader). */
     int        aspec;                       /* 0x10 */
 };
-EGCS_SIZE(RaceDisplayFader, 0x14);
+EGCS_HOST_SIZE(RaceDisplayFader, 0x14);
 
 /* vtable 0x0032EF20 (10 slots: [0] and [4] its own, the others
  * RaceDisplayObjectBase's).  typeinfo __tf14RaceLapDisplay 0x0019A0D8 (si,

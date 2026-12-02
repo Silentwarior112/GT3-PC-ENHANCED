@@ -82,6 +82,6 @@ struct CarRenderCtx {
     f32        roadU;                       /* 0x240 the wheels' mean contact u (car_contact_u) */
     f32        roadV;                       /* 0x244 the wheels' mean contact v (car_contact_v) */
 };
-EGCS_SIZE(CarRenderCtx, 0x248);
+EGCS_HOST_SIZE(CarRenderCtx, 0x248);
 
 #endif /* GAME_T181_CAR_LIGHTING_H */

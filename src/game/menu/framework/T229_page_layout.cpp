@@ -148,11 +148,11 @@ void PageLayout::setMultiFuncs(const MenuMultiFunc *table, int count, void *ctx)
 // FUNC 0x001C2508 gt2k_menu::PageLayout::setPage
 int PageLayout::setPage(const char *name, int level_)
 {
-    MenuPage **found_page = find_page(data->pages, data->pageCount, name);
+    MenuPage * EE_PTR *found_page = find_page(data->pages, data->pageCount, name);
     if (found_page != 0) {
         level = level_;
         page = *found_page;
-        MenuLayer **found_layer = find_layer(page->layers, page->layerCount, "defaultLayer");
+        MenuLayer * EE_PTR *found_layer = find_layer(page->layers, page->layerCount, "defaultLayer");
         if (found_layer == 0)
             return 0;
         inputMode = PAGE_SLIDE_NONE;
@@ -175,7 +175,7 @@ MenuLayer *PageLayout::getLayer(const char *name)
 {
     MenuLayer *l;
     if (name != 0) {
-        MenuLayer **found = find_layer(page->layers, page->layerCount, name);
+        MenuLayer * EE_PTR *found = find_layer(page->layers, page->layerCount, name);
         if (found != 0)
             l = *found;
         else
@@ -203,7 +203,7 @@ MenuLayoutItem *PageLayout::findLayerItem(const char *name)
 // FUNC 0x001C2630 gt2k_menu::PageLayout::findItemIn
 MenuLayoutItem *PageLayout::findItemIn(const char *name, MenuLayer *l)
 {
-    MenuLayoutItem **found = find_layer_item(l->items, l->itemCount, name);
+    MenuLayoutItem * EE_PTR *found = find_layer_item(l->items, l->itemCount, name);
     if (found != 0)
         return *found;
     return 0;
@@ -212,7 +212,7 @@ MenuLayoutItem *PageLayout::findItemIn(const char *name, MenuLayer *l)
 // FUNC 0x001C2668 gt2k_menu::PageLayout::findObjectIn
 MenuLayoutItem *PageLayout::findObjectIn(const char *name, MenuLayer *l)
 {
-    MenuLayoutItem **found = find_item(l->objects, l->objectCount, name);
+    MenuLayoutItem * EE_PTR *found = find_item(l->objects, l->objectCount, name);
     if (found != 0)
         return *found;
     return 0;
@@ -236,7 +236,7 @@ MenuLayoutItem *PageLayout::findPageItem(const char *name)
 {
     MenuPage *p = page;
     if (p != 0) {
-        MenuLayoutItem **found = find_item(p->items, p->itemCount, name);
+        MenuLayoutItem * EE_PTR *found = find_item(p->items, p->itemCount, name);
         if (found != 0)
             return *found;
     }
@@ -494,7 +494,7 @@ MenuLayoutItem *PageLayout::findAnyItem(const char *name)
     MenuPage *p = page;
     if (p == 0)
         return 0;
-    MenuLayoutItem **found = find_item(p->items, p->itemCount, name);
+    MenuLayoutItem * EE_PTR *found = find_item(p->items, p->itemCount, name);
     if (found == 0) {
         for (int i = 0; i < p->layerCount; i++) {
             found = find_item(p->layers[i]->items, p->layers[i]->itemCount, name);
@@ -517,11 +517,11 @@ MenuLayoutItem *PageLayout::findAnyItem(const char *name)
  * ref/MATCHING.md, ref/matching/u064/notes.md). */
 
 // FUNC 0x001C2FA8 gt2k_menu::find_page
-MenuPage **find_page(MenuPage **table, int count, const char *key)
+MenuPage * EE_PTR *find_page(MenuPage * EE_PTR *table, int count, const char *key)
 {
     if (count <= 0)
         return 0;
-    MenuPage **entry = &table[count / 2];
+    MenuPage * EE_PTR *entry = &table[count / 2];
     const char *name = (*entry)->name;
     for (int i = 0; ; i++) {
         if ((s8)key[i] != (s8)name[i]) {
@@ -543,11 +543,11 @@ MenuPage **find_page(MenuPage **table, int count, const char *key)
 }
 
 // FUNC 0x001C3040 gt2k_menu::find_layer
-MenuLayer **find_layer(MenuLayer **table, int count, const char *key)
+MenuLayer * EE_PTR *find_layer(MenuLayer * EE_PTR *table, int count, const char *key)
 {
     if (count <= 0)
         return 0;
-    MenuLayer **entry = &table[count / 2];
+    MenuLayer * EE_PTR *entry = &table[count / 2];
     const char *name = (*entry)->name;
     for (int i = 0; ; i++) {
         if ((s8)key[i] != (s8)name[i]) {
@@ -570,11 +570,11 @@ MenuLayer **find_layer(MenuLayer **table, int count, const char *key)
 
 /* Used for the plain items of a layer (findItem). */
 // FUNC 0x001C30D8 gt2k_menu::find_layer_item
-MenuLayoutItem **find_layer_item(MenuLayoutItem **table, int count, const char *key)
+MenuLayoutItem * EE_PTR *find_layer_item(MenuLayoutItem * EE_PTR *table, int count, const char *key)
 {
     if (count <= 0)
         return 0;
-    MenuLayoutItem **entry = &table[count / 2];
+    MenuLayoutItem * EE_PTR *entry = &table[count / 2];
     const char *name = (*entry)->name;
     for (int i = 0; ; i++) {
         if ((s8)key[i] != (s8)name[i]) {
@@ -597,11 +597,11 @@ MenuLayoutItem **find_layer_item(MenuLayoutItem **table, int count, const char *
 
 /* Used for the page's items, the layers' objects and findAnyItem. */
 // FUNC 0x001C3170 gt2k_menu::find_item
-MenuLayoutItem **find_item(MenuLayoutItem **table, int count, const char *key)
+MenuLayoutItem * EE_PTR *find_item(MenuLayoutItem * EE_PTR *table, int count, const char *key)
 {
     if (count <= 0)
         return 0;
-    MenuLayoutItem **entry = &table[count / 2];
+    MenuLayoutItem * EE_PTR *entry = &table[count / 2];
     const char *name = (*entry)->name;
     for (int i = 0; ; i++) {
         if ((s8)key[i] != (s8)name[i]) {
