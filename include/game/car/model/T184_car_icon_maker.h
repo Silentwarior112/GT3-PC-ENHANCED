@@ -26,16 +26,10 @@ class RaceOrganization;                     /* T125_race_organization.h */
 class type_info;                            /* T548 */
 
 
-/* ? name (u061).  The texture registers of a GSBuffer the car models
- * reflect (environment map): GSBuffer::makeTexRegs fills `regs',
- * modelset_set_env_tex takes &regs (T451).  0x50 bytes: the three frames
- * that hold one keep 0x50 for it up to the next local (RacePS2Base::
- * drawCars sp+0x00, drawCarReflections sp+0x40, CarIconMaker::drawIcon
- * sp+0x13B0); makeTexRegs writes only the first 0x28 (u045 / u061: u64
- * q[10]). */
+/* The secondary texture table shared by body and wheel draws. makeTexRegs
+ * fills the environment slot and drawWheelTexture fills the wheel-face slot. */
 struct GsTexPacket {
-    GsTexRegs regs;                         /* 0x00 */
-    u8        unk_28[0x28];                 /* 0x28 (? a second GsTexRegs) */
+    GsTexRegs regs[2]{};                    /* 0x00 environment, 0x28 wheel face */
 };
 EGCS_SIZE(GsTexPacket, 0x50);
 

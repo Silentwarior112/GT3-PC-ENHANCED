@@ -20,6 +20,7 @@ add_library(gt3_vulkan STATIC ${GT3PC_ROOT}/src/platform/vulkan/context.cpp
     ${GT3PC_ROOT}/src/engine/pgl/native/pgl_state_gs.cpp
     ${GT3PC_ROOT}/src/engine/pgl/native/pgl_state_prim.cpp
     ${GT3PC_ROOT}/src/engine/pgl/native/pgl_math.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/native/model_layers.cpp
     ${GT3PC_ROOT}/src/engine/pgl/native/vif_model.cpp
     ${GT3PC_ROOT}/src/engine/pgl/native/gs_tex_decode.cpp
     ${GT3PC_ROOT}/src/engine/pgl/native/gs_tex1.cpp
@@ -116,6 +117,9 @@ target_compile_definitions(vulkan_test PRIVATE GT3PC_VULKAN_SHADER_DIR="${vk_sha
 add_dependencies(vulkan_test gt3_vulkan_shaders)
 
 if(BUILD_TESTING)
+    add_executable(model_layers_test ${GT3PC_ROOT}/tools/vulkan/model_layers_test.cpp)
+    target_link_libraries(model_layers_test PRIVATE gt3_strip_builder gt3_vulkan)
+    add_test(NAME model_packet_layers COMMAND model_layers_test)
     add_executable(strip_builder_test ${GT3PC_ROOT}/tools/vulkan/strip_builder_test.cpp)
     target_link_libraries(strip_builder_test PRIVATE gt3_strip_builder gt3_vulkan)
     add_test(NAME generated_strip_packets COMMAND strip_builder_test)

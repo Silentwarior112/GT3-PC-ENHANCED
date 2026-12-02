@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Compare real CarModel draws on the Linux i686 and x64 Vulkan builds (US v1.10 disc)."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import re
+import subprocess
+from tempfile import TemporaryDirectory
+
+from gt3vol import Volume
+
+
+CARS = ('cars/day/am0006', 'cars/night/am0006', 'cars/day/ho0022', 'cars/day/li0002', 'cars/day/la0008')
+SCENES = ('rear', 'paint', 'braking', 'no-reflection', 'middle', 'far', 'front', 'animated', 'restored')
+
+
+def verify(vol, bins, output, inputs):
+    envmap = inputs / 'reflection.img'
+    envmap.write_bytes(vol.read('race/reflection.img'))
+    for name in CARS:
+        car = inputs / name.rsplit('/', 1)[1]
+        car.write_bytes(vol.read(name))
+        results = []
+        for arch, binary in bins:
+            folder = output / arch / name
+            result = subprocess.run([binary, car, envmap, folder], text=True, stdout=subprocess.PIPE,
+                                    env={**os.environ, 'GT3PC_VULKAN_VALIDATION': '1'}, check=True)
+            if 'validation errors=0 warnings=0' not in result.stdout:
+                raise RuntimeError(f'{arch} {name}: Vulkan validation failed')
+            values = {scene: (int(packets), int(pixels)) for scene, packets, pixels in
+                      re.findall(r'^(\S+) packets=(\d+) changed_pixels=(\d+)$', result.stdout, re.M)}
+            if set(values) != set(SCENES) or any(packets <= 0 for packets, _ in values.values()):
+                raise RuntimeError(f'{arch} {name}: incomplete game draw')
+            hashes = {}
+            for scene in SCENES:
+                with (folder / f'{scene}.png').open('rb') as f:
+                    hashes[scene] = hashlib.file_digest(f, 'sha256').digest()
+            changes = {'braking', 'no-reflection', 'middle', 'far', 'front'}
+            if car.name in ('am0006', 'ho0022'):
+                changes.add('paint')
+            if car.name == 'la0008':
+                changes.add('animated')
+            for scene, (_, pixels) in values.items():
+                if (pixels > 0) != (scene in changes) or (hashes[scene] != hashes['rear']) != (scene in changes):
+                    raise RuntimeError(f'{arch} {name}: unexpected {scene} result ({pixels} pixels)')
+            results.append((values, hashes))
+        if results[0] != results[1]:
+            raise RuntimeError(f'{name}: the two builds disagree on images or packet counts')
+        print(f'{name}: all {len(SCENES)} captures match')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('volume', type=Path)
+    parser.add_argument('--reference', type=Path, default=Path('build/linux/bin/model_draw_test'))
+    parser.add_argument('--candidate', type=Path, default=Path('build/linux-x64-game/bin/model_draw_test'))
+    parser.add_argument('--output', type=Path, help='keep PNG captures under this directory')
+    args = parser.parse_args()
+    with TemporaryDirectory(prefix='gt3-model-') as temp:
+        verify(Volume(args.volume), [('i686', args.reference.resolve()), ('x64', args.candidate.resolve())],
+               args.output.resolve() if args.output else Path(temp) / 'captures', Path(temp))

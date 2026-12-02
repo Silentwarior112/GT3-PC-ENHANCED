@@ -257,6 +257,7 @@ add_library(gt3_render STATIC
     engine/pgl/native/gs_tex_layout.cpp
     engine/pgl/native/gs_tex_space.cpp
     engine/pgl/native/gs_imgs.cpp
+    engine/pgl/native/model_layers.cpp
     engine/pgl/native/vif_model.cpp
 )
 target_include_directories(gt3_render PUBLIC ${GT3PC_ROOT}/src)

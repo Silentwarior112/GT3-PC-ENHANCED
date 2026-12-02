@@ -656,8 +656,8 @@ void RacePS2Base::drawCars(GSBuffer *envBuf, int lod, int tyreBlur, f32 t)
     envTex.copy(envBuf);
     if (course->runway->hasLights != 0)
         envTex.allocVram();
-    envTex.makeTexRegs(&envRegs.regs);
-    modelset_set_env_tex(&envRegs.regs);
+    envTex.makeTexRegs(envRegs.regs);
+    modelset_set_env_tex(envRegs.regs);
 
     RaceEntryCar *target = cm->views[cm->current].targetInfo.car[0];
     const int pcCockpit = lod != 2 ? cm->pcCockpit() : 0;   /* PC: not the mirror's (lod 2); 1 or 2: the slot */
@@ -897,8 +897,8 @@ void RacePS2Base::drawCarReflections(GSBuffer *envBuf, f32 t)
     f32 eyeZ = cm->getPositionZ();
     entries->sortByDistance(eyeX, eyeY, eyeZ);
     GsTexPacket envRegs;                                                    /* sp+0x40 */
-    envBuf->makeTexRegs(&envRegs.regs);
-    modelset_set_env_tex(&envRegs.regs);
+    envBuf->makeTexRegs(envRegs.regs);
+    modelset_set_env_tex(envRegs.regs);
     /* PC: the reflection's own detail ([Graphics] ReflectionDetail, game/app/
      * pc_detail.h), whatever the levels of detail: the original's (LOD 2
      * below, the tyre cylinders) or the full detail.  32 cars at the full

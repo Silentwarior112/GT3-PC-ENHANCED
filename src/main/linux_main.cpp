@@ -1,3 +1,4 @@
+#include "platform/linux/kms_scanout.h"
 #include <windows.h>
 #include <SDL3/SDL.h>
 #include "pc_static_init.h"
@@ -144,15 +145,7 @@ int main(int argc,char **argv)
         if(strcmp(argv[i],"--capture-on-exit")==0)setenv("GT3PC_CAPTURE_ON_EXIT","1",1);
         if(strcmp(argv[i],"--test-keys")==0 && i+1<argc)setenv("GT3PC_TEST_KEYS",argv[++i],1);
     }
-    // Mesa's tiled KMS framebuffers can be rejected on 32-bit AMD drivers.
-    // A GPU blit to a linear scanout buffer keeps scene rendering native.
-    // Preserve other Mesa debug options; allow the direct path explicitly.
-    auto scanout=getenv("GT3PC_KMS_SCANOUT");
-    if(!scanout || strcmp(scanout,"native")!=0){
-        auto current=getenv("MESA_VK_WSI_DEBUG");std::string options=current?current:"";
-        if(!options.empty())options+=',';options+="buffer";
-        setenv("MESA_VK_WSI_DEBUG",options.c_str(),1);
-    }
+    linux_host::configure_kms_scanout();
     // Native workers live until process exit. A library calling exit()
     // must not destroy condition variables while those workers wait on them.
     std::atexit([]{std::_Exit(exit_status);});
@@ -174,5 +167,11 @@ int main(int argc,char **argv)
     if(test)diagnostic.join();
     else {gamepad::shutdown();audio::shutdown();play_time::stop();}
     if(system_menu::restart_requested())restart(argc,argv);
+#if defined(GT3PC_NATIVE_VULKAN)
+    // Game workers live until process exit. Finish their GPU work and keep
+    // them outside Vulkan while exit handlers tear down the driver and layers.
+    std::lock_guard<std::recursive_mutex> stopRendering(gpu::mutex());
+    gpu::vk_context().wait_idle();
+#endif
     pclog::close();fflush(nullptr);exit_status=code;std::exit(code);
 }

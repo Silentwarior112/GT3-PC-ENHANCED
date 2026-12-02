@@ -559,8 +559,10 @@ void RaceTirePacket::draw(int blurPasses, f32 spinRad, f32 glow, f32 blur)
     WheelFile2 *pcMenu = callback.lod < RACE_TIRE_HEXAGON ? pc_menu_wheel_now() : NULL;
     GSBuffer faceBuf;                       /* sp+0x00 */
     TexSet faceTex;                         /* sp+0x40 */
-    if (m->faceVisible != 0 && pcMenu == NULL)
-        drawWheelTexture(&faceBuf, &faceTex, blurPasses, blur);
+    /* The level-two packet submits the textured hexagon even facing away.
+     * Its state is read before GPU culling. A hidden face needs no blur. */
+    if (pcMenu == NULL && (m->faceVisible || hexagon))
+        drawWheelTexture(&faceBuf, &faceTex, m->faceVisible ? blurPasses : 0, blur);
     {
         GSBuffer treadBuf;                  /* sp+0x80 */
         drawTreadBlur(&treadBuf, blurPasses, blur);

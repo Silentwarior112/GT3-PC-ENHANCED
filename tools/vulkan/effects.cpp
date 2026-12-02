@@ -73,6 +73,13 @@ std::vector<uint8_t> effects_test(gt3vk::Context &context,bool &correct)
         verify("green byte plane",pixel(renderer,0x1000),0xbf000000);
         verify("blue byte plane",pixel(renderer,0x1800),0x9f000000);
 
+        ir::CmdList resized;
+        add<ir::CmdPfxSplit>(resized,ir::CMD_PFX_SPLIT)={0,0,0x1000,0x1800,32,32};
+        renderer.execute(resized);
+        verify("resized source used as red plane",pixel(renderer,0),0x7f000000);
+        verify("green after resizing the source",pixel(renderer,0x1000),0xbf000000);
+        verify("blue after resizing the source",pixel(renderer,0x1800),0x9f000000);
+
         ir::CmdList plane;
         add<ir::CmdUpload>(plane,ir::CMD_UPLOAD)={0x3000,1,0,0,0,16,16,palette};
         reg(plane,gs::REG_FRAME,(1ull<<16)|(0x2000/32));reg(plane,gs::REG_CLAMP,5);

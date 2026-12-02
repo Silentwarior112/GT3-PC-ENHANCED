@@ -11,6 +11,7 @@
 #include <functional>
 #include <optional>
 #include <tuple>
+#include <unordered_map>
 #include <mutex>
 
 namespace gt3vk {
@@ -40,6 +41,8 @@ public:
     void init_depth(const std::vector<uint32_t> &copy,const std::vector<uint32_t> &color){draw_.init_depth(copy,color);}
     void overlay(const OverlayVertex *vertices,size_t count);
     void model_written(const void *model){models_.erase(model);}
+    void model_loaded(const void *model){model_written(model);modelLayers_.erase(model);}
+    void model_set_loaded(const void *const *packets, int count, gt3::AssetView file = {});
     void begin_frame();
     void execute(const pglr::CmdList &commands,const SubLookup &subList={});
     // Present the entire GS color surface into the current swapchain image.
@@ -83,7 +86,7 @@ private:
     void tri16(const pglr::CmdTri16 &command);
     void model(const pglr::CmdModel &command, const pglr::CmdList &list);
     void vu1(const PglrVu1 &vu,uint32_t prim,const gt3vif::Vertex *vertices,size_t vertexCount,
-              const uint32_t *indices,size_t indexCount,const PglrModelPart *part=nullptr,int format=0);
+              const uint32_t *indices,size_t indexCount,const PglrModelPart *part=nullptr,int format=0,int layer=0);
     void upload(const pglr::CmdUpload &command);
     void uploaded(const gstex::Transfer &transfer);
     void written(RenderTarget &target,uint8_t channels=15);
@@ -107,6 +110,7 @@ private:
     uint64_t textureRequests_=0,textureHits_=0,textureMisses_=0;
     struct Model {gt3vif::Mesh mesh;uint64_t tableHash=0,dataHash=0,checkedFrame=~0ull;bool changing=false;};
     std::map<const void *,Model> models_;
+    std::unordered_map<const void *,int> modelLayers_;
     // The loader may reuse a car buffer immediately after its last list is
     // consumed. Scope decoded meshes to the immutable file's ownership.
     using WeakFile = std::weak_ptr<const std::vector<uint8_t>>;

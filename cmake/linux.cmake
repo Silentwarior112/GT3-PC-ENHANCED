@@ -117,6 +117,11 @@ if(BUILD_TESTING)
     add_executable(sndgame ${sound_tools}/sndgame.cpp ${sound_tools}/banks.cpp $<TARGET_OBJECTS:sndgame_driver>)
     link_game_driver(sndgame)
     set(layout_tools ${GT3PC_ROOT}/tools/linux_host)
+    add_executable(model_draw_test ${layout_tools}/model_draw.cpp ${layout_tools}/model_scene.cpp)
+    set_source_files_properties(${layout_tools}/model_scene.cpp PROPERTIES
+        COMPILE_OPTIONS "${GT3_DECOMP_OPTIONS}" COMPILE_DEFINITIONS GT3_PC=1)
+    link_game_driver(model_draw_test)
+    add_dependencies(model_draw_test gt3_vulkan_shaders)
     add_executable(disc_layout_test ${layout_tools}/disc_layout_test.cpp ${layout_tools}/disc_layout_driver.cpp)
     set_source_files_properties(${layout_tools}/disc_layout_driver.cpp PROPERTIES
         COMPILE_OPTIONS "${GT3_DECOMP_OPTIONS}" COMPILE_DEFINITIONS GT3_PC=1)

@@ -165,8 +165,8 @@ void CarIconMaker::drawIcon(int car, GSBuffer *out)
     gs_set_clear_color_f(0.0f, 0.0f, 0.0f, 1.0f);
     gs_clear_buffers(PGL_CLEAR_COLOR);
     GsTexPacket envTex;                                 /* sp+0x13B0 */
-    env.makeTexRegs(&envTex.regs);
-    modelset_set_env_tex(&envTex.regs);
+    env.makeTexRegs(envTex.regs);
+    modelset_set_env_tex(envTex.regs);
 
     /* the model, 128 x 64 with depth */
     /* Plain ints, not constants: retail keeps halfW in fp and rematerialises

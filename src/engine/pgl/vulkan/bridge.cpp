@@ -87,8 +87,8 @@ void models_written(const void *model)
 {
     gpu::invalidate_model(model);
 }
-void models_loaded(const void *model){models_written(model);}
-void models_set_loaded(const void *const *models,int count){for(int i=0;i<count;i++)models_written(models[i]);}
+void models_loaded(const void *model){gpu::invalidate_model(model,true);}
+void models_set_loaded(const void *const *models,int count){gpu::model_set_loaded(models,count);}
 bool flare_log(bool){auto setting=getenv("GT3PC_FLARE_LOG");return setting && atoi(setting);}
 
 void show()

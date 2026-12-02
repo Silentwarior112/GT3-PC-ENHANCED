@@ -1,3 +1,4 @@
+#include "platform/linux/kms_scanout.h"
 // KMS validation of the direct Vulkan backend, independent of the game/DXVK.
 #include "platform/vulkan/context.h"
 #include "engine/pgl/vulkan/draw.h"
@@ -77,8 +78,7 @@ int main(int argc,char **argv)
         else{fprintf(stderr,"Usage: vulkan_test [--no-validation] [--game-shaders | --commands | --vu1 | --effects | --cars FIRST SECOND [--brakes FILE]] [--output <capture.ppm>]\n");return 2;}
     }
     if(brakes && !firstCar){fprintf(stderr,"--brakes requires --cars FIRST SECOND\n");return 2;}
-    auto scanout=getenv("GT3PC_KMS_SCANOUT");
-    if(!scanout || strcmp(scanout,"native")!=0){auto current=getenv("MESA_VK_WSI_DEBUG");std::string value=current?current:"";if(!value.empty())value+=',';value+="buffer";setenv("MESA_VK_WSI_DEBUG",value.c_str(),1);}
+    linux_host::configure_kms_scanout();
     SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER,"kmsdrm",SDL_HINT_OVERRIDE);
     SDL_Window *window=nullptr;
     try{

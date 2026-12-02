@@ -66,7 +66,10 @@ void GsRenderer::pfx_split(const pglr::CmdPfxSplit &command)
 {
     targets_.end_rendering();auto source=targets_.find(command.src);if(!source)return;
     // Store each captured channel in the alpha byte that T8H/T4H reads.
-    const auto &image=targets_.sample(*source);uint32_t colors[256];for(unsigned i=0;i<256;i++)colors[i]=i<<24;
+    // A channel can reuse the source GS address at a different size. Keep
+    // its sampled handles when get() retires the old image for this frame.
+    const Image image=targets_.sample(*source);
+    uint32_t colors[256];for(unsigned i=0;i<256;i++)colors[i]=i<<24;
     auto pal=context_.create_image({256,1},VK_FORMAT_R8G8B8A8_UNORM,VK_IMAGE_USAGE_TRANSFER_DST_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
     try{
         draw_.upload_rgba(context_.commands(),pal,(const uint8_t *)colors);

@@ -269,17 +269,19 @@ static inline void gs_put_tag(u32 *p, u32 tag)
 
 /* The packet headers (gfx_begin_packet / gfx_begin_subpacket). */
 typedef struct GsFrameHeader {
-    u32 *vif1Chain;         /* 0x00 */
-    u32 *gifChain;          /* 0x04 */
-    u32 *save0;             /* 0x08 */
-    u32 *save1;             /* 0x0C */
+    u32 * EE_PTR vif1Chain;         /* 0x00 */
+    u32 * EE_PTR gifChain;          /* 0x04 */
+    u32 * EE_PTR save0;             /* 0x08 */
+    u32 * EE_PTR save1;             /* 0x0C */
 } GsFrameHeader;
 
 typedef struct GsSubPacketHeader {
-    u32 *vif1Chain;         /* 0x00 */
-    u32 *gifChain;          /* 0x04 */
+    u32 * EE_PTR vif1Chain;         /* 0x00 */
+    u32 * EE_PTR gifChain;          /* 0x04 */
     u64  written;           /* 0x08 the registers the sub-packet emitted */
 } GsSubPacketHeader;
+static_assert(sizeof(GsFrameHeader) == 16 && offsetof(GsFrameHeader, save1) == 12, "frame DMA header");
+static_assert(sizeof(GsSubPacketHeader) == 16 && offsetof(GsSubPacketHeader, written) == 8, "subpacket DMA header");
 
 /* "A packet is active": packetOpen or subPacketOpen. */
 #define GS_PACKET_ACTIVE(ctx) ((ctx)->packetOpen || (ctx)->subPacketOpen)

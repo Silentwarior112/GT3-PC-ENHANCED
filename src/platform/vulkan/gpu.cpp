@@ -51,11 +51,22 @@ std::vector<uint32_t> code(const std::filesystem::path &folder,const char *name)
 std::recursive_mutex &mutex(){return renderMutex;}
 gt3vk::Context &vk_context(){return *context;}
 gt3vk::GsRenderer &renderer(){return *gameRenderer;}
-void invalidate_model(const void *model)
+void invalidate_model(const void *model, bool reloaded)
+{
+    std::lock_guard<std::recursive_mutex> lock(renderMutex);
+    if (gameRenderer) {
+        if (reloaded)
+            gameRenderer->model_loaded(model);
+        else
+            gameRenderer->model_written(model);
+    }
+}
+
+void model_set_loaded(const void *const *packets, int count)
 {
     std::lock_guard<std::recursive_mutex> lock(renderMutex);
     if (gameRenderer)
-        gameRenderer->model_written(model);
+        gameRenderer->model_set_loaded(packets, count);
 }
 
 bool init(void *window)

@@ -1,3 +1,5 @@
+#include "engine/pgl/native/model_depth.h"
+#include "engine/pgl/native/model_layers.h"
 #include "engine/pgl/vulkan/gs.h"
 #include <algorithm>
 #include <cmath>
@@ -23,25 +25,6 @@ bool model_data_hash(const gt3vif::ModelView &model, uint64_t &hash)
         hash = hash_bytes(data, static_cast<size_t>(part.qwc) * 16, hash);
     }
     return true;
-}
-void depth_from_w(const PglrVu1 &vu,pglr::Vu1Inst &instance)
-{
-    // Preserve the perspective depth reconstruction used by the Windows
-    // backend: derive Z from eye distance, avoiding transformed Z cancellation.
-    const auto *m=vu.m;double ww=0,zw=0,zz=0;
-    for(unsigned r=0;r<3;r++){ww+=(double)m[r*4+3]*m[r*4+3];zw+=(double)m[r*4+2]*m[r*4+3];zz+=(double)m[r*4+2]*m[r*4+2];}
-    if(ww<=1e-20)return;
-    double a=zw/ww,residual=0;
-    for(unsigned r=0;r<3;r++){double d=m[r*4+2]-a*m[r*4+3];residual+=d*d;}
-    if(residual>1e-10*zz)return;
-    double b=m[14]-a*m[15];
-    if(vu.projZ[2]!=0){
-        double ap=vu.projZ[0],bp=vu.projZ[1];
-        if(std::fabs(a-ap)<=1e-5*std::fabs(ap) &&
-            std::fabs((m[14]-ap*m[15])-bp)<=1e-5*(std::fabs(m[14])+std::fabs(ap*m[15])+std::fabs(bp))){a=ap;b=bp;}
-    }
-    instance.zFromW[0]=(float)(vu.viewScale[2]*a+vu.viewCenter[2]);
-    instance.zFromW[1]=(float)(vu.viewScale[2]*b);instance.zFromW[2]=1;
 }
 void lighting(uint32_t program,int32_t &mode,int32_t &exponent)
 {
@@ -76,7 +59,7 @@ void strip_indices(std::vector<uint32_t> &indices,unsigned first,unsigned count)
 }
 }
 void GsRenderer::vu1(const PglrVu1 &vu,uint32_t prim,const gt3vif::Vertex *vertices,size_t vertexCount,
-    const uint32_t *indices,size_t indexCount,const PglrModelPart *part,int format)
+    const uint32_t *indices,size_t indexCount,const PglrModelPart *part,int format,int layer)
 {
     if(!vu.prog || !indexCount)return;
     raw_register(0,prim);
@@ -104,7 +87,7 @@ void GsRenderer::vu1(const PglrVu1 &vu,uint32_t prim,const gt3vif::Vertex *verti
     pglr::Vu1Inst instance{};instance.texW=draw->texW;instance.texH=draw->texH;instance.flat=state.prim.iip?0:1;
     instance.texRect[0]=draw->ps.texX0;instance.texRect[1]=draw->ps.texY0;
     instance.texRect[2]=draw->ps.texInvW;instance.texRect[3]=draw->ps.texInvH;instance.lightBase=-1;
-    depth_from_w(vu,instance);
+    pglr::vu1_depth(vu,layer,instance);
     const unsigned offset=vu.prog>=0x33e?vu.prog-0x33e:vu.prog-0x320;
     unsigned cull=offset==0x0a?1:offset==0x14?2:0;
     if((vu.viewScale[0]<0)!=(vu.viewScale[1]>0))if(cull)cull=3-cull;
@@ -143,6 +126,17 @@ void GsRenderer::tri16(const pglr::CmdTri16 &command)
     for(unsigned t=0;t<(unsigned)command.nTris;t++)indices.insert(indices.end(),{3*t+2,3*t,3*t+1});
     vu1(command.vu,command.prim,vertices.data(),vertices.size(),indices.data(),indices.size());
 }
+void GsRenderer::model_set_loaded(const void *const *packets, int count, gt3::AssetView file)
+{
+    for (const auto &entry : gt3vif::modelLayers(packets, count, file)) {
+        const void *packet = packets[entry.packet];
+        if (entry.layer)
+            modelLayers_[packet] = entry.layer;
+        else
+            modelLayers_.erase(packet);
+    }
+}
+
 void GsRenderer::model(const pglr::CmdModel &command, const pglr::CmdList &list)
 {
     gt3vif::ModelView model;
@@ -183,13 +177,15 @@ void GsRenderer::model(const pglr::CmdModel &command, const pglr::CmdList &list)
         }
         mesh=&cached.mesh;
     }
+    auto found = modelLayers_.find(command.part.model);
+    int layer = found == modelLayers_.end() ? 0 : found->second;
     for(const auto &batch:mesh->batches){
         if(batch.part!=command.part.part || !batch.indexCount)continue;
         std::vector<uint32_t> indices(batch.indexCount);
         for(unsigned i=0;i<batch.indexCount;i++)indices[i]=mesh->indices[batch.firstIndex+i]-batch.firstVertex;
         auto prim=(batch.prim&~command.part.primMask)|(command.part.primAttr&command.part.primMask);
         vu1(command.vu,prim,mesh->vertices.data()+batch.firstVertex,batch.vertexCount,indices.data(),indices.size(),
-            &command.part,mesh->mode>>5);
+            &command.part,mesh->mode>>5,layer);
     }
 }
 }

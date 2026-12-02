@@ -21,12 +21,12 @@ The standalone executable links the game, Linux scheduler, media libraries and V
 
 | Subsystem | Status | Current evidence | Next acceptance check |
 | --- | --- | --- | --- |
-| Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. The full i686 and x64 builds each pass ten tests. The x64 component build passes eight. | Repeat on a second Linux installation. |
+| Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. The full i686 and x64 builds each pass eleven tests. The x64 component build passes nine. | Repeat on a second Linux installation. |
 | File addresses and fixed layouts | Verified for the sampled US v1.10 disc layouts | The i686 and x64 game loaders produced matching fingerprints for 245 files at each of two load addresses. The independent byte fixtures check record sizes, high saved bases, compact menu variants and repeated relocation. | Extend the corpus to another disc revision, standalone image packs and localized text. |
 | VIF model inspection | Verified for sampled formats | `mdldump` traverses GTM1, wheel, car, course, sprite and bare VIF data without rewriting the file. Real-data comparisons are recorded below. | Add other regions and runtime-generated model packets to the comparisons. |
-| Game model loading and drawing | Partial | Six disc cars draw a body plus front and rear wheel assemblies on x64. Changing wheel spin changes both wheels independently of the body. Reloads and captures match i686. | Connect the mutable ModelSet interpreter and its material, reflection and animation state to a live car draw. |
+| Game model loading and drawing | Verified for sampled US v1.10 cars and Arcade | The game’s GTM1 interpreter drew 45 byte-identical i686 and x64 captures covering paint, brake lamps, reflections, animation, camera angle and three detail levels. Live Arcade draws reached the same car-body packet on both architectures. Six cars also passed the separate body and axle comparison. | Extend to wet-road reflections, more replay cameras and another disc revision. |
 | Generated tire, brake and meter packets | Partial | T448 emits movable VIF packets. T462 tread, faces and shadow geometry and T449 disc and caliper packets and poses match the i686 game. Vulkan executes the tread callback’s wrap state and draws textured brakes from queued pose snapshots. | Integrate drivetrain tire profiles and wheel clearance, then compare shadows, brake glow, blur and distance levels in a race. Port the meter packet callers. |
-| Textures, palettes and fonts | Partial | Live menus, car and track textures, font alignment and animated Tex1 palette records work on the tested Arcade and rally demo routes. Fixtures also cover reloads and wheel-face texture selection. | Check paint changes, additional animated palettes and fonts from other regions. |
+| Textures, palettes and fonts | Partial | Live menus, car and track textures, font alignment and animated Tex1 palette records work on the tested Arcade and rally demo routes. Disc fixtures also cover reloads, car paint and wheel-face texture selection. | Check additional animated palettes and fonts from other regions. |
 | Vulkan rendering and KMS presentation | Verified in an Arcade race | Live 3840×2160 KMS captures show the track, rival cars, rear-view mirror, minimap, rank and instruments on RADV. | Check more courses, weather, split-screen and replay views. |
 | EE scheduling | Verified through race startup and driving | Loader, pad, audio, render and physics workers ran together. The Linux scheduler suite passes with the x64 game stack allocator. | Repeat race changes and exercise memory pressure. |
 | Heap, startup and runtime ABI | Verified on the tested route | A 768 MiB low-address arena, guarded game-thread stacks, fixed-size disc records and native callback arguments support a playable race. | Audit remaining pointer casts in less-used game modes and save paths. |
@@ -55,7 +55,7 @@ The production loaders rewrite 32-bit EE address words in game-owned memory. The
 ## Next game checks
 
 1. Complete an event, return to the menus and enter another race in the same process. Check save and replay interoperability in both directions with i686.
-2. Compare wheel and car rendering across camera angles and detail levels, including shadow, brake glow and paint variants.
+2. Compare wheel shadows, brake-disc heat and motion blur at race speeds. Extend the body comparison to wet-road reflections and replay camera cuts.
 3. Repeat the standalone tests with another supported disc, a physical controller and a second GPU.
 
 ## Using PCSX2 as a reference
@@ -170,4 +170,33 @@ To repeat the disc comparison, build both Linux game presets with testing enable
 cmake --build --preset linux --target disc_layout_test sndgame pssdump
 cmake --build --preset linux-x64-game --target disc_layout_test sndgame pssdump
 python3 tools/verify_x64_disc.py /path/to/GT3.VOL
+```
+
+### 2026-12-02 — game model loading and drawing
+
+The comparison used four cars from the US v1.10 disc, including both the day and night versions of `am0006`. Each run relocated the car from disc, attached its body with `CarModel::setModel` and drew through `CarModel::draw`, the GTM1 command interpreter and the direct Vulkan renderer. It used the disc’s race reflection texture. Each of the 45 corresponding 640×448 PNG captures matched byte for byte between i686 and x64 on the same RADV GPU. Vulkan validation reported zero errors and warnings in both builds.
+
+| Change from the reference pose | Observed on both builds |
+| --- | --- |
+| Switch paint | The day `am0006` changed 58,587 pixels and its night version changed 58,563. A single-paint car kept its original image. |
+| Light the brake lamps | The day `am0006` changed 511 pixels, `ho0022` changed 567 and `li0002` changed 1,013. |
+| Fade the environment reflection | The day `am0006` changed 27,201 pixels. |
+| Select the middle or far level of detail | The day `am0006` changed 57,878 and 69,112 pixels respectively. |
+| Rotate the camera | The opposite three-quarter view of the day `am0006` changed 111,273 pixels. |
+| Advance the model animation | After 21 animation ticks, 2,537 pixels changed on `la0008`. Restoring the starting state reproduced the original capture on all five files. |
+
+The Vulkan renderer now uses the model’s packet order to draw coincident surfaces, including a brake-light overlay on a lens. The disk-free `model_packet_layers` test checks overlapping triangles, winding order, duplicate packets, reloading and the depth adjustment. It also passed on x64 with AddressSanitizer and UndefinedBehaviorSanitizer. The Vulkan VU1 test submits two coincident packets under a strict greater-than depth test. On both architectures the red channel read 127 with the lens alone winning the test, 0 with the overlay registered, and 127 again after reloading its packet. The frame and subpacket headers also have size and offset assertions for their 16-byte DMA slots.
+
+In a six-car Arcade race, both architectures reached the same body through `RacePS2Base::drawCars`, `RaceCarModel::drawBody` and `CarModel::draw`. Its ModelSet had 7 parts, 47 packets, 9 materials and 15 colors. Both selected paint 12 and submitted part 0 with the diffuse VU1 program (0x185). Both final 66-second runs switched to chase view, captured the player car at 3840×2160 and exited normally with Vulkan validation enabled and no validation messages. The live comparison checks the draw path. The controlled comparison above checks exact pixels.
+
+The race also exposed a wheel-face register read before initialization. The level-two wheel still submits its hexagon facing away. It now binds the still face before culling. The disc driver checks the entire register block against the selected wheel texture after starting the slot with a sentinel. A separate Vulkan readback test covers the race post-processing pass that reuses a source address for a smaller output. All three color channels retained their original values. The Linux launcher now waits for the Vulkan queue and holds the render lock through process exit so a model draw cannot race the validation layer’s teardown.
+
+To repeat the image comparison, build the two game drivers, then run them sequentially on a KMS console with Vulkan validation installed. Pass `--output DIRECTORY` to keep all captures.
+
+```sh
+cmake --build --preset linux --target model_draw_test
+cmake --build --preset linux-x64-game --target model_draw_test
+python3 tools/verify_x64_models.py /path/to/GT3.VOL
+build/linux-x64/bin/vulkan_test --vu1
+build/linux-x64/bin/vulkan_test --effects
 ```

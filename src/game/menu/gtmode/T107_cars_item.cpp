@@ -504,8 +504,8 @@ void CarsItem::drawAll()
     gs_set_clear_color(0x80000000);         /* black, alpha 0x80 */
     gs_clear_buffers(PGL_CLEAR_COLOR);
     GsTexPacket envRegs;                    /* sp+0xC0 (0x50 bytes, as in u045 / u061) */
-    env.makeTexRegs(&envRegs.regs);
-    modelset_set_env_tex(&envRegs.regs);
+    env.makeTexRegs(envRegs.regs);
+    modelset_set_env_tex(envRegs.regs);
     back.setField(PGL_FIELD_FRAME);         /* PC: progressive (the PS2's FRAME_SHIFT: half a line lower on the odd field) */
     back.blit(screen, PGL_FILTER_NEAREST, PGL_FILTER_NEAREST);
     work.blit(screen, PGL_FILTER_NEAREST, PGL_FILTER_NEAREST);

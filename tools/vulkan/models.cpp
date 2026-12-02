@@ -15,6 +15,60 @@ std::vector<uint32_t> code(const char *name)
     auto bytes=file.tellg();if(bytes<=0 || bytes%4)throw std::runtime_error("Invalid SPIR-V size");
     std::vector<uint32_t> result((size_t)bytes/4);file.seekg(0);file.read((char *)result.data(),bytes);return result;
 }
+// Two identical surfaces at the same GS depth. Strict GREATER rejects the
+// second draw until ModelSet registration moves its coincident triangles forward.
+bool overlay_pixels(gt3vk::GsRenderer &renderer, pglr::CmdModel draw, const std::vector<uint8_t> &asset)
+{
+    using namespace pglr;
+    std::vector<uint8_t> pair(asset);
+    pair.insert(pair.end(), asset.begin(), asset.end());
+    const void *packets[] = {pair.data(), pair.data() + asset.size()};
+    for (size_t offset : {size_t(0), asset.size()}) {
+        gt3vif::VifPartRecord part;
+        auto *record = pair.data() + offset + sizeof(gt3vif::VifModelHeader);
+        memcpy(&part, record, sizeof(part));
+        part.data = sizeof(gt3vif::VifModelHeader) + sizeof(part);
+        memcpy(record, &part, sizeof(part));
+    }
+    draw.file = {pair.data(), pair.size()};
+    draw.vu.viewCenter[2] = 8192;
+    const float red = draw.part.light[0][0];
+    for (unsigned pass = 0; pass < 3; ++pass) {
+        bool registered = pass == 1;
+        if (pass == 2)
+            renderer.model_loaded(packets[1]);
+        if (registered)
+            renderer.model_set_loaded(packets, 2, draw.file);
+        CmdList list;
+        auto &regs = *static_cast<CmdRegs *>(list.add(CMD_REGS, sizeof(CmdRegs)));
+        regs = {};
+        regs.mask = (1ull << pgl::gs::REG_FRAME) | (1ull << pgl::gs::REG_ZBUF) | (1ull << pgl::gs::REG_TEST);
+        regs.reg[pgl::gs::REG_FRAME] = (5ull << 16) | (0x2000 / 32);
+        regs.reg[pgl::gs::REG_ZBUF] = (0x3000 + pass * 0x400) / 32;
+        regs.reg[pgl::gs::REG_TEST] = (2u << 17) | (1u << 16); // GEQUAL writes the lens.
+        draw.part.model = packets[0];
+        draw.part.light[0][0] = red;
+        *static_cast<CmdModel *>(list.add(CMD_MODEL, sizeof(draw))) = draw;
+        auto &strict = *static_cast<CmdRegs *>(list.add(CMD_REGS, sizeof(CmdRegs)));
+        strict = {};
+        strict.mask = 1ull << pgl::gs::REG_TEST;
+        strict.reg[pgl::gs::REG_TEST] = (3u << 17) | (1u << 16);
+        draw.part.model = packets[1];
+        draw.part.light[0][0] = 0;
+        *static_cast<CmdModel *>(list.add(CMD_MODEL, sizeof(draw))) = draw;
+        uint32_t pixel = 0;
+        auto *read = static_cast<CmdReadback *>(list.add(CMD_READBACK, sizeof(CmdReadback)));
+        *read = {0x2000, 5, 0, 60, 60, 1, 1, &pixel, nullptr, 0, 0, 0};
+        renderer.execute(list);
+        unsigned r = pixel & 255;
+        bool match = registered ? r == 0 : (r == 127 || r == 128);
+        fprintf(stderr, "Vulkan coincident packets, pass %u: red %u%s\n", pass, r, match ? "" : " FAILED");
+        if (!match)
+            return false;
+    }
+    renderer.model_loaded(packets[0]);
+    return true;
+}
 std::vector<uint8_t> model_commands(gt3vk::Context &context,bool &correct)
 {
     // A small VifModel in the original 32-bit file layout. Its packet
@@ -74,7 +128,10 @@ std::vector<uint8_t> model_commands(gt3vk::Context &context,bool &correct)
             draw->file = {asset.data(), asset.size()};
         draw->part.light[0][0]=0.5f;draw->part.light[0][1]=1;draw->part.light[0][2]=0.25f;draw->part.light[0][3]=1;
         for(auto &v:draw->part.light[1])v=255;
-        renderer.execute(commands);renderer.display(0);result=context.end_frame(true);
+        renderer.execute(commands);
+        if (frame == 0)
+            correct &= overlay_pixels(renderer, *draw, asset);
+        renderer.display(0);result=context.end_frame(true);
         auto size=context.extent();
         const int expected[4][3]={{127,0,0},{0,0,0},{0,0,63},{0,0,0}};
         for(unsigned i=0;i<4;i++){
