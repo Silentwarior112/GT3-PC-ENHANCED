@@ -887,6 +887,10 @@ int RaceTirePacket::virtual_2(int pass)
         gfx_set_texture_regs(texsel_get_table2() + TEX2_WHEEL_FACE);
         return 1;
     case RACE_SHADER_GLOW:
+        // Reflected wheels also submit this strip with their brake face culled.
+        // That path skips the disc draw that would normally load the texture.
+        if (!g_00352AD0)
+            g_00352ACC->loadTexture();
         gfx_set_texture_regs(&g_00352ACC->tex->tex[g_00352ACC->glowTex]);
         gfx_depth_mask(0);
         return 1;

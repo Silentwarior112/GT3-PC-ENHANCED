@@ -1,4 +1,4 @@
-// Direct Vulkan 1.4 device, swapchain and frame submission. No D3D interfaces.
+// Direct Vulkan 1.4 device, swapchain and frame submission.
 #pragma once
 #include <vulkan/vulkan.h>
 #include <atomic>
@@ -60,6 +60,7 @@ public:
 
     VkInstance instance()const{return instance_;}
     VkPhysicalDevice physical_device()const{return physical_;}
+    bool fsr_features()const{return fsrFeatures_;}
     VkDevice device()const{return device_;}
     VkQueue queue()const{return queue_;}
     uint32_t queue_family()const{return queueFamily_;}
@@ -106,6 +107,7 @@ private:
     std::vector<VkSemaphore> presented_;
     std::vector<bool> initialized_;
     unsigned frame_=0,image_=0;
+    bool fsrFeatures_=false;
     bool vsync_=true,recording_=false,rendering_=false,acquireConsumed_=false;
     std::atomic<unsigned> validationErrors_{0},validationWarnings_{0};
 };

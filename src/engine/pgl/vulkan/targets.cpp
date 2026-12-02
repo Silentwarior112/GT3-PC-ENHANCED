@@ -16,10 +16,10 @@ void TargetStore::begin_frame()
     std::vector<uint32_t> expired;
     for(auto &[key,target]:targets_)if(target->freedAt && frame_-target->freedAt>=4)expired.push_back(target->base);
     for(auto base:expired)erase(base);
-    for(auto entry=depthVariants_.begin();entry!=depthVariants_.end();){
+    for(auto entry=variants_.begin();entry!=variants_.end();){
         auto &target=*entry->second;
         if((target.freedAt && frame_-target.freedAt>=4) || frame_-target.lastUse>=120){
-            defer(target.image);defer(target.copy);entry=depthVariants_.erase(entry);++retiredCount_;
+            defer(target.image);defer(target.copy);entry=variants_.erase(entry);++retiredCount_;
         }else ++entry;
     }
 }
@@ -39,12 +39,15 @@ RenderTarget *TargetStore::peek(uint32_t base,bool depth)const
 }
 RenderTarget &TargetStore::get(uint32_t base,VkExtent2D logical,bool depth,float detailX,float detailY)
 {
+    return acquire(base,logical,extent_for(logical,detailX,detailY),depth);
+}
+VkExtent2D TargetStore::extent_for(VkExtent2D logical,float detailX,float detailY)const
+{
     unsigned fieldRows=scaled_ && logical.width>=512 && logical.height<=256?2:1;
     auto limit=context_.properties().limits.maxImageDimension2D;
-    VkExtent2D physical{
+    return {
         (uint32_t)std::clamp(std::ceil(logical.width*scaleX_*detailX-0.01f),1.0f,(float)limit),
         (uint32_t)std::clamp(std::ceil(logical.height*fieldRows*scaleY_*detailY-0.01f),1.0f,(float)limit)};
-    return acquire(base,logical,physical,depth);
 }
 RenderTarget &TargetStore::get_native(uint32_t base,VkExtent2D extent,bool depth)
 {
@@ -54,15 +57,15 @@ RenderTarget &TargetStore::acquire(uint32_t base,VkExtent2D logical,VkExtent2D e
 {
     if(!extent.width || !extent.height)throw std::runtime_error("A GS target must have a nonzero size");
     auto &target=targets_[(base&0x3fff)|(depth?0x4000:0)];
-    if(depth && target && target->image.image &&
+    if(target && (depth || target->retainSizes) && target->image.image &&
         (target->image.extent.width!=extent.width || target->image.extent.height!=extent.height)){
         end_rendering();
-        DepthKey previous{base&0x3fff,target->image.extent.width,target->image.extent.height};
-        DepthKey requested{base&0x3fff,extent.width,extent.height};
-        depthVariants_.emplace(previous,std::move(target));
-        auto found=depthVariants_.find(requested);
-        if(found!=depthVariants_.end()){
-            target=std::move(found->second);depthVariants_.erase(found);target->ownershipDirty=3;
+        DepthKey previous{(base&0x3fff)|(depth?0x4000:0),target->image.extent.width,target->image.extent.height};
+        DepthKey requested{(base&0x3fff)|(depth?0x4000:0),extent.width,extent.height};
+        variants_.emplace(previous,std::move(target));
+        auto found=variants_.find(requested);
+        if(found!=variants_.end()){
+            target=std::move(found->second);variants_.erase(found);target->ownershipDirty=3;
         }
     }
     if(!target){target=std::make_unique<RenderTarget>();target->base=base&0x3fff;target->gsPsm=depth?0x30:0;}
@@ -79,10 +82,28 @@ RenderTarget &TargetStore::acquire(uint32_t base,VkExtent2D logical,VkExtent2D e
             depth?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT);
         if(target->image.image)++retiredCount_;
         defer(target->image);defer(target->copy);target->image=replacement;++created_;
-        target->initialized=false;target->copyGeneration=0;written(*target);
+        target->initialized=false;target->dirty={};target->copyGeneration=0;written(*target);
         target->ownershipDirty=3;
     }
     return *target;
+}
+RenderTarget &TargetStore::promote(RenderTarget &source)
+{
+    auto &low=read(source);
+    bool depth=low.aspect==VK_IMAGE_ASPECT_DEPTH_BIT;
+    source.retainSizes=true;
+    image_barrier(context_.commands(),low,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+    auto &target=get(source.base,source.gsExtent,depth);
+    if(&target==&source)return source;
+    target.retainSizes=true;target.gsPsm=source.gsPsm;target.gsFbw=source.gsFbw;
+    image_barrier(context_.commands(),target.image,VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    VkImageBlit copy{};
+    copy.srcSubresource=copy.dstSubresource={low.aspect,0,0,1};
+    copy.srcOffsets[1]={(int)low.extent.width,(int)low.extent.height,1};
+    copy.dstOffsets[1]={(int)target.image.extent.width,(int)target.image.extent.height,1};
+    vkCmdBlitImage(context_.commands(),low.image,low.layout,target.image.image,target.image.layout,1,&copy,VK_FILTER_NEAREST);
+    target.initialized=true;written(target);
+    return target;
 }
 void TargetStore::erase(uint32_t base)
 {
@@ -91,21 +112,21 @@ void TargetStore::erase(uint32_t base)
         auto found=targets_.find(key);if(found==targets_.end())continue;
         end_rendering();defer(found->second->image);defer(found->second->copy);targets_.erase(found);++retiredCount_;
     }
-    for(auto entry=depthVariants_.begin();entry!=depthVariants_.end();){
+    for(auto entry=variants_.begin();entry!=variants_.end();){
         if(entry->second->base==(base&0x3fff)){
             end_rendering();defer(entry->second->image);defer(entry->second->copy);
-            entry=depthVariants_.erase(entry);++retiredCount_;
+            entry=variants_.erase(entry);++retiredCount_;
         }else ++entry;
     }
 }
 void TargetStore::mark_freed(uint32_t base)
 {
     for(bool depth:{false,true}){auto found=targets_.find((base&0x3fff)|(depth?0x4000:0));if(found!=targets_.end())found->second->freedAt=frame_;}
-    for(auto &[key,target]:depthVariants_)if(target->base==(base&0x3fff))target->freedAt=frame_;
+    for(auto &[key,target]:variants_)if(target->base==(base&0x3fff))target->freedAt=frame_;
 }
 void TargetStore::stats(int *alive,unsigned *created,unsigned *retired)const
 {
-    if(alive)*alive=(int)(targets_.size()+depthVariants_.size());if(created)*created=created_;if(retired)*retired=retiredCount_;
+    if(alive)*alive=(int)(targets_.size()+variants_.size());if(created)*created=created_;if(retired)*retired=retiredCount_;
 }
 void TargetStore::initialize(RenderTarget &target)
 {
@@ -156,18 +177,56 @@ void TargetStore::bind_depth(RenderTarget &depth)
     VkRenderingInfo info{VK_STRUCTURE_TYPE_RENDERING_INFO};info.renderArea.extent=depth.image.extent;info.layerCount=1;info.pDepthAttachment=&attachment;
     vkCmdBeginRendering(context_.commands(),&info);depth_=&depth;
 }
-const Image &TargetStore::sample(RenderTarget &target)
+const Image &TargetStore::sample_direct(RenderTarget &target)
 {
-    if(target.copyGeneration==target.generation)return target.copy;
-    copy_into(target,target.copy);target.copyGeneration=target.generation;return target.copy;
+    if(target.image.layout!=VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL){
+        end_rendering();
+        initialize(target);
+        image_barrier(context_.commands(),target.image,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    }
+    return target.image;
+}
+namespace {
+int right(VkRect2D r){return r.offset.x+(int)r.extent.width;}
+int bottom(VkRect2D r){return r.offset.y+(int)r.extent.height;}
+VkRect2D rectangle(int x,int y,int r,int b){
+    return {{x,y},{(unsigned)std::max(0,r-x),(unsigned)std::max(0,b-y)}};
+}
+}
+void TargetStore::written(RenderTarget &target,uint8_t channels,const VkRect2D *area)
+{
+    VkRect2D r=area?*area:VkRect2D{{0,0},target.image.extent};
+    if(!r.extent.width || !r.extent.height)return;
+    target.generation=++generation_;
+    if(channels&8)target.alphaGeneration=target.generation;
+    auto d=target.dirty;
+    target.dirty=d.extent.width?rectangle(std::min(d.offset.x,r.offset.x),std::min(d.offset.y,r.offset.y),
+                             std::max(right(d),right(r)),std::max(bottom(d),bottom(r))):r;
+}
+const Image &TargetStore::sample(RenderTarget &target,bool alphaOnly,const VkRect2D *area)
+{
+    if(target.copyGeneration==target.generation || (alphaOnly && target.copyAlphaGeneration==target.alphaGeneration))return target.copy;
+    auto dirty=target.dirty,copy=dirty;
+    // Allocate and populate the first snapshot in full. Later reads need
+    // only pixels touched by both an intervening write and the current draw.
+    if(!target.copy.image)copy=dirty={{0,0},target.image.extent};
+    else if(area)copy=rectangle(std::max(dirty.offset.x,area->offset.x),std::max(dirty.offset.y,area->offset.y),
+                                std::min(right(dirty),right(*area)),std::min(bottom(dirty),bottom(*area)));
+    if(copy.extent.width && copy.extent.height){
+        copy_into(target,target.copy,copy);
+        if(copy.extent.width==dirty.extent.width && copy.extent.height==dirty.extent.height){
+            target.copyGeneration=target.generation;target.copyAlphaGeneration=target.alphaGeneration;target.dirty={};
+        }
+    }
+    return target.copy;
 }
 Image TargetStore::snapshot(RenderTarget &target)
 {
     Image result;
-    try{copy_into(target,result);}catch(...){defer(result);throw;}
+    try{copy_into(target,result,{{0,0},target.image.extent});}catch(...){defer(result);throw;}
     return result;
 }
-void TargetStore::copy_into(RenderTarget &target,Image &copy)
+void TargetStore::copy_into(RenderTarget &target,Image &copy,VkRect2D area)
 {
     end_rendering();initialize(target);
     if(!copy.image)copy=context_.create_image(target.image.extent,target.image.format,
@@ -176,7 +235,8 @@ void TargetStore::copy_into(RenderTarget &target,Image &copy)
     image_barrier(commands,target.image,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
     image_barrier(commands,copy,VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     VkImageCopy region{};region.srcSubresource=region.dstSubresource={target.image.aspect,0,0,1};
-    region.extent={target.image.extent.width,target.image.extent.height,1};
+    region.srcOffset=region.dstOffset={area.offset.x,area.offset.y,0};
+    region.extent={area.extent.width,area.extent.height,1};
     vkCmdCopyImage(commands,target.image.image,target.image.layout,copy.image,copy.layout,1,&region);
     image_barrier(commands,copy,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
@@ -186,8 +246,8 @@ void TargetStore::shutdown()
     context_.wait_idle();
     for(auto &[key,target]:targets_){context_.destroy_image(target->copy);context_.destroy_image(target->image);}
     targets_.clear();
-    for(auto &[key,target]:depthVariants_){context_.destroy_image(target->copy);context_.destroy_image(target->image);}
-    depthVariants_.clear();
+    for(auto &[key,target]:variants_){context_.destroy_image(target->copy);context_.destroy_image(target->image);}
+    variants_.clear();
     for(auto &slot:retired_){for(auto &image:slot)context_.destroy_image(image);slot.clear();}
     color_=depth_=nullptr;
 }

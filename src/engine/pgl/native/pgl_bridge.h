@@ -1,7 +1,4 @@
-/* pgl_bridge.h - the interface between pgl (the graphics library's C, in
- * src/engine/pgl/*.cpp, compiled as decompiled code) and the native
- * renderer (src/engine/pgl/native/pgl_render*.cpp, the gt3_render library,
- * Direct3D 11).
+/* Game-facing interface to the standalone Vulkan renderer.
  *
  * pgl keeps its state model: GsContext and its GS register shadows, the
  * packet buffer as plain memory, the VU0 matrices in pgl::g_vu0.  Where the
@@ -28,7 +25,7 @@ extern "C" {
 /* Driver                                                                   */
 /* ======================================================================== */
 
-/* gfx_init: the renderer's objects (the D3D11 device is the platform's). */
+/* gfx_init: initialize the renderer after the Vulkan device. */
 void pglr_init(void);
 
 /* 64-bit counters shared with the vblank handler (it runs on the timer
@@ -391,6 +388,9 @@ void pglr_set_line_width(float px);
 /* PC (gfx_post_antialias): the 3D picture of a race view is done in the w x
  * h buffer at `block' (its 2D comes after): with FXAA chosen
  * (settings::anti_aliasing), the executor filters it there. */
+int pglr_fsr_begin(float *jitterPixels,float *jitterClip);
+void pglr_fsr_resolve(uint32_t color,uint32_t depth,const float *projection,const float *view,
+                      const float *jitter,const void *eye,uint32_t cut,int mount,int custom);
 void pglr_post_aa(uint32_t block, int w, int h);
 
 /* ======================================================================== */

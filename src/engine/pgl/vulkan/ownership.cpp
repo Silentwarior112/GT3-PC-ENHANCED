@@ -35,9 +35,9 @@ void GsRenderer::uploaded(const gstex::Transfer &transfer)
     blocks(transfer.dpsm,transfer.dbp,transfer.dbw,transfer.dsax,transfer.dsay,transfer.w,transfer.h,
         [&](unsigned block){memoryHashes_.wrote_block(block);own(block,mask,0);});
 }
-void GsRenderer::written(RenderTarget &target,uint8_t channels)
+void GsRenderer::written(RenderTarget &target,uint8_t channels,const VkRect2D *area)
 {
-    targets_.written(target);
+    targets_.written(target,channels,area);
     bool depth=(target.image.aspect&VK_IMAGE_ASPECT_DEPTH_BIT)!=0;
     if(targets_.peek(target.base,depth)!=&target)return; // temporary palette/effect surfaces
     unsigned mask=layers(target.gsPsm,channels)&target.ownershipDirty;if(!mask)return;

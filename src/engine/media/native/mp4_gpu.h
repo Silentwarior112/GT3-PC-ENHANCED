@@ -1,25 +1,4 @@
-/* mp4_gpu.h - an MP4 movie decoded by the GPU, drawn at its own size (Open Tourist 3;
- * docs/movies.md "MP4 movies").
- *
- * Mp4FrameWorker (mp4_frames.h) brings a movie down to the PS2's slot on the
- * CPU: 640 x 448 at best, and a 4K movie does not keep up (software decoding
- * alone: 8.7 frames a second, measured).  Here Media Foundation decodes on a
- * D3D11 device of its own, on the game's adapter, with the GPU's decoder and
- * video processor: the pictures stay in textures, at the movie's size, and
- * the CPU does next to nothing (the same movie: 216 frames a second).
- *
- * A native thread reads the pictures and copies each one used into one of
- * PGLR_MOVIE_SLOTS shared textures (keyed mutex, key 0), which the renderer
- * opens on its own device (pgl_movie.cpp: pglr_movie_*).  The device is the
- * movie's alone: Media Foundation's calls cannot touch the game's state.
- *
- * The game's side stays the PSS path's, tokens and all (mp4_token.h): frame n
- * of the player's queue is two pictures 1 / 59.94 s apart, an Mp4GpuFrame in
- * place of its pixels, and MenuBgMovie shows them half by half.  A slot comes
- * back once the game has taken a later frame (mp4_gpu_keep_from).
- *
- * open() fails (no adapter, no hardware decoder for this movie: nothing but
- * system memory comes out) and the movie goes the CPU's way. */
+// Optional movie frame interface. Linux decodes mod movies through FFmpeg.
 #pragma once
 
 #include <cstdint>

@@ -116,10 +116,48 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
     float priority=1;
     VkDeviceQueueCreateInfo queueInfo{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
     queueInfo.queueFamilyIndex=queueFamily_;queueInfo.queueCount=1;queueInfo.pQueuePriorities=&priority;
-    const char *deviceExtension=VK_KHR_SWAPCHAIN_EXTENSION_NAME;
+    std::vector<const char *> deviceExtensions{VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+#ifdef GT3PC_FSR4
+    // Query the exact compute features used by AMD's SDK, including its RDNA 4 FP8 kernels.
+    uint32_t extensionCount=0;
+    check(vkEnumerateDeviceExtensionProperties(physical_,nullptr,&extensionCount,nullptr),"count device extensions");
+    std::vector<VkExtensionProperties> extensionsAvailable(extensionCount);
+    check(vkEnumerateDeviceExtensionProperties(physical_,nullptr,&extensionCount,extensionsAvailable.data()),"list device extensions");
+    VkPhysicalDeviceVulkan11Features f11{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES};
+    VkPhysicalDeviceComputeShaderDerivativesFeaturesKHR derivatives{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COMPUTE_SHADER_DERIVATIVES_FEATURES_KHR};
+    VkPhysicalDeviceCoherentMemoryFeaturesAMD coherent{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COHERENT_MEMORY_FEATURES_AMD};
+    VkPhysicalDeviceCooperativeMatrixFeaturesKHR matrix{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR};
+    VkPhysicalDeviceShaderFloat8FeaturesEXT float8{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FLOAT8_FEATURES_EXT};
+    VkPhysicalDeviceCooperativeMatrixMaintenance1FeaturesEXT matrixConversions{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_MAINTENANCE_1_FEATURES_EXT};
+    auto opt=[&](const char *name,auto &feature){
+        if(std::any_of(extensionsAvailable.begin(),extensionsAvailable.end(),[&](auto &e){return strcmp(e.extensionName,name)==0;})){
+            deviceExtensions.push_back(name);
+            feature.pNext=features14.pNext;features14.pNext=&feature;
+        }
+    };
+    if(properties_.vendorID==0x1002){
+        opt(VK_KHR_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME,derivatives);
+        opt(VK_AMD_DEVICE_COHERENT_MEMORY_EXTENSION_NAME,coherent);
+        opt(VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME,matrix);
+        opt(VK_EXT_SHADER_FLOAT8_EXTENSION_NAME,float8);
+        opt(VK_EXT_COOPERATIVE_MATRIX_MAINTENANCE_1_EXTENSION_NAME,matrixConversions);
+        f11.pNext=&features12; features.pNext=&f11; vkGetPhysicalDeviceFeatures2(physical_,&features);
+        uint32_t n=0;vkGetPhysicalDeviceQueueFamilyProperties(physical_,&n,nullptr);
+        std::vector<VkQueueFamilyProperties> q(n);vkGetPhysicalDeviceQueueFamilyProperties(physical_,&n,q.data());
+        fsrFeatures_=(q[queueFamily_].queueFlags & VK_QUEUE_COMPUTE_BIT) && features14.pushDescriptor &&
+            features12.shaderFloat16 && features12.shaderInt8 && features13.shaderIntegerDotProduct &&
+            features.features.shaderStorageImageReadWithoutFormat && features.features.shaderStorageImageWriteWithoutFormat &&
+            features.features.shaderStorageImageExtendedFormats && features13.subgroupSizeControl &&
+            (!matrix.cooperativeMatrix || (float8.shaderFloat8CooperativeMatrix && matrixConversions.cooperativeMatrixConversions));
+    }
+#endif
     VkDeviceCreateInfo deviceInfo{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
     deviceInfo.pNext=&enable12;deviceInfo.pEnabledFeatures=&base;deviceInfo.queueCreateInfoCount=1;deviceInfo.pQueueCreateInfos=&queueInfo;
-    deviceInfo.enabledExtensionCount=1;deviceInfo.ppEnabledExtensionNames=&deviceExtension;
+    #ifdef GT3PC_FSR4
+    if(fsrFeatures_){deviceInfo.pNext=&features;deviceInfo.pEnabledFeatures=nullptr;}
+    else deviceExtensions.resize(1);
+#endif
+    deviceInfo.enabledExtensionCount=deviceExtensions.size();deviceInfo.ppEnabledExtensionNames=deviceExtensions.data();
     check(vkCreateDevice(physical_,&deviceInfo,nullptr,&device_),"create Vulkan device");
     vkGetDeviceQueue(device_,queueFamily_,0,&queue_);
     for(auto &frame:frames_){
@@ -257,7 +295,8 @@ std::vector<uint8_t> Context::read_image(Image &image,VkRect2D rectangle)
        (uint32_t)rectangle.offset.y>image.extent.height-rectangle.extent.height)
         throw std::runtime_error("Image readback rectangle is out of bounds");
     if(!rectangle.extent.width || !rectangle.extent.height)return {};
-    if(image.format!=VK_FORMAT_R8G8B8A8_UNORM && image.format!=VK_FORMAT_B8G8R8A8_UNORM && image.format!=VK_FORMAT_D32_SFLOAT)
+    if(image.format!=VK_FORMAT_R8G8B8A8_UNORM && image.format!=VK_FORMAT_B8G8R8A8_UNORM &&
+       image.format!=VK_FORMAT_D32_SFLOAT && image.format!=VK_FORMAT_R16G16_SFLOAT)
         throw std::runtime_error("Unsupported game readback format");
     auto staging=create_buffer((VkDeviceSize)rectangle.extent.width*rectangle.extent.height*4,VK_BUFFER_USAGE_TRANSFER_DST_BIT,
         VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);

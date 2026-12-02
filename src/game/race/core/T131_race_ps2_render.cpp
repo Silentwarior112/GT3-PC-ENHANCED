@@ -72,6 +72,7 @@
 #include "engine/pgl/G001_flare.h"                /* gfx_*, gs_*, pgl_*, vu0_*, pfx_*, weather_draw, box_visible */
 #include "game/race/core/race_ps2_render_internal.h"                           /* the unit's constants */
 #include "game/enhanced.h"                  /* ENH_RACE_AFTERIMAGE */
+#include "engine/pgl/native/pgl_bridge.h"
 #include "game/app/pc_frame.h"                  /* PC: the dynamic frame rate */
 #include "game/app/pc_aspect.h"                 /* PC: the dynamic aspect */
 #include "game/app/pc_detail.h"                 /* PC: the levels of detail, the render distance */
@@ -249,6 +250,10 @@ void RacePS2Base::drawView(GSBuffer *buf)
     GSBuffer envmap(SCE_GS_PSMCT16, 0x100, 0x100);                         /* sp+0x40 */
     envmapUpdate(&envmap, course, cm, screen.addr, 0.0f);
 
+    float jitter[2],clipOffset[2];
+    alignas(16) float fsrView[16],fsrProj[16];
+    const bool fsr=pglr_fsr_begin(jitter,clipOffset)!=0;
+
     /* the projection and the view */
     screen.setDrawBuffer();
     pair_current(&g_002F4230.unkAC4)->setZBuffer();
@@ -276,6 +281,20 @@ void RacePS2Base::drawView(GSBuffer *buf)
     if (!pc_debugcam_owns(cm->current))     /* PC (the debug camera moves every frame itself) */
         pc_view_interpolate(pc_view_key(cm), pc_view_shot(cm));
 
+    const PcCameraShot shot=pc_view_shot(cm);
+    if(fsr){
+        pgl_get_matrix(fsrView);
+        pgl_matrix_mode(PGL_MTX_PROJECTION);
+        pgl_get_matrix(fsrProj);
+        alignas(16) float projected[16];
+        memcpy(projected,fsrProj,sizeof(projected));
+        for(int i=0;i<16;i+=4){
+            projected[i]+=clipOffset[0]*projected[i+3];
+            projected[i+1]+=clipOffset[1]*projected[i+3];
+        }
+        pgl_load_matrix(projected);
+        pgl_matrix_mode(PGL_MTX_MODELVIEW);
+    }
     /* the course */
     course_env_apply(env);
     course_draw_model(course, course->model54);
@@ -384,6 +403,12 @@ void RacePS2Base::drawView(GSBuffer *buf)
      * ENV_VIGNETTE: removed at the user's request, 2026-10-20) */
     buf->setDrawBuffer();
     g_002F1968.setStyle(NULL);
+    if(fsr){
+        pglr_fsr_resolve(buf->addr>>6,depth.addr>>6,fsrProj,fsrView,jitter,shot.camera,shot.cutSerial,shot.mount,shot.custom);
+        pgl_matrix_mode(PGL_MTX_PROJECTION);
+        pgl_load_matrix(fsrProj);
+        pgl_matrix_mode(PGL_MTX_MODELVIEW);
+    }
     cm->begin2D(org, buf);                  /* not read */
 
     /* the afterimage: captured on the first frame (0.5 s) and whenever the

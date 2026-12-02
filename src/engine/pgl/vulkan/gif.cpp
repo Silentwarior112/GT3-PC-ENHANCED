@@ -78,6 +78,7 @@ void GsRenderer::raw_vertex(uint16_t x,uint16_t y,uint32_t z,uint8_t fog,bool ki
                 vertices={a,b,c,c,b,d};
             }
             pglr::CbGs vs{(float)draw->size.width,(float)draw->size.height,0,0};
+            bound_vertices(*draw,vertices);
             passes(*draw,[&](PipelineState pipeline,const pglr::CbPs &ps){
                 draw_.draw_gs(context_.commands(),pipeline,vertices.data(),vertices.size(),vs,ps,*draw->image,draw->destination,draw->sampler);
             });

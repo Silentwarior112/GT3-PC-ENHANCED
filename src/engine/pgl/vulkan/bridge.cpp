@@ -1,5 +1,5 @@
 // Game-facing frame flow for the direct Vulkan backend. Recording entry
-// points are shared with Windows; immediate work is ordered on Vulkan's queue.
+// points and immediate transfers share Vulkan queue ordering.
 #include "engine/pgl/native/pgl_commands.h"
 #include "engine/pgl/vulkan/host_images.h"
 #include "platform/gpu.h"
@@ -24,6 +24,7 @@
 #include <cstdarg>
 #include <cstdlib>
 #include <cstring>
+#include <cmath>
 #include <memory>
 #include <mutex>
 #include <set>
@@ -147,6 +148,46 @@ void pglr_end_frame()
     std::swap(g_ready,g_frame);g_frame.clear();g_rec=&g_frame;g_recStack.clear();g_readyValid=true;
     readyAspect=frameAspect>0?frameAspect:menuAspect;
     frame_monitor::add(frame_monitor::PART_RECORD,(sched::now_seconds()-recordBegin)*1000);
+}
+int pglr_fsr_begin(float *jitterPixels,float *jitterClip)
+{
+#ifdef GT3PC_FSR4
+    int mode=settings::fsr4_mode();
+    if(!mode)return 0;
+    std::lock_guard<std::recursive_mutex> lock(gpu::mutex());
+    fpu::DefaultFpuMode normal;
+    if(!gpu::renderer().fsr_available())return 0;
+    constexpr float ratios[]={1,1.0f/1.5f,1.0f/1.7f,0.5f};
+    float ratio=ratios[mode];
+    int w,h;gpu::backbuffer_size(&w,&h);
+    float aspect=frameAspect>0?frameAspect:4.0f/3;
+    float width=std::min(float(w),h*aspect),height=std::min(float(h),w/aspect);
+    float scale=ratio*settings::render_scale()/100.0f;
+    // Halton (2,3) in render pixels, with the phase count scaled to the area ratio.
+    static unsigned frame=0;
+    unsigned phases=std::max(1u,(unsigned)std::lround(8/(ratio*ratio)));
+    unsigned index=1+(frame++%phases);
+    for(unsigned axis=0;axis<2;++axis){
+        unsigned n=index,base=axis+2;float h=0,f=1;
+        while(n){f/=base;h+=f*(n%base);n/=base;}
+        jitterPixels[axis]=h-0.5f;
+    }
+    jitterClip[0]=2*jitterPixels[0]/std::max(1.0f,std::ceil(width*scale-0.01f));
+    jitterClip[1]=-2*jitterPixels[1]/std::max(1.0f,std::ceil(height*scale-0.01f));
+    auto c=(CmdFsrBegin *)g_rec->add(CMD_FSR_BEGIN,sizeof(CmdFsrBegin));c->ratio=ratio;
+    return 1;
+#else
+    return 0;
+#endif
+}
+void pglr_fsr_resolve(uint32_t color,uint32_t depth,const float *projection,const float *view,
+                      const float *jitter,const void *eye,uint32_t cut,int mount,int custom)
+{
+    auto c=(CmdFsrResolve *)g_rec->add(CMD_FSR_RESOLVE,sizeof(CmdFsrResolve));
+    c->color=color;c->depth=depth;
+    memcpy(c->camera.projection,projection,64);memcpy(c->camera.view,view,64);
+    memcpy(c->camera.jitter,jitter,8);
+    c->camera.eye=(uintptr_t)eye;c->camera.cut=cut;c->camera.mount=mount;c->camera.custom=custom;
 }
 void pglr_kick()
 {

@@ -15,12 +15,10 @@ include(${GT3PC_ROOT}/cmake/chd.cmake)
 add_subdirectory(engine/sound/native)
 
 file(GLOB platform_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/platform/*.cpp")
-foreach(name audio audio_ks crash file_alert gpu log memstat paths png_image sample_prof window)
+foreach(name audio audio_ks crash file_alert log paths png_image sample_prof window)
     list(REMOVE_ITEM platform_sources "${CMAKE_CURRENT_SOURCE_DIR}/platform/${name}.cpp")
 endforeach()
 include(${CMAKE_CURRENT_SOURCE_DIR}/engine/media/native/sources.cmake)
-list(REMOVE_ITEM GT3_MEDIA_SERVICE_SOURCES
-    "${GT3_MEDIA_NATIVE_DIR}/mp4_movie.cpp" "${GT3_MEDIA_NATIVE_DIR}/mp4_gpu.cpp")
 
 add_library(gt3_platform_vk STATIC ${platform_sources}
     platform/linux/metrics.cpp

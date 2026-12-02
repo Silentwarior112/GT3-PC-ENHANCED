@@ -100,6 +100,32 @@ void GsRenderer::half_blend(const pglr::CmdHalfBlend &command)
     }
     targets_.defer(halfSnapshot_);
 }
+#ifdef GT3PC_FSR4
+void GsRenderer::fsr_resolve(const pglr::CmdFsrResolve &command)
+{
+    targets_.end_rendering();
+    auto color=targets_.find(command.color);
+    auto depth=targets_.find(command.depth,true);
+    if(!color){
+        if(fsr_)fsr_->disable("missing race color buffer");
+        return;
+    }
+    auto size=targets_.extent_for(color->gsExtent);
+    const Image *result=nullptr;
+    if(depth && fsr_)
+        result=fsr_->dispatch(targets_.read(*color),targets_.read(*depth),size,command.camera,displayFrame_);
+    else if(fsr_)
+        fsr_->disable("missing race depth buffer");
+    // The game still uses the GS alpha plane and depth for the following effects.
+    auto &full=targets_.promote(*color);
+    if(depth)targets_.promote(*depth);
+    if(result){
+        const float present[8]={0,0,1,1,0,0,1,1};
+        effect(full,Effect::Present,present,sizeof(present),*result,nullptr,7);
+    }
+    written(full);
+}
+#endif
 void GsRenderer::post_aa(const pglr::CmdPostAa &command)
 {
     if(!fxaa_)return;

@@ -1,6 +1,6 @@
 # Open Tourist 3 standalone port roadmap
 
-The project ships a standalone game. Linux x64 is the working reference. The first native ARM64 target is a MacBook with M4 Pro running macOS. The Retroid Pocket Nova follows as the second ARM64 target.
+The project ships a standalone Vulkan game. The Windows game and its Direct3D renderer have been retired. Linux x64 is the working reference. The first native ARM64 target is a MacBook with M4 Pro running macOS. The Retroid Pocket Nova follows as the second ARM64 target.
 
 | Order | Standalone target | Status | Acceptance on the target |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ The x64 build keeps the original four-byte addresses in disc records. Decoded ho
 
 - Build the asset and arithmetic fixtures with an arm64 macOS toolchain. Exercise saved EE addresses and moved packets there. The Linux x64 executable relies on a low-address arena, compact pointer fields and a non-PIE image. Check each assumption on macOS and use explicit offsets where a native address cannot fit a game word.
 - Replace x86-specific timing, floating-point controls and SIMD where the ARM64 build reaches them. Compare model transforms, VU arithmetic, sound samples and fixed-tick replay state with the Linux x64 captures.
-- Bring up window presentation, input, audio and user data paths on macOS. Exercise the graphics features the game actually uses, including VU1 model shaders, blending and framebuffer readbacks, before choosing the shipping graphics backend.
+- Bring up window presentation, input, audio and user data paths on macOS. Exercise the graphics features the game actually uses, including VU1 model shaders, blending and framebuffer readbacks, through Vulkan on the shipping backend.
 - On the M4 Pro, record the disc revision, output resolution and frame times for a menu, a six-car race and the wet replay. Compare the road reflections and the frames on each side of a camera cut.
 
 ## Second ARM64 port on the Retroid Pocket Nova

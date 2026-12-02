@@ -29,91 +29,18 @@ namespace {
 constexpr int kMaxVertices = 6 * 65536;
 
 bool g_ready, g_failed;
-#if !defined(GT3PC_NATIVE_VULKAN)
-ID3D11VertexShader *g_vs;
-ID3D11PixelShader *g_ps;
-ID3D11InputLayout *g_layout;
-ID3D11Buffer *g_vb;
-ID3D11BlendState *g_blend;
-ID3D11RasterizerState *g_raster;
-ID3D11DepthStencilState *g_depth;
-#endif
 
 struct Vertex {
     float x, y;                                 /* clip space */
     uint32_t color;
 };
 Vertex *g_v;                                    /* the mapped buffer while building */
-#if defined(GT3PC_NATIVE_VULKAN)
 std::vector<Vertex> g_vertices;
-#endif
 int g_n;
 int g_bw, g_bh;
 float g_toX, g_toY;                             /* pixels to clip space */
 
-#if !defined(GT3PC_NATIVE_VULKAN)
-const char kShader[] = R"(
-struct VsOut { float4 pos : SV_Position; float4 color : COLOR; };
-VsOut vs_main(float2 pos : POSITION, float4 color : COLOR)
-{
-    VsOut o;
-    o.pos = float4(pos, 0.0, 1.0);
-    o.color = color;
-    return o;
-}
-float4 ps_main(VsOut i) : SV_Target { return i.color; }
-)";
-
-bool init()
-{
-    ID3D11Device *dev = gpu::device();
-    ID3DBlob *code = nullptr;
-    g_vs = gpu::compile_vs("overlay", kShader, "vs_main", &code);
-    g_ps = gpu::compile_ps("overlay", kShader, "ps_main");
-    if (g_vs == nullptr || g_ps == nullptr || code == nullptr)
-        return false;
-    const D3D11_INPUT_ELEMENT_DESC il[] = {
-        {"POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
-        {"COLOR", 0, DXGI_FORMAT_R8G8B8A8_UNORM, 0, 8, D3D11_INPUT_PER_VERTEX_DATA, 0},
-    };
-    dev->CreateInputLayout(il, 2, code->GetBufferPointer(), code->GetBufferSize(), &g_layout);
-    code->Release();
-
-    D3D11_BUFFER_DESC bd = {};
-    bd.ByteWidth = (UINT)(sizeof(Vertex) * kMaxVertices);
-    bd.Usage = D3D11_USAGE_DYNAMIC;
-    bd.BindFlags = D3D11_BIND_VERTEX_BUFFER;
-    bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-    dev->CreateBuffer(&bd, nullptr, &g_vb);
-
-    D3D11_BLEND_DESC b = {};
-    b.RenderTarget[0].BlendEnable = TRUE;
-    b.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
-    b.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
-    b.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
-    b.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
-    b.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;
-    b.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
-    b.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
-    dev->CreateBlendState(&b, &g_blend);
-
-    D3D11_RASTERIZER_DESC r = {};
-    r.FillMode = D3D11_FILL_SOLID;
-    r.CullMode = D3D11_CULL_NONE;
-    r.DepthClipEnable = TRUE;
-    dev->CreateRasterizerState(&r, &g_raster);
-
-    D3D11_DEPTH_STENCIL_DESC d = {};
-    d.DepthEnable = FALSE;
-    d.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
-    d.DepthFunc = D3D11_COMPARISON_ALWAYS;
-    dev->CreateDepthStencilState(&d, &g_depth);
-
-    return g_layout && g_vb && g_blend && g_raster && g_depth;
-}
-#else
 bool init(){g_vertices.resize(kMaxVertices);return true;}
-#endif
 
 /* ---- the font: platform/overlay_font.h (PC 2026-11-16: its tables moved there) */
 
@@ -308,14 +235,7 @@ bool begin_sized(int w, int h)
     g_bh = h;
     if (g_bw <= 0 || g_bh <= 0)
         return false;
-#if defined(GT3PC_NATIVE_VULKAN)
     g_v=g_vertices.data();
-#else
-    D3D11_MAPPED_SUBRESOURCE m;
-    if (FAILED(gpu::context()->Map(g_vb, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
-        return false;
-    g_v = (Vertex *)m.pData;
-#endif
     g_n = 0;
     g_toX = 2.0f / (float)g_bw;
     g_toY = 2.0f / (float)g_bh;
@@ -386,33 +306,9 @@ float text(float x, float y, int s, const char *str, uint32_t c)
 
 void end(PcRenderTarget *bb)
 {
-#if defined(GT3PC_NATIVE_VULKAN)
     if(!g_v)return;
     if(bb && g_n)gpu::draw_overlay((const gpu::OverlayVertex *)g_v,g_n,g_bw,g_bh);
     g_v=nullptr;
-#else
-    ID3D11DeviceContext *dc = gpu::context();
-    if (g_v == nullptr)
-        return;
-    dc->Unmap(g_vb, 0);
-    g_v = nullptr;
-    if (bb == nullptr || g_n == 0)
-        return;
-    const D3D11_VIEWPORT vp = {0.0f, 0.0f, (float)g_bw, (float)g_bh, 0.0f, 1.0f};
-    dc->OMSetRenderTargets(1, &bb, nullptr);
-    dc->RSSetViewports(1, &vp);
-    dc->RSSetState(g_raster);
-    dc->OMSetBlendState(g_blend, nullptr, 0xFFFFFFFFu);
-    dc->OMSetDepthStencilState(g_depth, 0);
-    dc->IASetInputLayout(g_layout);
-    dc->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    const UINT stride = sizeof(Vertex), offset = 0;
-    dc->IASetVertexBuffers(0, 1, &g_vb, &stride, &offset);
-    dc->VSSetShader(g_vs, nullptr, 0);
-    dc->GSSetShader(nullptr, nullptr, 0);
-    dc->PSSetShader(g_ps, nullptr, 0);
-    dc->Draw((UINT)g_n, 0);
-#endif
 }
 
 } // namespace overlay

@@ -1,5 +1,6 @@
-/* API-independent command stream shared by the D3D11 and Vulkan renderers. */
+/* Game commands recorded for the Vulkan renderer. */
 #pragma once
+#include "engine/pgl/vulkan/fsr4_types.h"
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -29,6 +30,7 @@ enum CmdType : uint8_t {
     CMD_LINE_WIDTH,     /* the width of the lines that follow (pglr_set_line_width) */
     CMD_POST_AA,        /* a race view's 3D picture done: FXAA over it when chosen (pglr_post_aa) */
     CMD_GPU_SECTION,    /* GPU timing: the draws after it are this section's (pglr_gpu_section) */
+    CMD_FSR_BEGIN, CMD_FSR_RESOLVE,
     CMD_TEX_SOURCE      /* PC: the texture selected is a VRAM-less Tex1 set's (pglr_texture_source) */
 };
 
@@ -79,6 +81,8 @@ struct CmdPfxSplit { uint32_t src, r, g, b; int32_t w, h; };
 struct CmdHalfBlend { int32_t begin; uint32_t base, fbw, psm; int32_t w, h; };
 struct CmdDesign { float kx, ky; };
 struct CmdLineWidth { float px; };
+struct CmdFsrBegin {float ratio;};
+struct CmdFsrResolve {uint32_t color,depth;gt3vk::FsrCamera camera;};
 struct CmdPostAa { uint32_t base; int32_t w, h; };
 struct CmdSection { int32_t id; };
 struct CmdTexSource { const void *img; uint32_t vramBase; uint64_t tex0; uint32_t copyBytes; gt3::AssetView file; };  /* (+ as CmdTex1) */

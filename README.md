@@ -4,15 +4,14 @@
   <img src="logo.png" alt="Open Tourist 3" width="360">
 </p>
 
-[Open Tourist 3](https://github.com/portare-ch/OpenTourist3) is a standalone port for Linux and Windows. It uses the `GT3 Enhanced engine` from the [Gran Turismo 3 Decompilation](https://github.com/Silentwarior112/gt3-decomp).
+[Open Tourist 3](https://github.com/portare-ch/OpenTourist3) is a standalone Linux game with a Vulkan renderer. It uses the `GT3 Enhanced engine` from the [Gran Turismo 3 Decompilation](https://github.com/Silentwarior112/gt3-decomp).
 
 Thank you @MisukaM @Hatersbby for testing
 
 ## How to install
-Download the compiled package, or compile from the source code with `build.cmd`.
-Then open the launcher, extract the game files from any of the three main versions
-or run the game from a disc file directly,
-configure the settings, and play.
+Install the Linux package or build the game with the x64 preset below. Use
+`gt3launcher --disc /path/to/game.iso` to register a disc and `gt3launcher --play`
+to launch it from a text console.
 
 ## Native Linux port
 
@@ -32,6 +31,24 @@ cmake --build --preset linux-x64-game
 ctest --test-dir build/linux-x64-game --output-on-failure
 build/linux-x64-game/bin/gt3pc_vk --data /path/to/installed-game
 ```
+
+### FSR 4.1.2 on Linux x64
+
+In **F2 → Graphics → FSR 4.1.2**, choose **Quality**, **Balanced** or **Performance**.
+The same option is available as `FSR4=quality`, `balanced`, `performance` or `off`
+in the INI's `[Graphics]` section. Off is the default. At 4K with Resolution Scale
+at 100%, Quality renders the single race view at 2560×1440 and Performance at
+1920×1080. The game composites the HUD at the selected output scale. Split screen
+and menus use the existing rendering path.
+
+The x64 build packages AMD's signed Vulkan upscaler from FSR SDK 2.4.0 and the
+ffx-vk-linux bridge. At runtime it checks the GPU features and the provider's exact
+version. The Vulkan log reports the selected dimensions or the reason the provider
+is unavailable. This integration has been tested on an RX 9070 XT with RADV.
+Building it requires recent Vulkan headers with cooperative matrix maintenance1,
+the Vulkan registry, GLM, OpenSSL, libdrm_amdgpu and SPIRV-Tools. Configure with
+`-DGT3PC_FSR4=OFF` for a build without this optional provider.
+[AMD integration guide](https://gpuopen.com/manuals/fsr_sdk/techniques/super-resolution-ml/) · [Linux bridge](https://github.com/DuIslingr/ffx-vk-linux)
 
 The tested disc, race results and remaining compatibility checks are in the [x64 port tracker](x64_port.md).
 
@@ -138,14 +155,15 @@ H.264/AAC decoding. Direct KMS presentation and a bounded real-disc boot pass
 with the scanout workaround; complete menu/race graphics and gameplay remain
 under validation.
 
-The Windows launcher GUI and its managers are not ported yet; mod movie
-decoding currently uses FFmpeg on the CPU. Hardware controller force feedback,
+Linux mod movie playback uses FFmpeg on the CPU. Hardware controller force feedback,
 multiple displays and console switching still need live testing. Windows-only
 development tools are outside the default Linux build.
 
 
 
-# Game features
+# Engine features
+
+The engine overview below also covers the retired Windows release. The supported Linux configuration and launcher are described above.
 
 <p align="center">
   <img src="ss1.PNG">
@@ -176,19 +194,9 @@ development tools are outside the default Linux build.
 </p>
 
 ### Launcher
-- The launcher is a lightweight 640x360 window that holds the settings and access to managers
-(Mods, Textures, Saves, etc.)
-<p align="center">
-  <img src="ss6.PNG" alt="Windows launcher settings in an earlier build"><br>
-  Windows launcher in an earlier build
-</p>
 
-```
-The launcher's background is `launcher_bg.png`.
-Both the launcher and the main executable use `gt3pc.ico` for their program icon.
-The background and icon are embedded into the programs when built. Changing them requires
-compiling the source again (run build.cmd)
-```
+The standalone Linux launcher registers and extracts discs. The in-game F2 menu
+holds the display, graphics and input settings.
 
 ### Languages
 - The launcher and the in-game settings overlay menu are localized for multiple languages,
@@ -206,12 +214,6 @@ compiling the source again (run build.cmd)
   - Русский
   - Português
   - Polski
-
-- Editing the codebase has been made safe in this regard too: Any new strings added will be checked by
-  `build.cmd` and `Build Mod Plugin.cmd` and prompt you in the command line interface to translate them
-  to the other languages with a streamlined process: You can manually input the translations as it asks
-  you, or you can export the untranslated strings to a file (good for automated processes), or you can
-  skip translating them and continue to build the executable.
 
 - The game's own language support is largely confined by its regional variant. Each variant has unfinished
   or missing assets for languages it never officially supported, so using an unexpected language will run
@@ -414,8 +416,6 @@ Because custom engines fully override the default launcher and executable, mods 
 and their own settings. All engines share the same gt3pc.ini settings file, so your settings are retained across
 different engines. Only the game data (mod folders) are separately configured per-engine.
 
-To make a custom build of this project as a plugin, simply run `Build Mod Plugin.cmd`, then find the output in `build/plugins`.
-Inside the plugin's folder is `engine.txt`, this allows you to set the mod's title.
 ```
 
 # Settings
@@ -506,35 +506,8 @@ Inside the plugin's folder is `engine.txt`, this allows you to set the mod's tit
 - Race model in menus: Loads the race model of a car in menus w/ LOD level selector
 
 
-# Technical
+## Source navigation
 
-## File jumping + References in source code
-
-### 1. Install the C/C++ extension in VS Code
-In the Extensions view (Ctrl+Shift+X), search for C/C++ by Microsoft. This is what does the jumping.
-### 2. Run `setup.cmd`
-It installs or completes Visual Studio Build Tools; expect a UAC prompt and an installer window the first time.
-Then it sets up build\. That step writes build\compile_commands.json, the file navigation needs. You don't have to build the game first.
-### 3. Open the repo in VS Code with File > Open Folder.
-The shipped .vscode/settings.json finds the compile database relative to the folder you open.
-### 4. Let it index.
-The first time, the status bar shows IntelliSense working through ~650 files for a few minutes. After that, it opens instantly.
-If the CMake Tools extension is installed and offers to configure the project, decline. It isn't needed, and its default settings may try a 64-bit setup in build\, which this project refuses.
-
-### 5. Usage
-| Key | Function |
-| -------- | -------- |
-|F12 / Ctrl+click	|	go to definition
-|Alt+F12			|	peek the definition in place
-|Shift+F12			|	find all references
-|Alt+← / Alt+→		|	back / forward through your jumps
-|Ctrl+P				|	open a file by name
-|Ctrl+T				|	find a function or class anywhere
-
-Adding or renaming source files needs nothing extra: the next build.cmd updates the compile database by itself.
-
-### 6. If jumping doesn't work
-- No build\compile_commands.json: run setup.cmd or build.cmd again.
-- Wrong folder open: File > Open Folder on the repo root itself.
-- Results look stale or incomplete: Ctrl+Shift+P, then C/C++: Reset IntelliSense Database, then let it re-index.
-- A .vscode\c_cpp_properties.json exists (VS Code sometimes offers to create one): its settings win over the shipped one. Delete it, or add "compileCommands": "${workspaceFolder}/build/compile_commands.json" to it.
+Configure the x64 preset and point clangd or the VS Code C/C++ extension at
+`build/linux-x64-game/compile_commands.json`. The file includes the settings for
+each translation unit and updates when CMake regenerates the build.

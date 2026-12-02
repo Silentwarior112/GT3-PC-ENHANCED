@@ -354,9 +354,13 @@ static int replay_ticks(double clock, double speed)
     s_speedClock = clock;
     if (s_speedFrac < 0.0)
         s_speedFrac = 0.0;
-    const int whole = (int)s_speedFrac;
+    const double whole = floor(s_speedFrac);
     s_speedFrac -= (double)whole;
-    return whole > PC_REPLAY_MAX_TICKS ? PC_REPLAY_MAX_TICKS : whole;
+    if (whole > PC_REPLAY_MAX_TICKS) {
+        s_statDropped += (u32)fmin(whole - PC_REPLAY_MAX_TICKS, 4294967295.0);
+        return PC_REPLAY_MAX_TICKS;
+    }
+    return (int)whole;
 }
 
 int pc_frame_ticks(void)
@@ -426,9 +430,10 @@ int pc_frame_ticks(void)
     const u64 due = sched::vblanks_at(clock, &t);
     u64 n = due > s_lastTick ? due - s_lastTick : 0;
     const double speed = replay_speed();
-    if (speed != 1.0) {
-        /* a replay at another speed: its own clock; the vblanks go on being
-         * counted, for the normal speed to go on from */
+    if (s_replayRun) {
+        /* A replay, including 1x, advances on elapsed time even when a
+         * long render delays the delivery of emulated vblank interrupts.
+         * Keep counting vblanks for the transition out of the replay. */
         n = (u64)replay_ticks(clock, speed);
         s_batchStep = sched::vblank_period() / speed;
         t = clock - s_speedFrac * s_batchStep;  /* (its last tick's time) */
@@ -436,7 +441,7 @@ int pc_frame_ticks(void)
         s_tickTime = t;
     } else {
         if (s_speedOn != 0) {
-            /* back at the normal speed: its fraction of a tick as it is */
+            /* Leaving the replay clock, keep the last fractional tick. */
             s_speedOn = 0;
             s_tickTime = clock - s_speedFrac * sched::vblank_period();
         }

@@ -67,6 +67,12 @@ struct Item {
     const char *(*labelNow)() = nullptr;
 };
 
+#ifdef GT3PC_FSR4
+const char *fsr_value(int v){
+    static const char *modes[]={N_("OFF"),N_("QUALITY"),N_("BALANCED"),N_("PERFORMANCE")};
+    return modes[v];
+}
+#endif
 int aa_get() { return (int)settings::anti_aliasing(); }
 void aa_set(int v) { settings::set_anti_aliasing((settings::AntiAliasing)v); }
 const char *aa_value(int v)
@@ -1408,6 +1414,10 @@ const Item kItems[] = {
     {0, N_("GRAPHICS"), N_("RESOLUTION, ANTI-ALIASING, DETAIL.\nSMOKE OPACITY. REAR VIEW."), kCategory},
     {1, N_("RESOLUTION SCALE"), N_("THE GAME'S RESOLUTION, OF THE WINDOW'S.\nABOVE 100%: SCALED DOWN TO THE WINDOW\n(SUPERSAMPLING AA); MORE GPU. ENTER: 100%."),
      0, nullptr, nullptr, nullptr, scale_text, scale_step, scale_edges},
+#ifdef GT3PC_FSR4
+    {1, N_("FSR 4.1.2"), N_("UPSCALE THE SINGLE RACE VIEW BEFORE THE HUD."),
+     4, settings::fsr4_mode, settings::set_fsr4_mode, fsr_value},
+#endif
     {1, N_("ANTI-ALIASING"), N_("FXAA: THE RACE VIEWS' 3D, BEFORE THE HUD.\nMSAA: EVERY PICTURE, MENUS TOO; MORE GPU.\nAGSS: MSAA WITH THE 3D SHADED AT EVERY SAMPLE (SUPERSAMPLING):\nTEXTURE EDGES (TREES, FENCES) AND SHIMMER TOO; MUCH MORE GPU."),
      settings::kAntiAliasingCount, aa_get, aa_set, aa_value},
     /* PC (2026-11-10): settings::anisotropic_filtering */

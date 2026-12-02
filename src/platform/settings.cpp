@@ -25,7 +25,8 @@ const char kSection[] = "Display";
 const char kGraphics[] = "Graphics";
 Display g_display;
 std::atomic<int> g_aa{(int)AntiAliasing::off};
-std::atomic<int> g_renderScale{100};
+std::atomic<int> g_renderScale{100},g_fsr4{0};
+const char *const fsrModes[]={"off","quality","balanced","performance"};
 std::atomic<bool> g_lod{true};
 std::atomic<int> g_reflDetail{(int)ReflectionDetail::original};    /* PC: [Graphics] ReflectionDetail */
 /* PC (2026-11-14): [Graphics] ReflectionResolution */
@@ -466,6 +467,9 @@ void load()
         pclog::write("settings: anti-aliasing %s", kAaNames[v]);
         g_renderScale = clamp_render_scale((int)GetPrivateProfileIntA(kGraphics, "RenderScale", 100,
                                                                       ini_path().c_str()));
+        char fsr[32]{};
+        GetPrivateProfileStringA(kGraphics,"FSR4","off",fsr,sizeof(fsr),ini_path().c_str());
+        for(int i=0;i<4;++i)if(_stricmp(fsr,fsrModes[i])==0)g_fsr4=i;
         if (g_renderScale.load() != 100)
             pclog::write("settings: resolution scale %d%%", g_renderScale.load());
     }
@@ -2262,6 +2266,12 @@ void set_anti_aliasing(AntiAliasing aa)
     pclog::write("settings: anti-aliasing %s", kAaNames[v]);
 }
 
+int fsr4_mode(){return g_fsr4.load(std::memory_order_relaxed);}
+void set_fsr4_mode(int mode){
+    if(mode<0 || mode>=4 || mode==g_fsr4.load())return;
+    g_fsr4=mode;
+    WritePrivateProfileStringA(kGraphics,"FSR4",fsrModes[mode],ini_path().c_str());
+}
 int render_scale()
 {
     return g_renderScale.load(std::memory_order_relaxed);

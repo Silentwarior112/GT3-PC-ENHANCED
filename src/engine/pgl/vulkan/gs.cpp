@@ -27,6 +27,7 @@ void GsRenderer::init(const std::vector<uint32_t> &vertex,const std::vector<uint
 }
 void GsRenderer::begin_frame()
 {
+    ++displayFrame_;
     targets_.begin_frame();draw_.begin_frame();lineWidth_=1;designX_=designY_=1;
     ++textureFrame_;trim_textures();
     for (auto it = fileModels_.begin(); it != fileModels_.end(); ) {
@@ -92,7 +93,7 @@ void GsRenderer::upload(const pglr::CmdUpload &command)
     memory_.upload(transfer,command.data,gstex::image_bytes(command.dpsm,command.w,command.h));
     uploaded(transfer);
 }
-const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerState &sampler,float &width,float &height,bool alphaOnly)
+const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerState &sampler,float &width,float &height,bool alphaOnly,const RenderTarget *color,const RenderTarget *depth)
 {
     auto t=gstex::Tex0::decode(regs.reg[gs::REG_TEX0]);
     auto clamp=gstex::Clamp::decode(regs.reg[gs::REG_CLAMP]);
@@ -125,7 +126,7 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
     if(sourceSpace_ && (regs.reg[gs::REG_TEX0]&~(7ull<<61))==sourceTex0_)target=nullptr;
     if(target){
         targetTexture_=true;
-        const auto &copy=targets_.sample(*target);
+        const auto &copy=(target==color || target==depth)?targets_.sample(*target):targets_.sample_direct(*target);
         ps.texInvW=1.0f/target->gsExtent.width;ps.texInvH=1.0f/target->gsExtent.height;
         // A framebuffer usually covers only part of TEX0's power-of-two
         // address space. Its physical edge must not wrap to the other side.
@@ -221,19 +222,41 @@ std::optional<GsRenderer::Draw> GsRenderer::prepare(uint32_t prim)
         if(state.blend.c==gs::CSource::Fix)ps.flags|=pglr::PSF_CFIX;}
     // Both Ad forms can use the shared shader's exact integer equation.
     // This also avoids clamping Ad/128 to one in fixed-function blending.
-    bool ad=!depthFrame && state.blend.ad!=gs::AdMode::None;
+    bool ad=!depthFrame && (state.frameWriteMask&7) && state.blend.ad!=gs::AdMode::None;
     if(ad){ps.flags|=pglr::PSF_BLEND_AD;ps.adSel=(float)(state.blend.selectors&0xcf);}
     if(!depthFrame && state.date)ps.flags|=pglr::PSF_DATE|(state.datm?pglr::PSF_DATM:0);
-    const Image *destination=(ad || (!depthFrame && state.date))?&targets_.sample(target):nullptr;
     float tw=1,th=1;SamplerState sampler;
     skipTexture_=targetTexture_=false;
-    const Image &image=state.prim.tme?texture(regs,ps,sampler,tw,th,state.frameWriteMask==gs::WRITE_A):white_;
+    const Image &image=state.prim.tme?texture(regs,ps,sampler,tw,th,state.frameWriteMask==gs::WRITE_A,&target,depth):white_;
     if(skipTexture_)return std::nullopt;
-    return Draw{state,&target,depth,&image,destination,ps,sampler,size,scissor,tw,th,scaleX,scaleY,depthFrame};
+    return Draw{state,&target,depth,&image,nullptr,ps,sampler,size,scissor,tw,th,scaleX,scaleY,depthFrame};
 }
-void GsRenderer::passes(const Draw &draw,const std::function<void(PipelineState,const pglr::CbPs &)> &submit)
+void GsRenderer::bound_vertices(Draw &draw,const std::vector<pglr::GsVtx> &vertices)
+{
+    if(vertices.empty()){draw.scissor.extent={};return;}
+    float x0=vertices[0].x,x1=x0,y0=vertices[0].y,y1=y0;
+    for(const auto &v:vertices){
+        x0=std::min(x0,v.x);x1=std::max(x1,v.x);y0=std::min(y0,v.y);y1=std::max(y1,v.y);
+    }
+    // Include a physical pixel of slack for rasterizer subpixel rounding.
+    auto &r=draw.scissor;
+    int right=std::min(r.offset.x+(int)r.extent.width,(int)std::ceil(x1*draw.scaleX)+1);
+    int bottom=std::min(r.offset.y+(int)r.extent.height,(int)std::ceil(y1*draw.scaleY)+1);
+    r.offset.x=std::max(r.offset.x,(int)std::floor(x0*draw.scaleX)-1);
+    r.offset.y=std::max(r.offset.y,(int)std::floor(y0*draw.scaleY)-1);
+    r.extent={(unsigned)std::max(0,right-r.offset.x),(unsigned)std::max(0,bottom-r.offset.y)};
+}
+void GsRenderer::passes(Draw &draw,const std::function<void(PipelineState,const pglr::CbPs &)> &submit)
 {
     const auto &state=draw.state;
+    if(!draw.scissor.extent.width || !draw.scissor.extent.height)return;
+    const bool ad=(draw.ps.flags&pglr::PSF_BLEND_AD)!=0;
+    if(!draw.depthFrame && (ad || state.date)){
+        // DATE and Ad equations with no Cd term read only the stored alpha.
+        auto s=state.blend.selectors;
+        bool readsRgb=ad && ((s&3)==1 || ((s>>2)&3)==1 || ((s>>6)&3)==1);
+        draw.destination=&targets_.sample(*draw.color,!readsRgb,&draw.scissor);
+    }
     if(draw.depthFrame)targets_.bind_depth(*draw.color);else targets_.bind(*draw.color,draw.depth);
     viewport(context_.commands(),draw.color->image.extent,draw.scissor);
     uint8_t writtenChannels=0;bool wroteDepth=false;
@@ -252,8 +275,8 @@ void GsRenderer::passes(const Draw &draw,const std::function<void(PipelineState,
         submit(pipeline,constants);
         writtenChannels|=pipeline.writeMask;wroteDepth|=pipeline.depthWrite;
     }
-    if(writtenChannels || (draw.depthFrame && wroteDepth))written(*draw.color,writtenChannels);
-    if(draw.depth && wroteDepth)written(*draw.depth);
+    if(writtenChannels || (draw.depthFrame && wroteDepth))written(*draw.color,writtenChannels,&draw.scissor);
+    if(draw.depth && wroteDepth)written(*draw.depth,15,&draw.scissor);
 }
 void GsRenderer::primitives(const pglr::CmdPrim &command)
 {
@@ -304,6 +327,7 @@ void GsRenderer::primitives(const pglr::CmdPrim &command)
     default:throw std::runtime_error("Vulkan point and line assembly is not connected yet");
     }
     pglr::CbGs vs{(float)draw->size.width,(float)draw->size.height,0,0};
+    bound_vertices(*draw,vertices);
     passes(*draw,[&](PipelineState pipeline,const pglr::CbPs &ps){
         draw_.draw_gs(context_.commands(),pipeline,vertices.data(),vertices.size(),vs,ps,*draw->image,draw->destination,draw->sampler);
     });
@@ -349,6 +373,16 @@ void GsRenderer::execute(const pglr::CmdList &commands,const SubLookup &subList)
         case pglr::CMD_PFX_SPLIT:pfx_split(*(const pglr::CmdPfxSplit *)payload);break;
         case pglr::CMD_HALF_BLEND:half_blend(*(const pglr::CmdHalfBlend *)payload);break;
         case pglr::CMD_FLARE_QUERY:flare_query(*(const PglrFlareQuery *)payload);break;
+        case pglr::CMD_FSR_BEGIN:{
+            float ratio=static_cast<const pglr::CmdFsrBegin *>(payload)->ratio;
+            targets_.set_scale(outputScaleX_*ratio,outputScaleY_*ratio);break;
+        }
+        case pglr::CMD_FSR_RESOLVE:
+            targets_.set_scale(outputScaleX_,outputScaleY_);
+#ifdef GT3PC_FSR4
+            fsr_resolve(*static_cast<const pglr::CmdFsrResolve *>(payload));
+#endif
+            break;
         case pglr::CMD_POST_AA:post_aa(*(const pglr::CmdPostAa *)payload);break;
         case pglr::CMD_SUBCALL:{
             auto &c=*(const pglr::CmdSubcall *)payload;
@@ -370,7 +404,7 @@ void GsRenderer::display(uint32_t base,VkRect2D rectangle,float aspect)
 {
     auto target=targets_.find(base);
     if(!target){VkClearColorValue clear{};context_.begin_rendering(clear);context_.end_rendering();return;}
-    const Image &image=targets_.sample(*target);targets_.end_rendering();
+    const Image &image=targets_.sample_direct(*target);targets_.end_rendering();
     VkClearColorValue clear{};context_.begin_rendering(clear);
     auto size=context_.extent();viewport(context_.commands(),size,{{0,0},size});
     float width=(float)size.width,height=(float)size.height;

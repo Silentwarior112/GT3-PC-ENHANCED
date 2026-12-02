@@ -1,6 +1,4 @@
-// Media playback uses the portable FFmpeg reader on Linux. The movie
-// service already falls back to its CPU frame worker when this optional
-// Windows GPU interop path cannot open a movie.
+// Mod movies use the FFmpeg frame worker on the standalone Vulkan build.
 #include "engine/media/native/mp4_gpu.h"
 namespace gt3media {
 struct Mp4GpuFrames::Impl {};

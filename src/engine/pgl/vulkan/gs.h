@@ -7,6 +7,7 @@
 #include "engine/pgl/vulkan/texture_key.h"
 #include "engine/pgl/native/pgl_commands.h"
 #include "engine/pgl/native/gs_tex_decode.h"
+#include "engine/pgl/vulkan/fsr4.h"
 #include <array>
 #include <functional>
 #include <optional>
@@ -31,7 +32,13 @@ public:
     void init_effects(const std::vector<uint32_t> &vertex,const std::map<Effect,std::vector<uint32_t>> &fragments)
         {draw_.init_effects(vertex,fragments);}
     void set_fxaa(bool enabled){fxaa_=enabled;}
-    void set_resolution(float x,float y){targets_.set_scale(x,y);}
+    void set_resolution(float x,float y){outputScaleX_=x;outputScaleY_=y;targets_.set_scale(x,y);}
+#ifdef GT3PC_FSR4
+    void init_fsr(std::string directory,const std::vector<uint32_t> &shader){
+        fsr_=std::make_unique<Fsr4>(context_,std::move(directory),shader);
+    }
+    bool fsr_available(){return fsr_ && fsr_->available();}
+#endif
     void set_host_lookup(HostLookup lookup){hostLookup_=std::move(lookup);}
     void set_readback_callback(ReadbackCallback callback){readbackCallback_=std::move(callback);}
     void target_stats(int *alive,unsigned *created,unsigned *retired)const{targets_.stats(alive,created,retired);}
@@ -51,6 +58,12 @@ public:
     Capture capture(uint32_t base,VkRect2D rectangle={});
     void shutdown();
 private:
+    float outputScaleX_=1,outputScaleY_=1;
+    uint64_t displayFrame_=0;
+#ifdef GT3PC_FSR4
+    std::unique_ptr<Fsr4> fsr_;
+    void fsr_resolve(const pglr::CmdFsrResolve &command);
+#endif
     struct TargetSize {int w=0,h=0;float detailX=1,detailY=1;};
     struct Texture {Image image;gstex::Rect rect;uint64_t lastUse=0;};
     struct Draw {
@@ -66,7 +79,8 @@ private:
         bool depthFrame;
     };
     std::optional<Draw> prepare(uint32_t prim);
-    void passes(const Draw &draw,const std::function<void(PipelineState,const pglr::CbPs &)> &submit);
+    static void bound_vertices(Draw &draw,const std::vector<pglr::GsVtx> &vertices);
+    void passes(Draw &draw,const std::function<void(PipelineState,const pglr::CbPs &)> &submit);
     void write_register(uint32_t address,uint64_t value);
     void raw_register(uint32_t address,uint64_t value);
     void raw_vertex(uint16_t x,uint16_t y,uint32_t z,uint8_t fog,bool kick);
@@ -90,13 +104,13 @@ private:
               const uint32_t *indices,size_t indexCount,const PglrModelPart *part=nullptr,int format=0,int layer=0);
     void upload(const pglr::CmdUpload &command);
     void uploaded(const gstex::Transfer &transfer);
-    void written(RenderTarget &target,uint8_t channels=15);
+    void written(RenderTarget &target,uint8_t channels=15,const VkRect2D *area=nullptr);
     void own(uint32_t block,unsigned layers,uint16_t owner);
     RenderTarget *texture_owner(uint32_t base,uint32_t psm,bool alphaOnly);
     void tex1(const void *image,uint32_t base,const void *copy,size_t copyBytes,gt3::AssetView file,bool source=false,uint64_t tex0=0);
     void trim_textures();
     const Image &texture(const pgl::gs::Regs &regs,pglr::CbPs &ps,SamplerState &sampler,
-                         float &width,float &height,bool alphaOnly);
+                         float &width,float &height,bool alphaOnly,const RenderTarget *color,const RenderTarget *depth);
     Context &context_;
     DrawRenderer draw_;
     TargetStore targets_;

@@ -1,0 +1,51 @@
+diff --git a/src/spirv_images.cpp b/src/spirv_images.cpp
+index 4430045..505558c 100644
+--- a/src/spirv_images.cpp
++++ b/src/spirv_images.cpp
+@@ -125,7 +125,27 @@ ImageRewrite rewriteHalfImageTypes(std::span<const uint32_t> code, bool driverCo
+                 paddedWrites.insert(i.words[3]);
+         }
+     }
+-    if (!hasHalfImages && formatless.empty() && paddedWrites.empty()) return {};
++    // SDK 2.4 FP8 kernels use the NV spelling for accumulator-to-input
++    // conversion. The cross-vendor extension explicitly permits OpFConvert
++    // to change component type and matrix use together.
++    constexpr uint32_t conversionsNV = 5431, conversionsEXT = 5429;
++    const bool matrixConversion = capabilities.contains(conversionsNV);
++    std::unordered_set<uint32_t> deadImageLocals;
++    for (const auto& i : instructions) {
++        if (i.op() != Op::OpVariable || i.words[3] != uint32_t(spv::StorageClass::Function)) continue;
++        auto pointer = types.find(i.type);
++        if (pointer == types.end() || pointer->second->op() != Op::OpTypePointer) continue;
++        auto element = types.find(pointer->second->words[3]);
++        if (element != types.end() && element->second->op() == Op::OpTypeImage)
++            deadImageLocals.insert(i.result);
++    }
++    // Only drop unused locals. Any load, alias, decoration or other use
++    // keeps the original variable and its stores intact.
++    for (const auto& i : instructions)
++        for (auto offset : i.references)
++            if (i.op() != Op::OpStore || offset != 1) deadImageLocals.erase(i.words[offset]);
++    if (!hasHalfImages && formatless.empty() && paddedWrites.empty() &&
++        !matrixConversion && deadImageLocals.empty()) return {};
+ 
+     // Keep generated IDs below SPIR-V's maximum bound and guard hostile input overflow.
+     uint32_t next = code[3];
+@@ -219,6 +239,17 @@ ImageRewrite rewriteHalfImageTypes(std::span<const uint32_t> code, bool driverCo
+     for (auto& i : instructions) {
+         for (auto offset : i.references) i.words[offset] = resolve(i.words[offset]);
+         if (aliases.contains(i.result)) continue;
++        if (deadImageLocals.contains(i.result) ||
++            (i.op() == Op::OpStore && deadImageLocals.contains(i.words[1]))) continue;
++        if (matrixConversion && i.op() == Op::OpCapability && i.words[1] == conversionsNV)
++            i.words[1] = conversionsEXT;
++        if (matrixConversion && i.op() == Op::OpExtension &&
++            std::strcmp(reinterpret_cast<const char*>(i.words.data() + 1), "SPV_NV_cooperative_matrix2") == 0) {
++            constexpr char name[] = "SPV_EXT_cooperative_matrix_maintenance1";
++            i.words.assign(1 + (sizeof(name) + 3) / 4, 0);
++            i.words[0] = uint32_t(i.words.size() << 16) | uint32_t(Op::OpExtension);
++            std::memcpy(i.words.data() + 1, name, sizeof(name));
++        }
+         if (i.op() == Op::OpTypeImage && !floatAdded) {
+             emit(output.words, Op::OpTypeFloat, {full, 32});
+             floatAdded = true;

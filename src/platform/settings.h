@@ -28,6 +28,7 @@
  *                           fxaa: the race views' 3D picture filtered before
  *                           the HUD; msaa*: every picture multisampled
  *                           (docs/renderer.md "Anti-aliasing")
+ *   FSR4=off                x64 single-view upscaling: off, quality, balanced, performance
  *   RenderScale=100         the pictures' resolution, percent of the window's
  *                           (10 .. 400); above 100 they are filtered down to
  *                           it (supersampling) (docs/renderer.md "Targets")
@@ -435,6 +436,8 @@ const char *anti_aliasing_name(AntiAliasing aa);     /* the ini value */
  * window's (100: the window's own). */
 constexpr int kRenderScaleMin = 10, kRenderScaleMax = 400;
 int render_scale();
+int fsr4_mode(); // Off, Quality, Balanced, Performance
+void set_fsr4_mode(int mode);
 void set_render_scale(int percent);
 /* [Graphics] Lod: the levels of detail used (the original game), else the
  * full detail always. */

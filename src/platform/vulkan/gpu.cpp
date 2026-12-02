@@ -89,6 +89,9 @@ bool init(void *window)
             {gt3vk::Effect::Flare,read("ps_flare.spv")},{gt3vk::Effect::Fxaa,read("ps_fxaa.spv")}});
         gameRenderer->init_overlay(read("overlay.vert.spv"),read("overlay.frag.spv"));
         gameRenderer->init_depth(read("ps_depth_copy.spv"),read("ps_depth_color.spv"));
+#ifdef GT3PC_FSR4
+        gameRenderer->init_fsr((folder.parent_path()/"fsr4").string(),read("fsr_motion.spv"));
+#endif
         configure_resolution(4.0f/3);
         pclog::write("Vulkan: direct 1.4 backend, %s",context->properties().deviceName);
         return true;

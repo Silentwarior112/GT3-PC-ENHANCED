@@ -6,12 +6,7 @@ void pglr_regs(uint64_t mask, const uint64_t *reg, const uint64_t *gen)
     c->mask = mask;
     memcpy(c->reg, reg, sizeof(c->reg));
     memcpy(c->gen, gen, sizeof(c->gen));
-#if !defined(GT3PC_NATIVE_VULKAN)
-    c->key = cmd_regs_key(mask, reg, gen);
-    g_rec->set_last_key(c->key);
-#else
     c->key = 0;
-#endif
 }
 
 void pglr_ad(uint32_t gsReg, uint64_t value)
@@ -19,9 +14,6 @@ void pglr_ad(uint32_t gsReg, uint64_t value)
     CmdAd *c = (CmdAd *)g_rec->add(CMD_AD, sizeof(CmdAd));
     c->addr = gsReg;
     c->value = value;
-#if !defined(GT3PC_NATIVE_VULKAN)
-    g_rec->set_last_key(cmd_ad_key(gsReg, value));
-#endif
 }
 
 void pglr_target(uint32_t baseBlock, uint32_t fbw, uint32_t psm, int width, int height)
@@ -113,12 +105,7 @@ void pglr_model_part(const PglrVu1 *vu, const PglrModelPart *part, uint32_t flag
     c->file = {};
     c->flags = flags;
     c->pad = 0;
-#if !defined(GT3PC_NATIVE_VULKAN)
-    c->key = cmd_model_key(*vu, *part, flags);
-    g_rec->set_last_key(c->key);
-#else
     c->key = 0;
-#endif
 }
 
 void pglr_upload(uint32_t dbp, uint32_t dbw, uint32_t dpsm, int dx, int dy, int w, int h, const void *data,

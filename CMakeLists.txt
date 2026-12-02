@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.25)
 project(gt3pc LANGUAGES C CXX)
 
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    message(FATAL_ERROR "The standalone game currently targets Linux with Vulkan. The Windows game build has been retired.")
+endif()
+
 option(GT3PC_X64_COMPONENTS "Build the native Linux x64 components" OFF)
 option(GT3PC_X64_GAME "Build the standalone native Linux x64 Vulkan game" OFF)
 if(GT3PC_X64_COMPONENTS OR GT3PC_X64_GAME)
@@ -26,17 +30,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
-# Static CRT: the executables need no redistributable.
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-
-if(MSVC)
-    add_compile_definitions(_CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN)
-    add_compile_options(/utf-8 /W3 /wd4244 /wd4267 /wd4305 /wd4996)
-else()
-    # EE arithmetic and VU accumulator chains must not be reassociated or
-    # contracted. The decompiled code also aliases its packed game data.
-    add_compile_options(-msse2 -mfpmath=sse -ffp-contract=off -fno-strict-aliasing -fwrapv)
-endif()
+# Preserve EE arithmetic and aliasing in the decompiled code.
+add_compile_options(-msse2 -mfpmath=sse -ffp-contract=off -fno-strict-aliasing -fwrapv)
 
 set(GT3PC_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)

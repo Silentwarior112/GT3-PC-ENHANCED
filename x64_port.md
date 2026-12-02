@@ -129,6 +129,41 @@ The tachometer threshold followed the marker by exactly two game frames on all 9
 
 The production game also ran the original 24-press tachometer benchmark with the marker and timing probes removed. It measured 52.3 ms median and 65.4 ms p95 against the saved PCSX2 software reference of 91.5 ms and 99.7 ms on the same output mode. [Production and PCSX2 samples](tools/latency/results/2026-12-02-1080p120.csv)
 
+### PAL replay speed and Vulkan FSR 4.1.2
+
+The PAL Tahiti R-8 demonstration previously advanced only 321–396 game ticks per ten seconds. Recording a slow frame delayed the emulated vblank interrupts that paced normal replay playback. The replay now advances against the monotonic clock at the selected game tick rate. Under sustained load the renderer can show fewer pictures while the replay continues at its recorded speed. [Replay timing](src/game/app/pc_frame.cpp)
+
+At 4K, GS draws that read destination color or alpha repeatedly copied the entire color attachment. Vulkan now copies the intersection of the pixels changed since the last snapshot and the pixels the next draw can read. It tracks alpha separately so RGB-only draws can reuse a valid alpha snapshot. Reads with unknown coverage keep the conservative bounds. This preserves destination blending, reflections, depth of field and particles. [Framebuffer snapshots](src/engine/pgl/vulkan/targets.cpp) · [GS draws](src/engine/pgl/vulkan/gs.cpp)
+
+Measured on 2026-12-02 with the PAL disc, Tahiti R-8, RX 9070 XT, RADV 26.3.1 and 3840×2160 HDMI at 120 Hz. All runs used full road and car reflection detail, original replay depth of field, normal smoke opacity and a 120 FPS cap. The columns show consecutive ten-second windows starting at launch. The earlier build reached 19.8 FPS in its third window.
+
+| Scene render mode | Input resolution | First window, FPS | Second window, FPS | Game ticks in the two windows |
+| --- | --- | ---: | ---: | ---: |
+| Earlier native build | 3840×2160 | 16.1 | 16.8 | 321 / 338 |
+| Updated native build | 3840×2160 | 69.6 | 79.6 | 600 / 600 |
+| FSR Quality | 2560×1440 | 74.4 | 82.1 | 600 / 600 |
+| FSR Balanced | 2259×1271 | 76.3 | 84.1 | 601 / 600 |
+| FSR Performance | 1920×1080 | 76.9 | 87.0 | 587 / 600 |
+
+The Performance run logged 31 dropped catch-up ticks during startup. Every mode recorded zero dropped ticks in the second window. Sustained 120 FPS at full 4K output remains open.
+
+The x64 Vulkan build offers AMD's 4.1.2 upscaler for a single race view under **F2 → Graphics → FSR 4.1.2**. It reconstructs motion from camera movement and scene depth, uses a reactive mask for changing pixels, and resets history at replay cuts. Cars currently lack independent motion vectors. The HUD is composed after upscaling. Linux loads AMD's signed Vulkan provider through the third-party ffx-vk-linux bridge. [Integration](src/engine/pgl/vulkan/fsr4.cpp) · [AMD SDK](https://gpuopen.com/manuals/fsr_sdk/techniques/super-resolution-ml/) · [Linux bridge](https://github.com/DuIslingr/ffx-vk-linux)
+
+In the PAL S-5 wet replay, all 12 native before-reflection, after-reflection and scene buffers at ticks 47, 301, 302 and 303 matched the earlier build byte for byte. The director cuts at tick 302. At 1280×720, FSR Quality and native displayed frames differed by a mean 2.30–2.95 levels per 8-bit RGB channel at those four ticks. A separate full 4K FSR Quality rally run and the Vulkan command and effects fixtures reported zero validation errors or warnings. To repeat the displayed-frame check on an available KMS output, run `python3 tools/verify_x64_fsr4.py /path/to/pal-install /path/to/new-captures`. [PAL FSR regression](tools/verify_x64_fsr4.py)
+
+#### FSR 4.1.2 work still open
+
+| Priority | Work | How to verify it |
+| --- | --- | --- |
+| 1 | Check the camera inputs against known geometry. The motion shader reconstructs clip depth from the sampled GS depth. The GS draw path also uses depth range, offset and per-layer bias. | Enable AMD's development input checker and inspect motion and depth. A stationary camera should give zero motion on the track throughout the jitter sequence. With a moving camera, track markings should reproject to their previous displayed position. Repeat at fractional render scales and on a camera cut. |
+| 2 | Add object motion for visible car bodies, then independently rotating and steering wheels. Track the previous rendered pose per car and wheel, including between physics ticks. | Compare consecutive native and upscaled frames during a side-on pass, an overtake and a detail-level change. Look for trails along body outlines and spokes, and stale history when a car comes into view. |
+| 3 | Compare FSR's own handling of changing pixels with the current color-difference mask. If a scene benefits from additional input, supply targeted coverage for rally dust, spray, lamps or wet-road reflections. The live mirror also needs motion appropriate to its own camera or separate compositing. | Run the same rally, wet and mirror shots with the current mask, with the mask omitted and with targeted coverage. Inspect several consecutive frames and measure the cost of the full-frame color history copy. |
+| 4 | Evaluate the placement of replay depth of field and optional FXAA, both currently applied before FSR. Keep road reflections in the scene and the HUD and replay crossfade at output resolution. | Compare focus transitions and doubled or softened edges with full effects enabled. Time depth of field at output resolution before choosing its placement. |
+| 5 | Evaluate texture detail at lower input resolutions. The Vulkan GS texture path samples level zero. AMD's suggested mip bias can only select finer detail where mip levels exist. | Compare road markings, fences and sponsor text in motion across all three presets. Limit filtering changes to texture paths that visibly benefit. |
+| 6 | Extend the four-frame PAL Quality regression to uninterrupted sequences and measure GPU time per pass. | Inspect PAL and NTSC replay pans, cuts, dust and wet roads at 60 and 120 Hz output. Record median and p95 frame times for the whole frame and the motion, upscale and compositing passes on the RX 9070 XT. |
+
+Other coverage includes separate history for split-screen players and a second supported Linux GPU/driver configuration. The working path already supplies jitter, reverse-Z depth, sRGB color, auto exposure and camera-cut resets. AMD treats reactive and transparency/composition masks as optional in 4.1.2. [AMD integration guide](https://gpuopen.com/manuals/fsr_sdk/techniques/super-resolution-ml/) · [Motion shader](src/engine/pgl/vulkan/shaders/fsr_motion.comp) · [Race pass order](src/game/race/core/T131_race_ps2_render.cpp) · [Current regression](tools/verify_x64_fsr4.py)
+
 ### Repeated texture hashing and PAL rally dust
 
 The Linux Vulkan renderer reuses a texel hash across draws while the pages covering that texture are unchanged. An overlapping upload or a replacement Tex1 source triggers a fresh scan. Palette hashes follow the shared GS CLUT revision and palette bank. Rebased textures still reach the same decoded image when their contents match. The texture-key suite covers packed writes through another format, wraparound at 4 MiB, unrelated uploads, region-repeat, source replacement and palette changes. [Vulkan texture keys](src/engine/pgl/vulkan/texture_key.cpp) · [Regression checks](tools/vulkan/texture_key_test.cpp)
