@@ -41,6 +41,8 @@ GRID = (80, 56)
 # Exclude the screen edges and the replay watermark from shot matching.
 MATCH_BOX = (2, 3, 78, 49)
 ROAD_BAND = (0, 32, 80, 48)
+# The native field has 224 lines. Allow one field line in the 448-row comparison.
+FRAMING_TOLERANCE = 2
 
 
 def capture_native(binary, install, output):
@@ -111,7 +113,7 @@ def align(video, fields):
 
 
 def vertical_offset(reference, native):
-    # Only a framing diagnostic. Road errors and the saved image pairs use original coordinates.
+    # Positive means native scenery is above the reference. Ignore the HUD and frame edges.
     interior = reference.convert('L').crop((64, 80, 576, 352))
     native = native.convert('L')
     def error(dy):
@@ -129,6 +131,7 @@ def compare(video, fields, output):
     subprocess.run(['ffmpeg', '-v', 'error', '-i', video, '-map', '0:v:0', '-vf', f"select='{select}'",
                     '-fps_mode', 'passthrough', '-frames:v', str(len(frames)), '-start_number', '0',
                     output / 'pcsx2-%d.png'], check=True)
+    framing_errors = []
     for index, tick in enumerate(TICKS):
         with Image.open(output / f'pcsx2-{index}.png') as decoded:
             reference = decoded.convert('RGB')
@@ -141,7 +144,12 @@ def compare(video, fields, output):
         band = [im.resize(GRID, Image.Resampling.BOX).crop(ROAD_BAND) for im in (reference, native)]
         print(f'Tick {tick}, PCSX2 frame {frames[index]}, road-band mean absolute RGB error {distance(*band):.2f}/255')
         if tick in CUTS:
-            print(f'  Native picture offset (rows above reference): {vertical_offset(reference, shown):+d}')
+            rows = vertical_offset(reference, shown)
+            print(f'  Native picture offset (rows above reference): {rows:+d}')
+            if abs(rows) > FRAMING_TOLERANCE:
+                framing_errors.append(f'tick {tick} ({rows:+d} rows)')
+    if framing_errors:
+        raise ValueError(f'Replay framing exceeds {FRAMING_TOLERANCE} rows at ' + ', '.join(framing_errors))
 
 
 def main():

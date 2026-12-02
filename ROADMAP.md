@@ -29,8 +29,8 @@ The project ships a standalone game. Linux x64 is the working reference. The fir
 - Exercise framebuffer reuse and RGB/high-byte ownership during race startup;
   cover aliases, depth sampling and effects with focused pixel checks.
 - Use PCSX2's software renderer and the original disc as the reference for new
-  visual checks. Both forward S-5 camera cuts match the retail interval. Trace
-  their vertical framing before comparing wet-road brightness. Capture reverse
+  visual checks. Both forward S-5 camera cuts match the retail interval and
+  vertical framing. Compare tracking between cuts and wet-road brightness. Capture reverse
   Route 5 Wet, the S-8 wheels and meters, and a PAL timing sample next.
   [PCSX2 comparison](x64_port.md#retail-software-renderer-comparison)
 - Complete output scaling details, anti-aliasing, anisotropic filtering and

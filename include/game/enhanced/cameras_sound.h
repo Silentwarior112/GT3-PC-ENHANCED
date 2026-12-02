@@ -4,7 +4,7 @@
 #ifndef GAME_ENHANCED_CAMERAS_SOUND_H
 #define GAME_ENHANCED_CAMERAS_SOUND_H
 
-#define ENH_CAMERA_TV_AIM          1   /* the TV cameras' pitch damper aims with 0.14 (GT3 0.4) (cameras_sound.md C1) */
+#define ENH_CAMERA_TV_AIM          0   /* Keep the original replay framing (pitch offset 0.4). Lupo 2 uses 0.14. */
 #define ENH_CAMERA_LOD_BIAS        1   /* texture LOD bias + 0 (GT3 - ln 2): coarser mip levels (cameras_sound.md C2) */
 #define ENH_CAMERA_DEMO_VIEW_MODE  1   /* demo replays: 75 % traditional / 25 % avantgarde, traditional when the
                                           replay BGM is off (cameras_sound.md C4) */
