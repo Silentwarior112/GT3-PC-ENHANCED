@@ -1,5 +1,4 @@
-/* mdldump - loads a GT3 model file as extracted from gt3.vol, relocates it
- * as the game does, decodes its prebuilt VU1 packets with the native
+/* mdldump - reads a GT3 model file as extracted from gt3.vol and decodes its prebuilt VU1 packets with the native
  * decoder (src/engine/pgl/native/vif_model.cpp) and writes
  *   <out>.obj / <out>.mtl  the geometry the model's command streams draw
  *                          (LOD / switch / morph choices below), in the
@@ -22,13 +21,11 @@
  * bare VifModel (race/flare.bin).  "GTTR" tyre files only hold
  * the tread texture: the tyre geometry is built at run time (T462).
  *
- * The relocation is the game's (modelset_relocate 0x00224600,
- * vif_model_relocate 0x00248D48, carmodelfile_relocate 0x002272B0,
- * wheel_file_relocate 0x0021F4D0, course_data_relocate 0x001A8D18 for the
- * models): offsets become 32-bit addresses in place, so the tool is built
- * 32-bit like the game.  The command interpreter is modelset_run_part /
+ * GTM1, sprite and VIF addresses are resolved against the original file
+ * using each header's saved self address.  The command interpreter is modelset_run_part /
  * modelset_exec (T451) without the frustum tests and render states. */
-#include "engine/pgl/native/vif_model.h"
+#include "game/car/model/car_file_view.h"
+#include "../model/model_pose.h"
 
 #include <algorithm>
 #include <cmath>
@@ -37,10 +34,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <stdexcept>
 #include <string>
 #include <vector>
-
-static_assert(sizeof(void *) == 4, "mdldump relocates 32-bit pointers in place: build it 32-bit (tools\\msvc.cmd)");
 
 using namespace gt3vif;
 
@@ -48,413 +44,69 @@ using namespace gt3vif;
 /* Little helpers                                                           */
 /* ------------------------------------------------------------------------ */
 
-typedef uint32_t Addr;          /* a relocated pointer of the file */
+using namespace gt3::tool;
+using gt3::ModelSetView;
 
-static inline uint8_t *P(Addr a) { return (uint8_t *)(uintptr_t)a; }
-static inline Addr A(const void *p) { return (Addr)(uintptr_t)p; }
-
-static inline uint32_t rd32(const uint8_t *p) { uint32_t v; memcpy(&v, p, 4); return v; }
-static inline uint16_t rd16(const uint8_t *p) { return (uint16_t)(p[0] | p[1] << 8); }
-static inline int16_t rds16(const uint8_t *p) { return (int16_t)rd16(p); }
-static inline float rdf(const uint8_t *p) { float v; memcpy(&v, p, 4); return v; }
-static inline void wr32(uint8_t *p, uint32_t v) { memcpy(p, &v, 4); }
-
-/* p += delta for a stored offset (U102_RELOC) */
-static inline void reloc(uint8_t *field, int32_t delta)
-{
-    wr32(field, rd32(field) + (uint32_t)delta);
-}
-
-/* ------------------------------------------------------------------------ */
-/* The file structures (32-bit layouts of the decomp's headers)            */
-/* ------------------------------------------------------------------------ */
-
-/* ModelSet "GTM1" (T451_model_set.h) */
-struct ModelSetView {
-    uint8_t *m;
-    uint16_t nParts() const { return rd16(m + 0x10); }
-    uint16_t nPackets() const { return rd16(m + 0x12); }
-    uint16_t nMaterials() const { return rd16(m + 0x14); }
-    uint16_t nTex() const { return rd16(m + 0x16); }
-    uint16_t nTexSets() const { return rd16(m + 0x18); }
-    uint16_t nMaterialSets() const { return rd16(m + 0x1A); }
-    Addr parts() const { return rd32(m + 0x20); }
-    Addr packets() const { return rd32(m + 0x24); }
-    Addr materials() const { return rd32(m + 0x28); }
-    Addr bounds() const { return rd32(m + 0x30); }
-    Addr anim() const { return rd32(m + 0x3C); }
-    uint8_t *part(int i) const { Addr t = parts(); return t ? P(rd32(P(t) + 4 * i)) : nullptr; }
-    uint8_t *packet(int i) const { Addr t = packets(); return t ? P(rd32(P(t) + 4 * i)) : nullptr; }
-};
-
-/* vif_model_relocate (tex1.cpp 0x00248D48): delta = m - m->self, self = m,
- * ptr04 if not NULL, every part's data. */
-static void vifmodel_relocate(uint8_t *vm)
-{
-    int32_t delta = (int32_t)(A(vm) - rd32(vm));
-    wr32(vm, A(vm));
-    if (rd32(vm + 4) != 0)
-        reloc(vm + 4, delta);
-    uint16_t n = rd16(vm + 0x0A);
-    for (int i = 0; i < n; i++)
-        reloc(vm + 0x10 + 8 * i, delta);
-}
-
-/* modelset_relocate (T451 0x00224600), the parts the geometry needs: the
- * command streams, the packets, the material offsets, the bounds.  The
- * texture images (tex1_relocate) and the animation tracks are left as
- * offsets: nothing here reads them. */
-static void modelset_relocate(uint8_t *m)
-{
-    int32_t delta = (int32_t)(A(m) - rd32(m + 4));
-    if (delta == 0)
-        return;
-    wr32(m + 4, A(m));
-    ModelSetView v = { m };
-    if (rd32(m + 0x20) != 0) {
-        reloc(m + 0x20, delta);
-        for (int i = 0; i < v.nParts(); i++) {
-            uint8_t *f = P(v.parts()) + 4 * i;
-            if (rd32(f) != 0)
-                reloc(f, delta);
-        }
-    }
-    if (rd32(m + 0x24) != 0) {
-        reloc(m + 0x24, delta);
-        for (int i = 0; i < v.nPackets(); i++) {
-            uint8_t *f = P(v.packets()) + 4 * i;
-            if (rd32(f) != 0) {
-                reloc(f, delta);
-                vifmodel_relocate(P(rd32(f)));
-            }
-        }
-    }
-    if (rd32(m + 0x28) != 0) {
-        reloc(m + 0x28, delta);
-        for (int i = 0; i < v.nMaterials(); i++) {
-            uint8_t *f = P(v.materials()) + 0x50 * i + 0x48;
-            if (rd32(f) != 0)
-                reloc(f, delta);
-        }
-    }
-    if (rd32(m + 0x30) != 0)
-        reloc(m + 0x30, delta);
-}
-
-/* SpriteModel (T454): spriteset_relocate, the packets only. */
-static void spriteset_relocate(uint8_t *m)
-{
-    int32_t delta = (int32_t)(A(m) - rd32(m + 4));
-    wr32(m + 4, A(m));
-    if (rd32(m + 0x28) != 0) {
-        reloc(m + 0x28, delta);
-        uint16_t n = rd16(m + 0x16);
-        for (int i = 0; i < n; i++) {
-            uint8_t *f = P(rd32(m + 0x28)) + 4 * i;
-            if (rd32(f) != 0) {
-                reloc(f, delta);
-                vifmodel_relocate(P(rd32(f)));
-            }
-        }
-    }
-}
-
-/* ------------------------------------------------------------------------ */
-/* Matrices (pgl: row vectors, v' = v * M, row 3 the translation)           */
-/* ------------------------------------------------------------------------ */
-
-struct Mat { float m[4][4]; };
-
-static Mat identity()
-{
-    Mat r = {};
-    for (int i = 0; i < 4; i++)
-        r.m[i][i] = 1.0f;
-    return r;
-}
-
-/* a * b: a applied first */
-static Mat mul(const Mat &a, const Mat &b)
-{
-    Mat r = {};
-    for (int i = 0; i < 4; i++)
-        for (int j = 0; j < 4; j++)
-            for (int k = 0; k < 4; k++)
-                r.m[i][j] += a.m[i][k] * b.m[k][j];
-    return r;
-}
-
-static void xformPoint(const Mat &M, const float in[3], float out[3])
-{
-    for (int j = 0; j < 3; j++)
-        out[j] = in[0] * M.m[0][j] + in[1] * M.m[1][j] + in[2] * M.m[2][j] + M.m[3][j];
-}
-
-static void xformDir(const Mat &M, const float in[3], float out[3])
-{
-    for (int j = 0; j < 3; j++)
-        out[j] = in[0] * M.m[0][j] + in[1] * M.m[1][j] + in[2] * M.m[2][j];
-}
-
-/* glRotate in the row-vector layout (pgl_rotate 0x00257CBC, vu0_rotate_x
- * / _y / _z): R applied first, M' = R * M. */
-static Mat rotation(float deg, float x, float y, float z)
-{
-    float len = sqrtf(x * x + y * y + z * z);
-    Mat r = identity();
-    if (len == 0.0f)
-        return r;
-    x /= len; y /= len; z /= len;
-    float a = deg * 3.14159265f / 180.0f;
-    float c = cosf(a), s = sinf(a), t = 1.0f - c;
-    /* the column-vector GL matrix, transposed */
-    float g[3][3] = {
-        { t * x * x + c,     t * x * y - s * z, t * x * z + s * y },
-        { t * x * y + s * z, t * y * y + c,     t * y * z - s * x },
-        { t * x * z - s * y, t * y * z + s * x, t * z * z + c     },
-    };
-    for (int i = 0; i < 3; i++)
-        for (int j = 0; j < 3; j++)
-            r.m[i][j] = g[j][i];
-    return r;
-}
-
-/* ------------------------------------------------------------------------ */
-/* The command interpreter (modelset_run_part / modelset_exec, T451)        */
-/* ------------------------------------------------------------------------ */
-
-struct Options {
-    int lod = 0;            /* command 0x07: the branch taken (0: the most detailed) */
-    int sw = 0;             /* command 0x06: the branch taken */
-    float morph = 0.0f;     /* command 0x35's position */
+struct Options : PoseOptions {
     bool raw = false;       /* every packet once, no command streams */
     bool noObj = false;     /* statistics only */
     int onlyPart = -1;
 };
 
-struct DrawCall {
-    int set;                /* model set index in the file */
-    int packet;
-    Mat mtx;
-    int texTable;           /* the ModelSet texture chosen by command 0x2B / 0x2C (-1 none) */
-    float morphWeight;
-    int part;               /* the command stream that drew it */
-};
-
 struct ModelSetInfo {
     std::string name;
-    uint8_t *m;
+    const uint8_t *m;
     bool sprite;            /* a SpriteModel (packets only) */
-};
-
-struct Interp {
-    const Options &opt;
-    std::vector<DrawCall> &calls;
-    int setIndex;
-    ModelSetView ms;
-    Mat stack[3][64];
-    int sp[3] = { 0, 0, 0 };
-    int matrixMode = 0;
-    int texTable = -1;
-    int depth = 0;
-    int unknownOps = 0;
-
-    Interp(const Options &o, std::vector<DrawCall> &c, int set, uint8_t *m)
-        : opt(o), calls(c), setIndex(set), ms{ m }
-    {
-        for (int i = 0; i < 3; i++)
-            stack[i][0] = identity();
-    }
-    Mat &cur() { return stack[matrixMode][sp[matrixMode]]; }
-
-    void draw(int packet, float w, int part)
-    {
-        if (packet < 0 || packet >= ms.nPackets())
-            return;
-        DrawCall d;
-        d.set = setIndex;
-        d.packet = packet;
-        d.mtx = stack[0][sp[0]];
-        d.texTable = texTable;
-        d.morphWeight = w;
-        d.part = part;
-        calls.push_back(d);
-    }
-
-    void runPart(int part)
-    {
-        if (part < 0 || part >= ms.nParts() || depth > 16)
-            return;
-        uint8_t *p = ms.part(part);
-        if (p == nullptr)
-            return;
-        depth++;
-        int saveTex = texTable;
-        for (int guard = 0; guard < 1000000; guard++) {
-            uint8_t op = *p++;
-            if (op == 0)
-                break;
-            switch (op) {
-            case 0x02: runPart(p[0]); p += 1; break;
-            case 0x03: runPart(rd16(p)); p += 2; break;
-            case 0x04: draw(p[0], 0.0f, part); p += 1; break;
-            case 0x05: draw(rd16(p), 0.0f, part); p += 2; break;
-            case 0x35: {
-                int first = rd16(p), count = rd16(p + 2);
-                p += 4;
-                float pos = opt.morph * (float)count;
-                int k = (int)pos;
-                if (!(k < count))
-                    k = count - 1;
-                draw(first + k, pos - (float)k, part);
-                break;
-            }
-            case 0x34: p += 4; break;
-            case 0x0A: {                        /* frustum test: taken as passed */
-                int n = p[0];
-                p += 1 + n * 12 + 2;
-                break;
-            }
-            case 0x0B: break;
-            case 0x2B: texTable = p[0]; p += 1; break;
-            case 0x2C: texTable = rd16(p); p += 2; break;
-            case 0x21: p += 4; break;
-            case 0x22: case 0x23: break;
-            /* modelset_exec */
-            case 0x08: p += (int8_t)p[0]; break;
-            case 0x09: p += rds16(p); break;
-            case 0x06: {
-                p += 2;
-                unsigned n = p[0];
-                p += 1;
-                unsigned k = (unsigned)opt.sw;
-                if (k >= n)
-                    p += n * 2;
-                else {
-                    p += k * 2;
-                    p += rds16(p);
-                }
-                break;
-            }
-            case 0x07: {
-                p += 0x10;
-                int n = p[0];
-                p += 1;
-                int k = opt.lod;
-                if (!(k < n))
-                    k = n - 1;
-                p += k * 2;
-                p += rds16(p);
-                break;
-            }
-            case 0x0C:
-                if (sp[matrixMode] < 63) {
-                    stack[matrixMode][sp[matrixMode] + 1] = cur();
-                    sp[matrixMode]++;
-                }
-                break;
-            case 0x0D: if (sp[matrixMode] > 0) sp[matrixMode]--; break;
-            case 0x0E: matrixMode = p[0] < 3 ? p[0] : 0; p += 1; break;
-            case 0x0F: {
-                Mat m;
-                for (int i = 0; i < 16; i++)
-                    m.m[i / 4][i % 4] = rdf(p + 4 * i);
-                cur() = m;
-                p += 0x40;
-                break;
-            }
-            case 0x10: {
-                Mat m;
-                for (int i = 0; i < 16; i++)
-                    m.m[i / 4][i % 4] = rdf(p + 4 * i);
-                cur() = mul(m, cur());              /* pgl_mult_matrix: m applied first */
-                p += 0x40;
-                break;
-            }
-            case 0x11: {
-                Mat t = identity();
-                t.m[3][0] = rdf(p); t.m[3][1] = rdf(p + 4); t.m[3][2] = rdf(p + 8);
-                cur() = mul(t, cur());
-                p += 12;
-                break;
-            }
-            case 0x12: {
-                Mat s = identity();
-                s.m[0][0] = rdf(p); s.m[1][1] = rdf(p + 4); s.m[2][2] = rdf(p + 8);
-                cur() = mul(s, cur());
-                p += 12;
-                break;
-            }
-            case 0x13:
-                cur() = mul(rotation(rdf(p), rdf(p + 4), rdf(p + 8), rdf(p + 12)), cur());
-                p += 16;
-                break;
-            case 0x14: cur() = mul(rotation(rdf(p), 1, 0, 0), cur()); p += 4; break;
-            case 0x15: cur() = mul(rotation(rdf(p), 0, 1, 0), cur()); p += 4; break;
-            case 0x16: cur() = mul(rotation(rdf(p), 0, 0, 1), cur()); p += 4; break;
-            case 0x19: case 0x1F: case 0x29: case 0x2A: case 0x2F:
-                p += 1;
-                break;
-            case 0x1C: case 0x20: p += 2; break;
-            case 0x24: case 0x27: case 0x32: case 0x36: p += 4; break;
-            case 0x31: p += 12; break;
-            case 0x28: case 0x33: case 0x37: p += 16; break;
-            default:
-                if (op > 0x37 || op == 0x01 || op == 0x30)
-                    unknownOps++;
-                break;                          /* the rest: no operands */
-            }
-        }
-        texTable = saveTex;
-        depth--;
-    }
 };
 
 /* ------------------------------------------------------------------------ */
 /* The file                                                                 */
 /* ------------------------------------------------------------------------ */
 
-static bool isGTM1(const uint8_t *p) { return memcmp(p, "GTM1", 4) == 0; }
-
-static std::vector<ModelSetInfo> openFile(uint8_t *buf, size_t size, std::string &kind,
-                                          std::vector<uint8_t *> &bareModels)
+static std::vector<ModelSetInfo> openFile(gt3::AssetView file, std::string &kind,
+                                          std::vector<const uint8_t *> &bareModels)
 {
-    std::vector<ModelSetInfo> sets;
-    auto addSet = [&](const char *name, uint32_t ofs) {
-        if (ofs + 0x40 > size)
-            return;
-        uint8_t *m = buf + ofs;
-        if (!isGTM1(m)) {
-            fprintf(stderr, "%s at 0x%X: not GTM1\n", name, ofs);
-            return;
-        }
-        modelset_relocate(m);
-        sets.push_back({ name, m, false });
+    const auto *buf = file.data;
+    auto magic = [&](size_t offset, const char *tag) {
+        const auto *p = file.at(offset, 4);
+        return p && memcmp(p, tag, 4) == 0;
     };
-    if (isGTM1(buf)) {
+    std::vector<ModelSetInfo> sets;
+    auto addSet = [&](const char *name, size_t offset) {
+        if (!file.at(offset, 0x40) || !magic(offset, "GTM1"))
+            throw std::runtime_error(std::string("invalid GTM1 header for ") + name);
+        sets.push_back({name, buf + offset, false});
+    };
+    if (!file.at(0, 0x10))
+        throw std::runtime_error("truncated model file");
+    if (magic(0, "GTM1")) {
         kind = "ModelSet (GTM1)";
-        addSet("model", 0);             /* (a container's NULL offsets are skipped by their callers) */
-    } else if (memcmp(buf, "GTTW", 4) == 0) {
-        /* wheel_file_relocate: model at +0x1C */
+        addSet("model", 0);
+    } else if (magic(0, "GTTW")) {
         kind = "wheel file (GTTW)";
-        addSet("wheel", rd32(buf + 0x1C));
-    } else if (memcmp(buf, "GTTR", 4) == 0) {
+        const auto *model = gt3::CarFileView::wheelModel(file);
+        if (!model)
+            throw std::runtime_error("invalid wheel model");
+        addSet("wheel", model - buf);
+    } else if (magic(0, "GTTR")) {
         kind = "tyre file (GTTR): the tread texture only, the geometry is built at run time (T462)";
-    } else if (rd32(buf) == 0 && rd32(buf + 4) == 0x40 && memcmp(buf + 0x40, "GTCI", 4) == 0) {
-        /* CarModelFile: info +4, body +8, tire +0xC, wheel +0x10 */
+    } else if (gt3::CarFileView car(file); car.hasInfo()) {
         kind = "car model file (CarModelFile)";
-        if (rd32(buf + 8) != 0)
-            addSet("body", rd32(buf + 8));
-        uint32_t wheel = rd32(buf + 0x10);
-        if (wheel != 0 && wheel + 0x20 < size && memcmp(buf + wheel, "GTTW", 4) == 0)
-            addSet("wheel", wheel + rd32(buf + wheel + 0x1C));
-    } else if (rd32(buf) == 0 && rd32(buf + 4) == 0x40 && isGTM1(buf + 0x40)) {
-        /* menu/course/*.cdt (the course previews): +4 a ModelSet, +8 a
-         * table of points, +0xC a 'GTCM' block */
+        if (car.hasBodyAddress()) {
+            if (!car.body())
+                throw std::runtime_error("invalid car body header");
+            addSet("body", car.body() - buf);
+        }
+        if (car.hasWheelAddress()) {
+            const auto *wheel = gt3::CarFileView::wheelModel(car.wheelFile());
+            if (!wheel)
+                throw std::runtime_error("invalid embedded wheel model");
+            addSet("wheel", wheel - buf);
+        }
+    } else if (rd32(buf) == 0 && rd32(buf + 4) == 0x40 && magic(0x40, "GTM1")) {
         kind = "course preview (.cdt: +4 ModelSet)";
         addSet("preview", 0x40);
-    } else if (rd32(buf) == 0 && rd32(buf + 4) >= 0xA4 && rd32(buf + 4) < size &&
-               isGTM1(buf + rd32(buf + 4))) {
+    } else if (rd32(buf) == 0 && rd32(buf + 4) >= 0xA4 && magic(rd32(buf + 4), "GTM1")) {
         kind = "course (CourseData)";
         static const struct { uint32_t ofs; const char *name; } courseSets[] = {
             { 0x04, "model04" }, { 0x14, "envModel" }, { 0x24, "model24" }, { 0x34, "model34" },
@@ -462,23 +114,19 @@ static std::vector<ModelSetInfo> openFile(uint8_t *buf, size_t size, std::string
             { 0x6C, "model6C" },
         };
         for (const auto &c : courseSets)
-            if (rd32(buf + c.ofs) != 0)
+            if (rd32(buf + c.ofs))
                 addSet(c.name, rd32(buf + c.ofs));
-        uint32_t spr = rd32(buf + 0x78);
-        if (spr != 0 && spr + 0x2C < size) {
-            spriteset_relocate(buf + spr);
-            sets.push_back({ "model78 (SpriteModel)", buf + spr, true });
+        size_t spr = rd32(buf + 0x78);
+        if (spr) {
+            if (!file.at(spr, 0x2C))
+                throw std::runtime_error("truncated sprite header");
+            sets.push_back({"model78 (SpriteModel)", buf + spr, true});
         }
+    } else if (rd32(buf) == 0 && rd16(buf + 0x0A) > 0 && rd16(buf + 0x0A) < 256) {
+        kind = "bare VifModel";
+        bareModels.push_back(buf);
     } else {
-        /* a bare VifModel (race/flare.bin): self 0, nParts, parts at +0x10 */
-        uint16_t n = rd16(buf + 0x0A);
-        if (rd32(buf) == 0 && n > 0 && n < 256 && 0x10u + 8u * n <= size) {
-            kind = "bare VifModel";
-            vifmodel_relocate(buf);
-            bareModels.push_back(buf);
-        } else {
-            kind = "unknown";
-        }
+        kind = "unknown";
     }
     return sets;
 }
@@ -745,7 +393,7 @@ static int usage()
     return 2;
 }
 
-int main(int argc, char **argv)
+int main(int argc, char **argv) try
 {
     Options opt;
     const char *in = nullptr;
@@ -776,21 +424,20 @@ int main(int argc, char **argv)
         fprintf(stderr, "cannot open %s\n", in);
         return 1;
     }
-    fseek(f, 0, SEEK_END);
-    size_t size = (size_t)ftell(f);
-    fseek(f, 0, SEEK_SET);
-    /* 64-byte aligned, as the game's load buffers */
-    std::vector<uint8_t> storage(size + 64 + 16);
-    uint8_t *buf = (uint8_t *)(((uintptr_t)storage.data() + 63) & ~(uintptr_t)63);
-    if (fread(buf, 1, size, f) != size) {
-        fprintf(stderr, "read error\n");
-        return 1;
-    }
+    if (fseek(f, 0, SEEK_END) != 0)
+        throw std::runtime_error("cannot seek input file");
+    long length = ftell(f);
+    if (length < 0 || fseek(f, 0, SEEK_SET) != 0)
+        throw std::runtime_error("cannot measure input file");
+    size_t size = static_cast<size_t>(length);
+    std::vector<uint8_t> storage(size);
+    if (fread(storage.data(), 1, size, f) != size)
+        throw std::runtime_error("read error");
     fclose(f);
-
+    gt3::AssetView file{storage.data(), size};
     std::string kind;
-    std::vector<uint8_t *> bare;
-    std::vector<ModelSetInfo> sets = openFile(buf, size, kind, bare);
+    std::vector<const uint8_t *> bare;
+    auto sets = openFile(file, kind, bare);
 
     std::string txtPath = outBase + ".txt";
     FILE *txt = fopen(txtPath.c_str(), "w");
@@ -806,11 +453,13 @@ int main(int argc, char **argv)
     uint32_t totalPk = 0, okPk = 0, totalWarn = 0;
     uint32_t sumHdrV = 0, sumHdrP = 0, sumV = 0, sumT = 0;
 
-    auto decodePacket = [&](int set, int index, uint8_t *vm, const char *setName) {
+    auto decodePacket = [&](int set, int index, const uint8_t *vm, const char *setName) {
         uint64_t key = ((uint64_t)set << 32) | (uint32_t)index;
         Mesh &mesh = cache[key];
-        DecodeOptions dop;
-        decodeModel(vm, mesh, dop);
+        ModelView model;
+        if (!model.open(vm, file))
+            throw std::runtime_error("truncated VIF part table");
+        decodeModel(model, mesh);
         uint32_t nloop = 0, flags = 0;
         for (const Batch &b : mesh.batches) {
             nloop += b.nloop;
@@ -844,14 +493,17 @@ int main(int argc, char **argv)
 
     for (size_t s = 0; s < sets.size(); s++) {
         const ModelSetInfo &si = sets[s];
-        uint8_t *m = si.m;
+        const auto *m = si.m;
+        ModelSetView v{m, file};
         if (!onlySet.empty() && si.name.find(onlySet) == std::string::npos)
             continue;
         if (si.sprite) {
             uint16_t n = rd16(m + 0x16);
             fprintf(txt, "set %zu %s: %u packets\n", s, si.name.c_str(), n);
             for (int i = 0; i < n; i++) {
-                uint8_t *vm = P(rd32(P(rd32(m + 0x28)) + 4 * i));
+                const auto *vm = v.entry(0x28, n, i, sizeof(VifModelHeader));
+                if (!vm)
+                    continue;
                 decodePacket((int)s, i, vm, si.name.c_str());
                 /* spriteset_draw_part draws its packets in the current
                  * matrix: each once, as they are */
@@ -860,12 +512,11 @@ int main(int argc, char **argv)
             }
             continue;
         }
-        ModelSetView v = { m };
         fprintf(txt, "set %zu %s: parts %u packets %u materials %u tex %u texSets %u materialSets %u anim %s\n",
                 s, si.name.c_str(), v.nParts(), v.nPackets(), v.nMaterials(), v.nTex(), v.nTexSets(),
                 v.nMaterialSets(), v.anim() ? "yes" : "no");
         for (int i = 0; i < v.nPackets(); i++) {
-            uint8_t *vm = v.packet(i);
+            const auto *vm = v.packet(i);
             if (vm != nullptr)
                 decodePacket((int)s, i, vm, si.name.c_str());
         }
@@ -875,7 +526,7 @@ int main(int argc, char **argv)
                 calls.push_back(d);
             }
         } else {
-            Interp it(opt, calls, (int)s, m);
+            Interp it(opt, calls, (int)s, v);
             for (int p = 0; p < v.nParts(); p++) {
                 if (opt.onlyPart >= 0 && p != opt.onlyPart)
                     continue;
@@ -922,4 +573,7 @@ int main(int argc, char **argv)
     printf("%s: %s; %u packets (%u match their header counts), %u warnings; obj %zu draws, %u vertices, %u triangles\n",
            in, kind.c_str(), totalPk, okPk, totalWarn, calls.size(), vOut, tOut);
     return 0;
+} catch (const std::exception &error) {
+    fprintf(stderr, "mdldump: %s\n", error.what());
+    return 1;
 }

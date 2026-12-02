@@ -29,6 +29,12 @@ void GsRenderer::begin_frame()
 {
     targets_.begin_frame();draw_.begin_frame();lineWidth_=1;designX_=designY_=1;
     ++textureFrame_;trim_textures();
+    for (auto it = fileModels_.begin(); it != fileModels_.end(); ) {
+        if (it->first.expired())
+            it = fileModels_.erase(it);
+        else
+            ++it;
+    }
     targets_.defer(halfSnapshot_);
     if(white_.layout==VK_IMAGE_LAYOUT_UNDEFINED){
         const uint8_t white[]={255,255,255,128};draw_.upload_rgba(context_.commands(),white_,white);
@@ -333,7 +339,7 @@ void GsRenderer::execute(const pglr::CmdList &commands,const SubLookup &subList)
         case pglr::CMD_GIF:gif(*(const pglr::CmdGif *)payload);break;
         case pglr::CMD_STRIP:strip(*(const pglr::CmdStrip *)payload);break;
         case pglr::CMD_TRI16:tri16(*(const pglr::CmdTri16 *)payload);break;
-        case pglr::CMD_MODEL:model(*(const pglr::CmdModel *)payload);break;
+        case pglr::CMD_MODEL:model(*(const pglr::CmdModel *)payload, commands);break;
         case pglr::CMD_UPLOAD:upload(*(const pglr::CmdUpload *)payload);break;
         case pglr::CMD_READBACK:readback(*(const pglr::CmdReadback *)payload);break;
         case pglr::CMD_PFX_COLOR:pfx_color(*(const pglr::CmdPfxColor *)payload);break;
@@ -345,8 +351,8 @@ void GsRenderer::execute(const pglr::CmdList &commands,const SubLookup &subList)
             auto &c=*(const pglr::CmdSubcall *)payload;
             auto list=subList?subList(c.key):nullptr;if(!list)throw std::runtime_error("Recorded Vulkan subpacket was not found");
             execute(*list,subList);break;}
-        case pglr::CMD_TEX1_UPLOAD:{auto &c=*(const pglr::CmdTex1 *)payload;tex1(c.img,c.vramBase,&c+1,c.copyBytes);break;}
-        case pglr::CMD_TEX_SOURCE:{auto &c=*(const pglr::CmdTexSource *)payload;tex1(c.img,c.vramBase,&c+1,c.copyBytes,true,c.tex0);break;}
+        case pglr::CMD_TEX1_UPLOAD:{auto &c=*(const pglr::CmdTex1 *)payload;tex1(c.img,c.vramBase,&c+1,c.copyBytes,c.file);break;}
+        case pglr::CMD_TEX_SOURCE:{auto &c=*(const pglr::CmdTexSource *)payload;tex1(c.img,c.vramBase,&c+1,c.copyBytes,c.file,true,c.tex0);break;}
         case pglr::CMD_GPU_SECTION:break; // Optional timing marker has no drawing effect.
         case pglr::CMD_LINE_WIDTH:lineWidth_=std::max(1.0f,((const pglr::CmdLineWidth *)payload)->px);break;
         case pglr::CMD_DESIGN:{auto &c=*(const pglr::CmdDesign *)payload;designX_=c.kx;designY_=c.ky;break;}

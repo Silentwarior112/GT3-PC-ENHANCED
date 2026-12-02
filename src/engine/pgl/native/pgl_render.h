@@ -573,16 +573,10 @@ void registry_hires_readback(Target &src, int x, int y, int w, int h, const void
 void registry_upload(uint32_t dbp, uint32_t dbw, uint32_t dpsm, int dx, int dy, int w, int h,
                      const void *data, size_t bytes);
 /* A Tex1 set's uploads at the VRAM base vramBase (the set's base when the
- * upload was recorded: registry_tex1_base then); copy: registry_tex1_copy's
+ * upload was recorded: registry_tex1_base then); copy: CmdList::addTex1's
  * bytes taken then (nullptr: the set read at img, the game waiting). */
 void registry_tex1_upload(const void *img, uint32_t vramBase, const void *copy);
 uint32_t registry_tex1_base(const void *img);
-/* (the game thread, at the record) the set's header, register blocks and
- * upload records - what the executor reads of it - into out
- * (registry_tex1_copy_size bytes): the game relinks a set in place
- * (tex1_set_vram_base) while the executor thread runs the frame before. */
-size_t registry_tex1_copy_size(const void *img);
-void registry_tex1_copy(const void *img, void *out);
 /* A set (re)loaded at img (the game thread, the executor idle): a new load
  * stamp; its textures are decoded ahead (pgl_prewarm.cpp). */
 void registry_tex1_loaded(void *img);

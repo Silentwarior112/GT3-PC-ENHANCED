@@ -42,6 +42,8 @@
 #ifndef GT3_PGL_NATIVE_VIF_MODEL_H
 #define GT3_PGL_NATIVE_VIF_MODEL_H
 
+#include "engine/pgl/native/asset_view.h"
+#include "engine/pgl/native/vif_layout.h"
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -223,24 +225,24 @@ struct DecodeOptions {
 bool decodePart(const void *data, uint32_t qwc, uint16_t tex, uint16_t partIndex,
                 uint8_t mode, const DecodeOptions &opt, Mesh &out);
 
-/* A VifModel in memory (G001_flare.h, 32-bit layout): self, ptr04, mode,
- * scaleFlags, nParts, nVerts, nPrims, then nParts VifPart {data, qwc,
- * tex}.  The data words are addresses once vif_model_relocate has run. */
-struct VifModelHeader {
-    uint32_t self;
-    uint32_t ptr04;
-    uint8_t  mode;
-    uint8_t  scaleFlags;
-    uint16_t nParts;
-    uint16_t nVerts;
-    uint16_t nPrims;
+// The view borrows the original table and packets. A file-backed model keeps
+// its on-disc words, including self. An empty file selects a relocated x86 model.
+class ModelView {
+public:
+    bool open(const void *model, gt3::AssetView file);
+    const uint8_t *table() const { return table_; }
+    const VifModelHeader &header() const { return header_; }
+    size_t tableBytes() const { return sizeof(header_) + header_.nParts * sizeof(VifPartRecord); }
+    VifPartRecord part(unsigned index) const;
+    const uint8_t *packet(VifPartRecord part) const;
+
+private:
+    VifModelHeader header_{};
+    const uint8_t *table_ = nullptr;
+    gt3::AssetView file_{};
 };
-struct VifPartRecord {
-    uint32_t data;
-    uint16_t qwc;
-    uint16_t tex;
-};
-static_assert(sizeof(VifModelHeader) == 0x10 && sizeof(VifPartRecord) == 8, "VifModel layout");
+
+bool decodeModel(const ModelView &model, Mesh &out, const DecodeOptions &opt = DecodeOptions());
 
 /* Turns a part's data word into a pointer (an address in the game; a tool
  * reading a file resolves it its own way).  NULL: skip the part. */

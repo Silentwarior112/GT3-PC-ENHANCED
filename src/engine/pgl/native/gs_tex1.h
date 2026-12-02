@@ -26,6 +26,7 @@
 #ifndef GT3PC_GS_TEX1_H
 #define GT3PC_GS_TEX1_H
 
+#include "engine/pgl/native/asset_view.h"
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -36,6 +37,18 @@
 #include "engine/pgl/native/gs_tex_space.h"
 
 namespace gstex {
+
+// On-disc header shared by the asset reader and recorded command snapshots.
+struct Tex1Header {
+    uint32_t magic, self, ptr08, size;
+    uint16_t vramBase, vramSize, nTex, nXfer;
+    uint32_t tex, xfer, ptrTable, clutAnim;
+    uint8_t unk28[8];
+
+    size_t textureBytes() const { return tex ? size_t(nTex) * 0x28 : 0; }
+    size_t uploadBytes() const { return xfer ? size_t(nXfer) * 0x0c : 0; }
+};
+static_assert(sizeof(Tex1Header) == 0x30 && offsetof(Tex1Header, tex) == 0x18);
 
 struct Tex1Upload {
     const uint8_t *data = nullptr;  /* the pixels (in the caller's buffer) */
@@ -84,8 +97,11 @@ bool tex1_from_memory(const void *img, Tex1Set &out);
  * changed them: the game relinks a set in place for every VRAM block it gets
  * (tex1_set_vram_base) - while the renderer's executor thread reads what the
  * game recorded a frame before.  The texels, CLUT variations and animations
- * are read where the copy points (relinking leaves them). */
-bool tex1_from_copy(const uint8_t *hdr, const uint8_t *tex, const uint8_t *xfer, Tex1Set &out);
+ * are read where the copy points (relinking leaves them). For file-backed
+ * commands, original is the live header in file. The snapshot retains its
+ * saved self value and register/transfer tables. */
+bool tex1_from_copy(const uint8_t *hdr, const uint8_t *tex, const uint8_t *xfer, Tex1Set &out,
+                    gt3::AssetView file = {}, const void *original = nullptr);
 
 /* Finds every set in a buffer (the 'Tex1' magic at a 4-aligned offset
  * whose header parses), in file order.  For loose .img files, packs and

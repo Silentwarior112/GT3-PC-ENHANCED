@@ -111,6 +111,7 @@ void pglr_model_part(const PglrVu1 *vu, const PglrModelPart *part, uint32_t flag
     CmdModel *c = (CmdModel *)g_rec->add(CMD_MODEL, sizeof(CmdModel));
     c->vu = *vu;
     c->part = *part;
+    c->file = {};
     c->flags = flags;
     c->pad = 0;
 #if !defined(GT3PC_NATIVE_VULKAN)
@@ -158,23 +159,12 @@ void pglr_tex1_upload(const void *tex1Image, int immediate)
     }
     /* PC: the set's header and tables as they are now, with the base (the
      * executor reads them a frame later; the game relinks them in place) */
-    const size_t n = registry_tex1_copy_size(tex1Image);
-    CmdTex1 *c = (CmdTex1 *)g_rec->add(CMD_TEX1_UPLOAD, sizeof(CmdTex1) + n);
-    c->img = tex1Image;
-    c->vramBase = base;
-    c->copyBytes = (uint32_t)n;
-    registry_tex1_copy(tex1Image, c + 1);
+    g_rec->addTex1(tex1Image, base, {});
 }
 
 void pglr_texture_source(const void *tex1Image, uint32_t vramBase, uint64_t tex0)
 {
-    const size_t n = registry_tex1_copy_size(tex1Image);   /* (as pglr_tex1_upload's) */
-    CmdTexSource *c = (CmdTexSource *)g_rec->add(CMD_TEX_SOURCE, sizeof(CmdTexSource) + n);
-    c->img = tex1Image;
-    c->vramBase = vramBase;
-    c->tex0 = tex0;
-    c->copyBytes = (uint32_t)n;
-    registry_tex1_copy(tex1Image, c + 1);
+    g_rec->addTex1(tex1Image, vramBase, {}, tex0);
 }
 
 void pglr_tex1_loaded(void *tex1Image)

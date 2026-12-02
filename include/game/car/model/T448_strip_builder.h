@@ -13,16 +13,21 @@
 #define GAME_T448_STRIP_BUILDER_H
 
 #include "game/game.h"
-#include "engine/pgl/G001_flare.h"                /* VifModel / VifPart: the packet header finish() writes */
+#include <cstddef>
+
+struct VifModel;
+namespace gt3vif { struct VifModelHeader; }
 
 /* One block in the buffer (a DMA chain element). */
 struct TStripBlock {
-    TStripBlock *next;                      /* 0x00 the end of this block = the next one */
+    u32          nextBytes;                 /* 0x00 byte distance to the next block */
     u32          qwc;                       /* 0x04 the quadwords after the header */
     u32          shader;                    /* 0x08 (first block after setShader only) */
     u32          unk_0C;                    /* 0x0C */
     u32          data[1];                   /* 0x10 VIF codes, GIF tag, the strip table, the vertices */
 };
+
+static_assert(offsetof(TStripBlock, data) == 0x10);
 
 /* The packet header finish() writes (the blocks are in the buffer before
  * it) is G001's VifModel, which model_draw draws: self = 0 (nothing to
@@ -50,6 +55,8 @@ public:
     void  addVertex(const f32 *pos, const f32 *nrm, const f32 *uv, const u32 *col); /* 0x00221568 NULL: absent */
     void  endStrip();                       /* 0x00221780 */
     void  flush();                          /* 0x00221808 writes the block */
+    // Store packet-local address words. The completed packet can move with its blocks.
+    gt3vif::VifModelHeader *finishRelative(int mode, int scaleFlags);
     VifModel *finish(int a, int b);         /* 0x00221CA0 the packet header; a new packet behind it */
     int   endMeasure();                     /* 0x00221D70 the bytes the packet needs */
     void *getCurrentAddress();              /* 0x00221DC0 cur */

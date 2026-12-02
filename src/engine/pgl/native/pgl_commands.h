@@ -2,8 +2,11 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <optional>
 #include <vector>
 #include "engine/pgl/native/pgl_bridge.h"
+#include "engine/pgl/native/asset_view.h"
 namespace pglr {
 enum CmdType : uint8_t {
     CMD_REGS,           /* pgl's register flush */
@@ -45,14 +48,16 @@ struct CmdStrip  {
     uint32_t constRgba; int32_t n; int32_t nStrips; uint32_t flags; uint8_t lengths[64];
 };
 struct CmdTri16  { PglrVu1 vu; uint32_t prim; const int16_t *xyzw; const int16_t *st; const uint32_t *rgba; int32_t nTris; uint32_t flags; };
-struct CmdModel  { PglrVu1 vu; PglrModelPart part; uint32_t flags; uint32_t pad; uint64_t key; };
+// A file-backed draw or upload borrows the entire asset through execution.
+// The standalone x86 game supplies an empty span for its relocated data.
+struct CmdModel  { PglrVu1 vu; PglrModelPart part; uint32_t flags; uint32_t pad; uint64_t key; gt3::AssetView file; };
 struct CmdUpload { uint32_t dbp, dbw, dpsm; int32_t dx, dy, w, h; const void *data; };
 /* vramBase: the block the set was linked for when the upload was recorded
  * (tex1_upload_packet baked its BITBLTBUF headers into the packet then; only
  * the pixels are DMA references, read when the list runs).  PC: followed by
- * copyBytes bytes, the set's header and tables then (registry_tex1_copy):
- * the game relinks them in place while the executor runs the list. */
-struct CmdTex1   { const void *img; uint32_t vramBase; uint32_t copyBytes; };
+ * copyBytes bytes containing the recorded header and tables. The game
+ * relinks the live tables while the executor runs the list. */
+struct CmdTex1   { const void *img; uint32_t vramBase; uint32_t copyBytes; gt3::AssetView file; };
 /* flags: READBACK_FLARE, the flare result strip's (pglr_readback_flare) */
 struct CmdReadback {
     uint32_t sbp, sbw, spsm; int32_t sx, sy, w, h; void *dst;
@@ -68,16 +73,24 @@ struct CmdDesign { float kx, ky; };
 struct CmdLineWidth { float px; };
 struct CmdPostAa { uint32_t base; int32_t w, h; };
 struct CmdSection { int32_t id; };
-struct CmdTexSource { const void *img; uint32_t vramBase; uint64_t tex0; uint32_t copyBytes; };  /* (+ as CmdTex1) */
+struct CmdTexSource { const void *img; uint32_t vramBase; uint64_t tex0; uint32_t copyBytes; gt3::AssetView file; };  /* (+ as CmdTex1) */
 
 /* A command list: commands in an arena, in program order. */
 class CmdList {
 public:
-    void clear() { data_.clear(); offs_.clear(); keys_.clear(); }
+    using File = std::shared_ptr<const std::vector<uint8_t>>;
+    // Keep an immutable file alive across queued execution, including copies
+    // of this list. Legacy commands can still borrow their game arena.
+    gt3::AssetView retainFile(const File &file);
+    const File *fileOwner(gt3::AssetView view) const;
+    void clear() { data_.clear(); offs_.clear(); keys_.clear(); files_.clear(); }
     bool empty() const { return offs_.empty(); }
     size_t size() const { return offs_.size(); }
     /* Appends a command of type t with `bytes' of payload; returns it. */
     void *add(CmdType t, size_t bytes);
+    // Snapshot the header and tables now. The executor reads pixel bytes later.
+    // Returns false for an invalid asset, leaving the list untouched.
+    bool addTex1(const void *image, uint32_t base, gt3::AssetView file, std::optional<uint64_t> sourceTex0 = {});
     CmdType type(size_t i) const { return (CmdType)data_[offs_[i]]; }
     const void *payload(size_t i) const { return &data_[offs_[i] + 16]; }
     /* PC (2026-11-05): a command's structure key (CmdRegs::key, CmdModel::key)
@@ -88,8 +101,9 @@ public:
     void set_last_key(uint64_t k) { keys_.back() = k; }
 
 private:
+    std::vector<File> files_;
     std::vector<uint8_t> data_;
-    std::vector<uint32_t> offs_;
+    std::vector<size_t> offs_;
     std::vector<uint64_t> keys_;
 };
 

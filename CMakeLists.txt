@@ -1,10 +1,14 @@
 cmake_minimum_required(VERSION 3.25)
 project(gt3pc LANGUAGES C CXX)
 
-# 32-bit only: the game's data files carry 32-bit pointers that the game
-# relocates in place (models, textures, menus, sound tables).
-if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-    message(FATAL_ERROR "GT3 PC requires 32-bit x86 pointers. On Linux use cmake --preset linux; on Windows use build.cmd.")
+option(GT3PC_X64_COMPONENTS "Build the native Linux x64 components" OFF)
+if(GT3PC_X64_COMPONENTS)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8 OR
+       NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$")
+        message(FATAL_ERROR "The linux-x64 preset requires an x86-64 Linux target.")
+    endif()
+elseif(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+    message(FATAL_ERROR "The full game requires 32-bit pointers. On Linux use --preset linux for the game or --preset linux-x64 for the native components.")
 endif()
 
 # build/compile_commands.json: each file's compile command, for the editors'
@@ -29,6 +33,21 @@ endif()
 set(GT3PC_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 include(CTest)
+
+if(GT3PC_X64_COMPONENTS)
+    include(cmake/linux-sdl.cmake)
+    include(cmake/vulkan.cmake)
+    add_subdirectory(tools/mdldump)
+    add_subdirectory(tools/texdump)
+    if(BUILD_TESTING)
+        add_subdirectory(tools/schedtest)
+        add_test(NAME scheduler COMMAND schedtest)
+        set_tests_properties(scheduler PROPERTIES TIMEOUT 30)
+        add_test(NAME model_decoder COMMAND mdldump --selftest)
+        add_test(NAME texture_decoder COMMAND texdump selftest)
+    endif()
+    return()
+endif()
 
 if(EXISTS ${GT3PC_ROOT}/src/CMakeLists.txt)
     add_subdirectory(src)

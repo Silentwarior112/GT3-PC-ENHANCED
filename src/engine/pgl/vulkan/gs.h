@@ -10,6 +10,7 @@
 #include <array>
 #include <functional>
 #include <optional>
+#include <tuple>
 #include <mutex>
 
 namespace gt3vk {
@@ -80,7 +81,7 @@ private:
     void primitives(const pglr::CmdPrim &command);
     void strip(const pglr::CmdStrip &command);
     void tri16(const pglr::CmdTri16 &command);
-    void model(const pglr::CmdModel &command);
+    void model(const pglr::CmdModel &command, const pglr::CmdList &list);
     void vu1(const PglrVu1 &vu,uint32_t prim,const gt3vif::Vertex *vertices,size_t vertexCount,
               const uint32_t *indices,size_t indexCount,const PglrModelPart *part=nullptr,int format=0);
     void upload(const pglr::CmdUpload &command);
@@ -88,7 +89,7 @@ private:
     void written(RenderTarget &target,uint8_t channels=15);
     void own(uint32_t block,unsigned layers,uint16_t owner);
     RenderTarget *texture_owner(uint32_t base,uint32_t psm);
-    void tex1(const void *image,uint32_t base,const void *copy,size_t copyBytes,bool source=false,uint64_t tex0=0);
+    void tex1(const void *image,uint32_t base,const void *copy,size_t copyBytes,gt3::AssetView file,bool source=false,uint64_t tex0=0);
     void trim_textures();
     const Image &texture(const pgl::gs::Regs &regs,pglr::CbPs &ps,SamplerState &sampler,
                          float &width,float &height);
@@ -106,6 +107,12 @@ private:
     uint64_t textureRequests_=0,textureHits_=0,textureMisses_=0;
     struct Model {gt3vif::Mesh mesh;uint64_t tableHash=0,dataHash=0,checkedFrame=~0ull;bool changing=false;};
     std::map<const void *,Model> models_;
+    // The loader may reuse a car buffer immediately after its last list is
+    // consumed. Scope decoded meshes to the immutable file's ownership.
+    using WeakFile = std::weak_ptr<const std::vector<uint8_t>>;
+    // A wheel view can have a tighter extent inside the parent file.
+    using FileModelKey = std::tuple<size_t, size_t, size_t>; // view offset, view size, model offset
+    std::map<WeakFile, std::map<FileModelKey, gt3vif::Mesh>, std::owner_less<WeakFile>> fileModels_;
     struct HostTexture {Image image;uint32_t generation=0;};
     std::map<uint32_t,HostTexture> hosts_;
     HostLookup hostLookup_;

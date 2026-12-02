@@ -51,23 +51,27 @@ void tex1(ir::CmdList &list,bool source,uint64_t tex0)
     };
     struct Transfer {uint32_t data;uint16_t base;uint8_t width,format;uint16_t w,h;};
     static_assert(sizeof(Header)==0x30 && sizeof(Transfer)==12,"original Tex1 layout");
-    static const uint32_t pixels[]={0x800000ff,0x8000ff00,0x80ff0000,0x80ffffff};
-    static Header live;static uint64_t table[5];static Transfer transfer;
+    struct Asset {Header live; uint64_t table[5]; Transfer transfer; uint32_t pixels[4];};
+    static Asset asset;
+    auto &live = asset.live;
+    auto &table = asset.table;
+    auto &transfer = asset.transfer;
+    const uint32_t colors[] = {0x800000ff,0x8000ff00,0x80ff0000,0x80ffffff};
+    memcpy(asset.pixels, colors, sizeof(colors));
+    gt3::AssetView file{};
+    if constexpr (sizeof(void *) == 8)
+        file = {reinterpret_cast<const uint8_t *>(&asset), sizeof(asset)};
+    auto word = [&](const void *p) -> uint32_t {
+        if (file.data)
+            return static_cast<uint32_t>(static_cast<const uint8_t *>(p) - file.data);
+        return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(p)); // relocated x86 fixture
+    };
     live={};live.magic=0x31786554;live.base=0x1200;live.blocks=1;live.textures=live.uploads=1;
-    live.textureTable=(uint32_t)(uintptr_t)table;live.uploadTable=(uint32_t)(uintptr_t)&transfer;
+    live.textureTable=word(table);live.uploadTable=word(&transfer);
     table[0]=(tex0&~0x3fffull)|0x1200;table[4]=5;
-    transfer={(uint32_t)(uintptr_t)pixels,0x1200,1,0,2,2};
-    constexpr size_t copyBytes=sizeof(Header)+sizeof(table)+sizeof(Transfer);
-    uint8_t *snapshot;
-    if(source){
-        auto c=(ir::CmdTexSource *)list.add(ir::CMD_TEX_SOURCE,sizeof(ir::CmdTexSource)+copyBytes);
-        *c={&live,0x1000,tex0,copyBytes};snapshot=(uint8_t *)(c+1);
-    }else{
-        auto c=(ir::CmdTex1 *)list.add(ir::CMD_TEX1_UPLOAD,sizeof(ir::CmdTex1)+copyBytes);
-        *c={&live,0x1000,copyBytes};snapshot=(uint8_t *)(c+1);
-    }
-    memcpy(snapshot,&live,sizeof(live));memcpy(snapshot+sizeof(live),table,sizeof(table));
-    memcpy(snapshot+sizeof(live)+sizeof(table),&transfer,sizeof(transfer));
+    transfer={word(asset.pixels),0x1200,1,0,2,2};
+    if (!list.addTex1(&live, 0x1000, file, source ? std::optional<uint64_t>(tex0) : std::nullopt))
+        throw std::runtime_error("Could not record Tex1 fixture");
     // The game relinks these before the renderer executes. Only referenced
     // pixel data stays live; addresses/tables must come from the snapshot.
     live.base=0x1800;table[0]=(tex0&~0x3fffull)|0x1800;transfer.base=0x1800;

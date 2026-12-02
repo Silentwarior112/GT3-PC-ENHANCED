@@ -4,27 +4,22 @@
 #include <stdexcept>
 
 namespace gt3vk {
-namespace {
-struct Tex1Header {
-    uint32_t magic,self,ptr08,size;
-    uint16_t base,blocks,textures,uploads;
-    uint32_t textureTable,uploadTable,variations,animations;
-    uint8_t pad[8];
-};
-static_assert(sizeof(Tex1Header)==0x30,"Tex1 header layout");
-}
-void GsRenderer::tex1(const void *image,uint32_t base,const void *copy,size_t copyBytes,bool source,uint64_t tex0)
+void GsRenderer::tex1(const void *image,uint32_t base,const void *copy,size_t copyBytes,gt3::AssetView file,bool source,uint64_t tex0)
 {
     if(!image){if(source)sourceSpace_.reset();return;}
     gstex::Tex1Set set;
     if(copy && copyBytes){
-        if(copyBytes<sizeof(Tex1Header))throw std::runtime_error("Truncated Tex1 command snapshot");
-        Tex1Header header;memcpy(&header,copy,sizeof(header));
-        size_t textureBytes=header.textureTable?(size_t)header.textures*0x28:0;
-        size_t uploadBytes=header.uploadTable?(size_t)header.uploads*0xc:0;
+        if(copyBytes<sizeof(gstex::Tex1Header))throw std::runtime_error("Truncated Tex1 command snapshot");
+        gstex::Tex1Header header;memcpy(&header,copy,sizeof(header));
+        size_t textureBytes=header.textureBytes();
+        size_t uploadBytes=header.uploadBytes();
         if(textureBytes+uploadBytes>copyBytes-sizeof(header))throw std::runtime_error("Truncated Tex1 command tables");
         auto tables=(const uint8_t *)copy+sizeof(header);
-        if(!gstex::tex1_from_copy((const uint8_t *)copy,tables,tables+textureBytes,set))throw std::runtime_error("Invalid Tex1 command snapshot");
+        if(!gstex::tex1_from_copy((const uint8_t *)copy,tables,tables+textureBytes,set,file,image))throw std::runtime_error("Invalid Tex1 command snapshot");
+    }else if(file.data){
+        if(!file.contains(image,sizeof(gstex::Tex1Header)) ||
+           !gstex::tex1_parse(file.data,file.size,static_cast<const uint8_t *>(image)-file.data,set))
+            throw std::runtime_error("Invalid Tex1 asset");
     }else if(!gstex::tex1_from_memory(image,set))throw std::runtime_error("Invalid relocated Tex1 image");
     if(source){
         // A Tex1 source owns only its declared range, rather than clearing

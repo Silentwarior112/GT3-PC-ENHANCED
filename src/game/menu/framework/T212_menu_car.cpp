@@ -333,9 +333,9 @@ void Car::setupTires(CarModelFile *modelFile)
         MenuTireModel *tire = &tires[i];
         int axle = i >> 1;
         tire->setPosition(i);
-        tire->setWheelFile(modelFile->wheel);
-        tire->setTireFile(modelFile->tire);
-        tire->setWheelModel(modelFile->body);
+        tire->setWheelFile(modelFile->wheel());
+        tire->setTireFile(modelFile->tire());
+        tire->setWheelModel(modelFile->body());
         tire->setSizeProfile(spec->car.dyn.gear.tyreWidth[axle], spec->car.dyn.gear.tyreRadius[axle],
                              spec->car.dyn.gear.tyreSidewall[axle]);
         work = tire->build(work, MENU_TIRE_SEGMENTS);
@@ -358,7 +358,7 @@ void Car::modelLoadedCallback(void *ctx, void *data)
 void Car::modelLoaded(CarModelFile *modelFile)
 {
     file = modelFile;
-    model.setModel(modelFile->body, 0);
+    model.setModel(modelFile->body(), 0);
     if (wheelName[0] == '\0')
         setupTires(modelFile);
     ready = 1;
@@ -429,7 +429,7 @@ void Car::loadStep()
          * with the tyres, does not fit after the model: a bigger buffer and
          * the load again from state 0 (without one: on, as retail) */
         if (file != 0 &&
-            (u32)((u8 *)file->wheel - (u8 *)buffer) +
+            (u32)((u8 *)file->wheel() - (u8 *)buffer) +
             ((menu_car_file_size(wheelPath) + 0x3F) & ~0x3Fu) + 0x40 + MENU_CAR_TIRE_ROOM > bufferSize) {
             menu_car_fit_buffer(this, menu_car_buffer_need(modelPath, wheelPath));
             if (buffer != (void *)file) {   /* (the file is at the buffer's start) */
@@ -448,8 +448,8 @@ void Car::loadStep()
         }
         if (file != 0) {
             /* PC: with the room left after the wheel part's start */
-            if (async_loader_get()->poll(wheelPath, file->wheel,
-                                         (int)(bufferSize - (u32)((u8 *)file->wheel - (u8 *)buffer)),
+            if (async_loader_get()->poll(wheelPath, file->wheel(),
+                                         (int)(bufferSize - (u32)((u8 *)file->wheel() - (u8 *)buffer)),
                                          wheelLoadedCallback, this) != 0)
                 loadState = 3;
         } else {

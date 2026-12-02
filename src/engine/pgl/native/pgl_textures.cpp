@@ -132,12 +132,7 @@ bool psm_top(uint32_t psm)
 }
 
 /* A Tex1Image as the game holds it (G001_flare.h, 32-bit). */
-struct RawTex1 {
-    uint32_t magic, self, ptr08, size;
-    uint16_t vramBase, vramSize, nTex, nXfer;
-    uint32_t tex, xfer, ptrTable, clutAnim;
-    uint8_t  unk28[8];
-};
+using RawTex1 = gstex::Tex1Header;
 struct RawXfer {
     uint32_t data;
     uint16_t dbp;
@@ -1871,7 +1866,7 @@ namespace {
  * its header and upload table, else parsed (laid out as linked now);
  * nullptr if it does not parse.  Nothing marked.  copy: the set's header,
  * register blocks and upload records as they were when the upload was
- * recorded (registry_tex1_copy); nullptr: read at img (the game waiting). */
+ * recorded (CmdList::addTex1); nullptr: read at img (the game waiting). */
 Obj *group_for(const void *img, uint32_t vramBase, const uint8_t *copy)
 {
     auto st = g_stamps.find(img);
@@ -2044,32 +2039,6 @@ void clut_ident_set(const Obj *o, uint32_t ofs, const gstex::Tex0 &t, const Uplo
 }
 
 }  /* namespace */
-
-size_t registry_tex1_copy_size(const void *img)
-{
-    if (img == nullptr)
-        return 0;
-    RawTex1 h;
-    memcpy(&h, img, sizeof(h));
-    return sizeof(RawTex1) + (h.tex != 0 ? (size_t)h.nTex * 0x28 : 0) + (h.xfer != 0 ? (size_t)h.nXfer * 0xC : 0);
-}
-
-void registry_tex1_copy(const void *img, void *out)
-{
-    if (img == nullptr)
-        return;
-    RawTex1 h;
-    memcpy(&h, img, sizeof(h));
-    uint8_t *o = static_cast<uint8_t *>(out);
-    memcpy(o, &h, sizeof(h));
-    o += sizeof(h);
-    if (h.tex != 0) {
-        memcpy(o, reinterpret_cast<const void *>((uintptr_t)h.tex), (size_t)h.nTex * 0x28);
-        o += (size_t)h.nTex * 0x28;
-    }
-    if (h.xfer != 0)
-        memcpy(o, reinterpret_cast<const void *>((uintptr_t)h.xfer), (size_t)h.nXfer * 0xC);
-}
 
 /* vramBase: where the set was linked when its upload was recorded
  * (pglr_tex1_upload), copy what its header and tables held then (the game

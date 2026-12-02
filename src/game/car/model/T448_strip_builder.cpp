@@ -18,7 +18,9 @@
  * (a G001 VifModel: the blocks' addresses / qwc / shader) and
  * starts a new packet behind it.  Without a buffer (beginMeasure) only the
  * size is counted (endMeasure: the bytes a packet will need). */
-#include "game/car/model/car_model_internal.h"
+#include "game/car/model/T448_strip_builder.h"
+#include "engine/pgl/packet_codes.h"
+#include "engine/pgl/native/vif_layout.h"
 
 /* A block holds at most this many vertices. */
 #define STRIP_BLOCK_VERTICES 64
@@ -268,7 +270,7 @@ void TStripBuilder::flush()
         } else {
             written->shader = 0;
         }
-        written->next = (TStripBlock *)out;
+        written->nextBytes = static_cast<u32>(reinterpret_cast<u8 *>(out) - block);
         this->cur = (TStripBlock *)out;
     } else {
         /* the words the block will take: header 4, tag 5, strip table
@@ -297,40 +299,30 @@ void TStripBuilder::flush()
 
 /* Ends the packet: the header (at cur) lists the blocks written since
  * begin(); the next packet starts behind it, 16-aligned. */
-// FUNC 0x00221CA0 TStripBuilder::finish
-VifModel *TStripBuilder::finish(int a, int b)
+gt3vif::VifModelHeader *TStripBuilder::finishRelative(int mode, int scaleFlags)
 {
     flush();
-    VifModel *packet = (VifModel *)this->cur;
-    packet->mode = a;
-    packet->scaleFlags = b;
-    packet->self = 0;
-    TStripBlock *block = this->head;
-    packet->nParts = this->blockCount;
-    packet->nVerts = this->totalVertices;
-    packet->nPrims = this->totalTriangles;
-    int n = this->blockCount;
-    if (n > 0) {
-        VifPart *entry = packet->part;
-        int left = n;
-        do {
-            left--;
-            entry->data = block->data;
-            entry->qwc = (u16)block->qwc;
-            entry->tex = (u16)block->shader;
-            block = block->next;
-            entry++;
-        } while (left != 0);
+    auto *start = reinterpret_cast<u8 *>(head);
+    auto *header = reinterpret_cast<gt3vif::VifModelHeader *>(cur);
+    header->self = static_cast<u32>(reinterpret_cast<u8 *>(cur) - start);
+    header->ptr04 = 0;
+    header->mode = static_cast<u8>(mode);
+    header->scaleFlags = static_cast<u8>(scaleFlags);
+    header->nParts = static_cast<u16>(blockCount);
+    header->nVerts = static_cast<u16>(totalVertices);
+    header->nPrims = static_cast<u16>(totalTriangles);
+
+    auto *entry = reinterpret_cast<gt3vif::VifPartRecord *>(header + 1);
+    auto *block = head;
+    for (int i = 0; i < blockCount; ++i) {
+        entry[i].data = static_cast<u32>(reinterpret_cast<u8 *>(block->data) - start);
+        entry[i].qwc = static_cast<u16>(block->qwc);
+        entry[i].tex = static_cast<u16>(block->shader);
+        block = reinterpret_cast<TStripBlock *>(reinterpret_cast<u8 *>(block) + block->nextBytes);
     }
-    /* PC: the renderer decodes the packet again (the meters' scale is rebuilt
-     * where an older one was; it checks a model's data only in turn) */
-    gfx_model_written(packet);
-    /* the next packet: behind this one's part table, 16-aligned (95.2%:
-     * retail loads head before blockCount; sched1 issues the count first, as
-     * it feeds the branch - tried the reads in several orders, n as a
-     * variable or the field, for / while / do loops) */
-    begin((void *)((this->blockCount * sizeof(VifPart) + (u32)packet + 0x1F) & ~0xF));
-    return packet;
+    const auto end = reinterpret_cast<uintptr_t>(entry + blockCount);
+    begin(reinterpret_cast<void *>((end + 15) & ~uintptr_t(15)));
+    return header;
 }
 
 /* The bytes the packet measured so far will need (blocks + header). */

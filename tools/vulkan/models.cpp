@@ -17,7 +17,7 @@ std::vector<uint32_t> code(const char *name)
 }
 std::vector<uint8_t> model_commands(gt3vk::Context &context,bool &correct)
 {
-    // A small relocated VifModel, in the original 32-bit layout. Its packet
+    // A small VifModel in the original 32-bit file layout. Its packet
     // is decoded by the same VIF decoder used by real car/course models.
     std::vector<uint32_t> packet;
     auto append=[&](uint32_t command,const void *data,size_t bytes){
@@ -35,18 +35,27 @@ std::vector<uint8_t> model_commands(gt3vk::Context &context,bool &correct)
     append(0x6c0100c0,tag,sizeof(tag));while(packet.size()%4)packet.push_back(0);
     struct Model {gt3vif::VifModelHeader header;gt3vif::VifPartRecord part;} model{};
     model.header.nParts=1;model.header.nVerts=4;model.header.nPrims=2;
-    model.part.data=(uint32_t)(uintptr_t)packet.data();model.part.qwc=(uint16_t)(packet.size()/4);
+    model.part.qwc=(uint16_t)(packet.size()/4);
     auto replaced=packet;
     for(size_t i=0;i<replaced.size();i++)if(replaced[i]==0x6e044080)
         for(unsigned c=1;c<=4;c++)replaced[i+c]=0x80000000;
-    gt3vk::GsRenderer renderer(context);renderer.init(code("vs_gs.spv"),code("ps_main.spv"));
-    renderer.init_vu1(code("vs_vu1.spv"),code("gs_vu1.spv"),code("vs_vu1_direct.spv"),code("ps_main_flat.spv"));
+    // Two possible packet targets in one asset, both following the part table.
+    size_t packetBytes = packet.size() * sizeof(uint32_t);
+    std::vector<uint8_t> asset(sizeof(model) + 2 * packetBytes);
+    memcpy(asset.data() + sizeof(model), packet.data(), packetBytes);
+    memcpy(asset.data() + sizeof(model) + packetBytes, replaced.data(), packetBytes);
+    gt3vk::GsRenderer renderer(context);init_model_renderer(renderer);
     const uint32_t pixels[]={0x800000ff,0x8000ff00,0x80ff0000,0x80ffffff};
     std::vector<uint8_t> result;
     for(unsigned frame=0;frame<3;frame++){
         if(frame==1)renderer.set_resolution(2.25f,1080.0f/448);
         // Streaming assets reuse a model address with a different part table.
-        model.part.data=(uint32_t)(uintptr_t)(frame==1?replaced.data():packet.data());
+        size_t offset = sizeof(model) + (frame == 1 ? packetBytes : 0);
+        if constexpr (sizeof(void *) == 4)
+            model.part.data = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(asset.data() + offset));
+        else
+            model.part.data = static_cast<uint32_t>(offset);
+        memcpy(asset.data(), &model, sizeof(model));
         context.begin_frame();renderer.begin_frame();pglr::CmdList commands;
         auto target=(pglr::CmdTarget *)commands.add(pglr::CMD_TARGET,sizeof(pglr::CmdTarget));*target={0,5,0,320,240,0,0};
         auto upload=(pglr::CmdUpload *)commands.add(pglr::CMD_UPLOAD,sizeof(pglr::CmdUpload));*upload={0x1000,1,0,0,0,2,2,pixels};
@@ -60,7 +69,9 @@ std::vector<uint8_t> model_commands(gt3vk::Context &context,bool &correct)
         for(unsigned i=0;i<4;i++)draw->vu.m[i*4+i]=1;draw->vu.prog=0x320;
         draw->vu.viewScale[0]=160;draw->vu.viewScale[1]=120;draw->vu.viewCenter[0]=160;draw->vu.viewCenter[1]=120;
         draw->vu.viewCenter[2]=2147483648.0f;draw->vu.viewCenter[3]=255;draw->vu.limits[3]=1;
-        draw->part.model=&model;draw->part.lightProg=0x2db;
+        draw->part.model=asset.data();draw->part.lightProg=0x2db;
+        if constexpr (sizeof(void *) == 8)
+            draw->file = {asset.data(), asset.size()};
         draw->part.light[0][0]=0.5f;draw->part.light[0][1]=1;draw->part.light[0][2]=0.25f;draw->part.light[0][3]=1;
         for(auto &v:draw->part.light[1])v=255;
         renderer.execute(commands);renderer.display(0);result=context.end_frame(true);
@@ -76,6 +87,11 @@ std::vector<uint8_t> model_commands(gt3vk::Context &context,bool &correct)
     }
     context.wait_idle();renderer.shutdown();return result;
 }
+}
+void init_model_renderer(gt3vk::GsRenderer &renderer)
+{
+    renderer.init(code("vs_gs.spv"), code("ps_main.spv"));
+    renderer.init_vu1(code("vs_vu1.spv"), code("gs_vu1.spv"), code("vs_vu1_direct.spv"), code("ps_main_flat.spv"));
 }
 std::vector<uint8_t> model_test(gt3vk::Context &context,bool &correct)
 {

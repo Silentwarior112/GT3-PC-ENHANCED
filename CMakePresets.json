@@ -8,7 +8,17 @@
       "binaryDir": "${sourceDir}/build/linux",
       "toolchainFile": "${sourceDir}/cmake/toolchains/linux-x86.cmake",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
+    },
+    {
+      "name": "linux-x64",
+      "displayName": "Native Linux x64 components",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/linux-x64",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "GT3PC_X64_COMPONENTS": "ON" }
     }
   ],
-  "buildPresets": [ { "name": "linux", "configurePreset": "linux" } ]
+  "buildPresets": [
+    { "name": "linux", "configurePreset": "linux" },
+    { "name": "linux-x64", "configurePreset": "linux-x64" }
+  ]
 }

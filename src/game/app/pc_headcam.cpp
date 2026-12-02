@@ -77,7 +77,7 @@ int driver_eye(const CarModelFile *file, f32 eye[3])
     eye[0] = 0.0f;
     eye[1] = 0.8f;
     eye[2] = 0.0f;
-    const CarModelInfo *info = file != NULL ? file->info : NULL;
+    const CarModelInfo *info = file != NULL ? file->info() : NULL;
     if (info != NULL && info->mountCount >= 2 && info->mounts != NULL) {
         const CameraMount *mt = &info->mounts[0];
         eye[0] = -mt->x;
@@ -215,7 +215,7 @@ void pc_headcam_model(CarModelFile *file)
     e->menuLoaded = 0;
     if (s_calib.file == file)
         s_calib.on = 0;
-    const ModelSet *body = file->body;
+    const ModelSet *body = file->body();
     if (body != NULL && body->packets != NULL && body->nPackets != 0)
         headcam::find_heads((const void *const *)body->packets, body->nPackets, mounts ? e->eye : NULL, &e->heads);
     char text[256];
@@ -247,7 +247,7 @@ void pc_headcam_menu_file(CarModelFile *file)
     e->offLoaded[0] = e->offLoaded[1] = 0;
     e->menu = 0;                            /* PC (2026-11-15) */
     e->menuLoaded = 0;
-    const ModelSet *body = file->body;
+    const ModelSet *body = file->body();
     if (body != NULL && body->packets != NULL && body->nPackets != 0)
         headcam::find_heads((const void *const *)body->packets, body->nPackets, mounts ? e->eye : NULL, &e->heads);
     e->heads.count = 0;                     /* (the seats: a menu model has no driver) */
@@ -454,7 +454,7 @@ void pc_headcam_from(const RaceEntryCar *car, int which, f32 eye[3])
     case 2: {
         /* the chase mount's eye (minus its point; the built-in mount's
          * without a mount table: T378 g_0033E370) */
-        const CarModelInfo *info = file != NULL ? file->info : NULL;
+        const CarModelInfo *info = file != NULL ? file->info() : NULL;
         if (info != NULL && info->mountCount >= 2 && info->mounts != NULL) {
             eye[0] = -info->mounts[1].x;
             eye[1] = -info->mounts[1].y;

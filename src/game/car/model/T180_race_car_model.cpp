@@ -46,6 +46,7 @@ CarModel *F_00179460(CarModel *m);          /* 0x00179460 (T121_race_entry.h: T1
 #include "game/car/physics/T295_tyre_heat.h"            /* car_brake_heat_sq */
 #include "game/car/physics/T302_car_state.h"            /* RaceCarState and its car_* accessors */
 #include "game/car/model/T455_car_model_info.h"       /* CarModelInfo, CarAxleSpec, carmodelinfo_tire */
+#include "game/car/model/car_file_view.h"
 #include "game/car/model/T456_car_model_file.h"       /* CarModelFile, carmodelfile_relocate / _work_area */
 #include "engine/io/T504_file_queue.h"           /* file_req_alloc */
 #include "engine/io/T502_file_resolve.h"         /* PC: file_size_retry (the files' own sizes); file_resolve */
@@ -379,7 +380,7 @@ void RaceCarModel::setData(CarModelFile *file)
     if (file != NULL) {
         carmodelfile_relocate(file);
         pc_headcam_model(file);             /* PC (2026-11-07): where the driver's head is (game/app/pc_headcam.h) */
-        carModel.setModel(data->body, 0);
+        carModel.setModel(data->body(), 0);
     } else {
         /* quirk: retail gives back a NULL block (g_002C2F50.release(NULL)).
          * PC: the block is not the arena's; a read into a given buffer
@@ -399,8 +400,8 @@ void RaceCarModel::loadTire(const int *parts, int flag)
     if (tireLoaded == 0 && data != NULL) {  /* PC: data: load may have found no memory (logged) */
         int i = 0;
         do {
-            CarModelInfo *info = data->info;
-            char *buf = (char *)data->tire;
+            CarModelInfo *info = data->info();
+            char *buf = (char *)data->tire();
             int number = carmodelinfo_tire(info, parts[i], flag);
             pcTireNumber = number;          /* PC (2026-11-13): for the menu tyre (pcLoadMenuTire) */
             if (number == info->defaultTire)
@@ -414,8 +415,8 @@ void RaceCarModel::loadTire(const int *parts, int flag)
                 break;
             char path[0x40];
             u32 room = 0;
-            if ((u8 *)data->wheel > (u8 *)data->tire)
-                room = (u32)((u8 *)data->wheel - (u8 *)data->tire);
+            if ((u8 *)data->wheel() > (u8 *)data->tire())
+                room = (u32)((u8 *)data->wheel() - (u8 *)data->tire());
             tire_file_path(path, number, 0);
             buf = (char *)race_model_file_alloc("tyre", path, room, "the car file's tyre part",
                                                 &pcTireSize);
@@ -461,7 +462,7 @@ void RaceCarModel::loadWheel(const char *name)
             return;
         char path[0x100];
         wheel_file_path(path, name, 0);
-        char *buf = (char *)race_model_file_alloc("wheel", path, (u32)data->wheel->size,
+        char *buf = (char *)race_model_file_alloc("wheel", path, (u32)data->wheel()->size,
                                                   "the car file's wheel part", &pcWheelSize);
         if (buf == NULL)
             return;
@@ -496,7 +497,7 @@ static void race_model_log(RaceCarModel *rcm)
 
     if (file == NULL || rcm->state == NULL)
         return;
-    m = file->body;
+    m = file->body();
     kind = rcm->state->params.specialKind;
     textures = 0;
     if (m != NULL && m->tex != NULL) {
@@ -506,8 +507,8 @@ static void race_model_log(RaceCarModel *rcm)
         }
     }
     blinking = 0;
-    for (i = 0; i < file->info->lampCountA; i++) {
-        if (file->info->lampsA[i].blink != LAMP_BLINK_STEADY)
+    for (i = 0; i < file->info()->lampCountA; i++) {
+        if (file->info()->lampsA[i].blink != LAMP_BLINK_STEADY)
             blinking++;
     }
     if (kind == CAR_KIND_NONE && textures == 0 && blinking == 0)
@@ -547,17 +548,17 @@ void RaceCarModel::setupTires()
     }
     void *work = pcTireWork;
     WheelFile2 *wheelFile = (wheelLoaded != 0 && pcWheelFile != NULL) ? (WheelFile2 *)pcWheelFile
-                                                                        : data->wheel;
+                                                                        : data->wheel();
     TireFile2 *tireFile = (tireLoaded != 0 && pcTireFile != NULL) ? (TireFile2 *)pcTireFile
-                                                                   : data->tire;
+                                                                   : data->tire();
     RaceCarState *car = state;
     int color = colorIndex;
-    CarModelInfo *info = data->info;
+    CarModelInfo *info = data->info();
     for (int wheel = 0; wheel < 4; wheel++) {
         tires[wheel].setPosition(wheel);
         tires[wheel].setColor(color);
-        tires[wheel].setWheelFile(wheelFile);   /* PC: was data->wheel */
-        tires[wheel].setTireFile(tireFile);     /* PC: was data->tire */
+        tires[wheel].setWheelFile(wheelFile);   /* PC: was data->wheel() */
+        tires[wheel].setTireFile(tireFile);     /* PC: was data->tire() */
         RaceTireModel *tire = &tires[wheel];
         CarAxleSpec *axle = &info->axles[wheel / 2];
         /* CarAxleSpec (T455): b the disc, a the caliper, c / d the disc's
@@ -595,7 +596,7 @@ void RaceCarModel::pcLoadMenuTire()
     if (pcMenuTireState != 0 || data == NULL)
         return;
     pcMenuTireState = 2;
-    const int number = pcTireNumber >= 0 ? pcTireNumber : data->info->defaultTire;
+    const int number = pcTireNumber >= 0 ? pcTireNumber : data->info()->defaultTire;
     TireFile2 *t = pc_menu_tire_acquire(number, &pcMenuTireSize);
     if (t == NULL)
         return;
@@ -736,7 +737,7 @@ void RaceCarModel::drawBody(f32 t, int withMatrix)
     const int pcRaceColors = body->colorCount;
     const int pcMenu = pcMenuDraw != 0 && pcMenuFile != NULL && pcRaceBody != NULL;
     if (pcMenu) {
-        body->model = pcMenuFile->body;
+        body->model = pcMenuFile->body();
         body->colorCount = pcMenuColors;
     }
     pgl_push_matrix();
@@ -781,14 +782,14 @@ void RaceCarModel::pcLoadMenu(u64 code)
         return;
     }
     carmodelfile_relocate(file);
-    if (file->body == NULL) {
+    if (file->body() == NULL) {
         printf("PC: cockpit menu model %s: no body, the race model drawn\n", path);
         free(file);
         return;
     }
     pc_headcam_menu_file(file);
     CarModel colors;
-    colors.setModel(file->body, 0);
+    colors.setModel(file->body(), 0);
     pcMenuColors = colors.colorCount;
     colors.clearModel();
     pcMenuFile = file;
@@ -843,24 +844,21 @@ void RaceCarModel::pcLoadMenuWheel(u64 code)
         printf("PC: menu wheel of %s: not read, the race wheel drawn\n", path);
         return;
     }
-    /* (as saved: the part's address less the file's) */
-    const u32 at = (u32)file->wheel - (u32)file->base;
-    const u8 *part = (const u8 *)file + at;
-    u32 size = 0;
-    if (file->wheel != NULL && at >= 0x18 && at + 0x20 <= loc.size && memcmp(part, "GTTW", 4) == 0)
-        size = ((const WheelFile2 *)part)->size;
-    if (size < 0x20 || at + size > loc.size) {
+    const gt3::AssetView bytes{reinterpret_cast<const uint8_t *>(file), loc.size};
+    const auto wheel = gt3::CarFileView(bytes).wheelFile();
+    if (!wheel.data) {
         printf("PC: menu wheel of %s: no wheel part, the race wheel drawn\n", path);
         free(file);
         return;
     }
+    const auto size = static_cast<u32>(wheel.size);
     void *w = memalign(0x40, size);
     if (w == NULL) {
         printf("PC: menu wheel of %s: no memory for %u bytes, the race wheel drawn\n", path, size);
         free(file);
         return;
     }
-    memcpy(w, part, size);
+    memcpy(w, wheel.data, size);
     free(file);
     wheel_file_relocate((WheelFile2 *)w);
     pcMenuWheel = w;
@@ -1056,7 +1054,7 @@ void RaceCarModel::emitSparks(ParticleManager *pm, f32 t)
 {
     RaceCarState *car = state;
     RaceCourse *course = car->course;
-    CarModelInfo *info = data->info;
+    CarModelInfo *info = data->info();
     f32 pos[3];                             /* sp+0x00 */
     f32 plane[4];                           /* sp+0x10 */
     f32 dir[3];                             /* sp+0x20 */
@@ -1418,7 +1416,7 @@ void RaceCarModel::pcPosePalettes(int pose)
 void RaceCarModel::addLamps(FlareClass *flare, f32 t)
 {
     bool braking = car_braking(state);
-    CarModelInfo *info = data->info;
+    CarModelInfo *info = data->info();
     if (car_display_level(state) < CAR_SHOW_GHOST)
         return;
     pgl_push_matrix();
@@ -1452,7 +1450,7 @@ void RaceCarModel::addLamps(FlareClass *flare, f32 t)
 void RaceCarModel::drawLampReflections(FlareClass *flare, f32 t)
 {
     bool braking = car_braking(state);
-    CarModelInfo *info = data->info;
+    CarModelInfo *info = data->info();
     pgl_push_matrix();
     loadBodyMatrix(t);
     for (int i = 0; i < info->lampCountA; i++) {
@@ -1583,7 +1581,7 @@ T180_INLINE RaceTireModel *RaceCarModel::getTire(int i)
 //   No callers (RaceEntryCar::getModelInfo has the same code).
 T180_INLINE CarModelInfo *RaceCarModel::getInfo()
 {
-    return data->info;
+    return data->info();
 }
 
 /* allocBlock / freeBlock: inline in the header too, for T139 (RaceSolitaire's

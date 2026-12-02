@@ -602,24 +602,53 @@ bool decodePart(const void *dataV, uint32_t qwc, uint16_t tex, uint16_t partInde
     return ok;
 }
 
-bool decodeModel(const void *model, ResolveFn resolve, void *user,
-                 const DecodeOptions &opt, Mesh &out)
+bool ModelView::open(const void *model, gt3::AssetView file)
+{
+    table_ = nullptr;
+    if (!model || (file.data ? !file.contains(model, sizeof(header_)) : sizeof(void *) != 4))
+        return false;
+    memcpy(&header_, model, sizeof(header_));
+    if (file.data && !file.contains(model, tableBytes()))
+        return false;
+    table_ = static_cast<const uint8_t *>(model);
+    file_ = file;
+    return true;
+}
+
+static VifPartRecord readPart(const uint8_t *model, unsigned index)
+{
+    VifPartRecord record;
+    memcpy(&record, model + sizeof(VifModelHeader) + index * sizeof(record), sizeof(record));
+    return record;
+}
+
+VifPartRecord ModelView::part(unsigned index) const
+{
+    return readPart(table_, index);
+}
+
+const uint8_t *ModelView::packet(VifPartRecord part) const
+{
+    if (file_.data)
+        return file_.resolve(table_, header_.self, part.data, static_cast<size_t>(part.qwc) * 16);
+    return reinterpret_cast<const uint8_t *>(static_cast<uintptr_t>(part.data));
+}
+
+template<class Resolve>
+static bool decodeParts(const VifModelHeader &h, const uint8_t *table, Resolve resolve,
+                        const DecodeOptions &opt, Mesh &out)
 {
     out.clear();
-    if (model == nullptr)
+    if (!table)
         return false;
-    VifModelHeader h;
-    memcpy(&h, model, sizeof(h));
     out.mode = h.mode;
     out.scaleFlags = h.scaleFlags;
     out.nVertsHeader = h.nVerts;
     out.nPrimsHeader = h.nPrims;
-    const uint8_t *parts = (const uint8_t *)model + sizeof(VifModelHeader);
     bool ok = true;
     for (uint32_t i = 0; i < h.nParts; i++) {
-        VifPartRecord pr;
-        memcpy(&pr, parts + i * sizeof(VifPartRecord), sizeof(pr));
-        const void *data = resolve ? resolve(pr.data, user) : nullptr;
+        VifPartRecord pr = readPart(table, i);
+        const void *data = resolve(pr);
         if (data == nullptr) {
             warn(out, "part %u: data 0x%08X not resolved", i, pr.data);
             ok = false;
@@ -631,15 +660,29 @@ bool decodeModel(const void *model, ResolveFn resolve, void *user,
     return ok;
 }
 
-#if UINTPTR_MAX == 0xFFFFFFFFu
-static const void *resolveAddress(uint32_t word, void *)
+bool decodeModel(const ModelView &model, Mesh &out, const DecodeOptions &opt)
 {
-    return (const void *)(uintptr_t)word;
+    return decodeParts(model.header(), model.table(), [&](VifPartRecord part) { return model.packet(part); }, opt, out);
 }
 
+bool decodeModel(const void *model, ResolveFn resolve, void *user, const DecodeOptions &opt, Mesh &out)
+{
+    VifModelHeader header{};
+    if (model)
+        memcpy(&header, model, sizeof(header));
+    return decodeParts(header, static_cast<const uint8_t *>(model), [&](VifPartRecord part) {
+        return resolve ? resolve(part.data, user) : nullptr;
+    }, opt, out);
+}
+
+#if UINTPTR_MAX == 0xFFFFFFFFu
 bool decodeModel(const void *model, Mesh &out, const DecodeOptions &opt)
 {
-    return decodeModel(model, resolveAddress, nullptr, opt, out);
+    ModelView view;
+    if (view.open(model, {}))
+        return decodeModel(view, out, opt);
+    out.clear();
+    return false;
 }
 #endif
 

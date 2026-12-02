@@ -67,20 +67,6 @@ uint32_t registry_tex1_base(const void *image)
 {
     uint16_t value=0;if(image)memcpy(&value,(const uint8_t *)image+0x10,2);return value;
 }
-size_t registry_tex1_copy_size(const void *image)
-{
-    if(!image)return 0;
-    uint16_t counts[2];uint32_t pointers[2];memcpy(counts,(const uint8_t *)image+0x14,4);memcpy(pointers,(const uint8_t *)image+0x18,8);
-    return 0x30+(pointers[0]?(size_t)counts[0]*0x28:0)+(pointers[1]?(size_t)counts[1]*0xc:0);
-}
-void registry_tex1_copy(const void *image,void *out)
-{
-    if(!image)return;
-    auto source=(const uint8_t *)image;auto dest=(uint8_t *)out;memcpy(dest,source,0x30);dest+=0x30;
-    uint16_t counts[2];uint32_t pointers[2];memcpy(counts,source+0x14,4);memcpy(pointers,source+0x18,8);
-    if(pointers[0]){size_t bytes=(size_t)counts[0]*0x28;memcpy(dest,(const void *)(uintptr_t)pointers[0],bytes);dest+=bytes;}
-    if(pointers[1])memcpy(dest,(const void *)(uintptr_t)pointers[1],(size_t)counts[1]*0xc);
-}
 void registry_upload(uint32_t base,uint32_t width,uint32_t format,int x,int y,int w,int h,const void *data,size_t)
 {
     render([&](gt3vk::GsRenderer &renderer){
@@ -90,7 +76,7 @@ void registry_upload(uint32_t base,uint32_t width,uint32_t format,int x,int y,in
 void registry_tex1_upload(const void *image,uint32_t base,const void *)
 {
     render([&](gt3vk::GsRenderer &renderer){
-        CmdList list;auto command=(CmdTex1 *)list.add(CMD_TEX1_UPLOAD,sizeof(CmdTex1));*command={image,base,0};renderer.execute(list,sub_list);
+        CmdList list;auto command=(CmdTex1 *)list.add(CMD_TEX1_UPLOAD,sizeof(CmdTex1));*command={image,base,0,{}};renderer.execute(list,sub_list);
     });
 }
 void registry_tex1_loaded(const void *)

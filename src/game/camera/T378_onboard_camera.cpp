@@ -274,7 +274,7 @@ void OnBoardCamera::pcFollowTarget(CameraTargetInfo *target)
     swayY.reset(0.0f, 0.0f);
     swayX.reset(0.0f, 0.0f);
     pc_customcam_shake_reset(this);         /* PC (2026-11-14) */
-    if (mount >= 2 && mount >= car->model.data->info->mountCount)
+    if (mount >= 2 && mount >= car->model.data->info()->mountCount)
         setMount(MOUNT_SWAY);
     if (pcCockpit == 2 && pc_headcam_count(car) < 2)
         pcCockpit = 1;
@@ -485,7 +485,7 @@ int OnBoardCamera::update(RaceOrganization *org, RaceInput *input, CameraTargetI
          * can get the HUD style wrong").  The game's own views keep the
          * original's: its chase view becomes the bumper view on that tick. */
         if (changeable && pcCustom == 0) {
-            if (car->model.data->info->mountCount < MOUNT_MIN_SELECTABLE) {
+            if (car->model.data->info()->mountCount < MOUNT_MIN_SELECTABLE) {
                 setMount(MOUNT_SWAY);
             } else if (pressed & ONBOARD_BTN_LEFT) {
                 stepMount(1, MOUNT_SELECTABLE);
@@ -721,7 +721,7 @@ void OnBoardCamera::applyMountView(RaceEntryCar *viewed)
     }
         /* fall through */
     case MOUNT_CHASE: {
-        CarModelInfo *info = viewed->model.data->info;
+        CarModelInfo *info = viewed->model.data->info();
         f32 yaw, pitch, roll;
 
         if (info->mountCount >= 2) {
@@ -753,7 +753,7 @@ void OnBoardCamera::applyMountView(RaceEntryCar *viewed)
         break;
     }
     default: {
-        CarModelInfo *info = viewed->model.data->info;
+        CarModelInfo *info = viewed->model.data->info();
         CameraMount *mt = &info->mounts[getMount()];
         f32 yaw, pitch;
 
@@ -952,7 +952,7 @@ void OnBoardCamera::pcSetCustom(int index)
  * does not take. */
 void OnBoardCamera::pcDescribeView(PcCustomSource *out)
 {
-    CarModelInfo *info = car->model.data->info;
+    CarModelInfo *info = car->model.data->info();
     int i;
 
     memset(out, 0, sizeof(*out));
@@ -1020,7 +1020,7 @@ void OnBoardCamera::pcDescribeView(PcCustomSource *out)
 // FUNC 0x00200520 OnBoardCamera::getMountCount
 int OnBoardCamera::getMountCount()
 {
-    return car->model.data->info->mountCount;
+    return car->model.data->info()->mountCount;
 }
 
 /* mounts 0 and 1: front; others: the 45-degree sector of the mount's y
@@ -1028,7 +1028,7 @@ int OnBoardCamera::getMountCount()
 // FUNC 0x00200538 OnBoardCamera::getMountDirection
 int OnBoardCamera::getMountDirection(int i)
 {
-    CarModelInfo *info = car->model.data->info;
+    CarModelInfo *info = car->model.data->info();
     CameraMount *mt;
     int sector;
 
@@ -1052,7 +1052,7 @@ int OnBoardCamera::findMountsToward(RaceOrganization *org, int target, int *out,
                                     int anyFlags, int allFlags)
 {
     RaceEntryCar *self = car;
-    CarModelInfo *info = self->model.data->info;
+    CarModelInfo *info = self->model.data->info();
     int count = info->mountCount;
     RaceEntryBase *entries = org->entries;
     RaceCarState *me;
@@ -1101,7 +1101,7 @@ int OnBoardCamera::findMountsByDirection(int dirMask, int *out, int max, int any
 {
     int found = 0;
     int i = MOUNT_FIRST_OWN;
-    CarModelInfo *info = car->model.data->info;
+    CarModelInfo *info = car->model.data->info();
     int count = info->mountCount;
 
     for (; i < count; i++) {
@@ -1174,7 +1174,7 @@ int OnBoardCamera::isViewBlocked(RaceOrganization *org)
         return 0;
     m = getMount();
     self = car;
-    mt = &self->model.data->info->mounts[m];
+    mt = &self->model.data->info()->mounts[m];
     st = self->state;
     x = car_view_x(st, 0.0f);
     y = car_view_y(st, 0.0f);
@@ -1369,7 +1369,7 @@ void OnBoardCamera::stepMount(int step, int flags)
     mountFlag2 = 0;
     cur = mount;
     mount = 0;
-    info = car->model.data->info;
+    info = car->model.data->info();
     count = info->mountCount;
     if (count <= 0)
         return;
@@ -1401,7 +1401,7 @@ void OnBoardCamera::findMountDown(int start, int anyFlags, int allFlags)
 
     mount = 0;
     mountFlag2 = 0;
-    info = car->model.data->info;
+    info = car->model.data->info();
     count = info->mountCount;
     if (count <= 0)
         return;

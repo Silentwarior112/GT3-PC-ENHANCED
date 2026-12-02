@@ -3,7 +3,7 @@
 The delivery target is a **libretro core with a direct Vulkan renderer**.
 The standalone Linux executable is the current bring-up and debugging host.
 Linux display output remains KMS/DRM only. ARM64 via FEX is an intermediate
-compatibility route; native x64 and native ARM64 are later milestones.
+compatibility route. Native x64 component work is underway. Native ARM64 is a later milestone.
 
 ## Current baseline
 
@@ -19,8 +19,8 @@ compatibility route; native x64 and native ARM64 are later milestones.
 - Opt-in performance snapshots and a dedicated **Gran Turismo 3** Grafana
   dashboard, scraped by the machine's existing Prometheus instance.
 - The game still depends on original 32-bit pointer/data layouts and x86
-  floating-point/SIMD behavior. There is no working libretro, FEX, native x64
-  or native ARM64 build yet.
+  floating-point/SIMD behavior. Native x64 renderer, asset and scheduler checks
+  run independently. Full-game x64, native ARM64, FEX and libretro remain open.
 
 ## Milestones and acceptance criteria
 
@@ -30,7 +30,7 @@ compatibility route; native x64 and native ARM64 are later milestones.
 | 2 | Reusable engine and host interfaces | Planned | Frame stepping, input, audio, paths, time and graphics ownership separated from the standalone process; start/stop/reload works without exiting the host. |
 | 3 | x86 libretro core | Required | `gt3_libretro.so` loads real content in a matching x86 frontend, renders through libretro Vulkan, produces audio and accepts controllers; clean unload/reload and save persistence. |
 | 4 | ARM64 Linux using FEX | Compatibility milestone | The x86 core and a matching x86 frontend run through FEX on real ARM64 hardware; native Vulkan forwarding, KMS output, input and audio verified and benchmarked. |
-| 5 | Native x64 | Later | File/guest addresses separated from host pointers, fixed disk layouts retained, x64 standalone and libretro builds pass the same game scenarios. |
+| 5 | Native x64 | Component work in progress | File/guest addresses separated from host pointers, fixed disk layouts retained, x64 standalone and libretro builds pass the same game scenarios. |
 | 6 | Native ARM64 | Later | Portable arithmetic, SIMD, alignment, atomics and timing backends validated; ARM64 standalone and libretro builds run without FEX. |
 
 No dates or ARM performance claims are assigned until the preceding milestones
@@ -120,6 +120,9 @@ a candidate route, not an ARM build or a verified KMS configuration for GT3.
   benchmark results. Do not promise 60 FPS before those measurements exist.
 
 ## 5. Native x64: preserve data formats, change host representation
+
+The [x64 port tracker](x64_port.md) records subsystem status, build commands and
+cross-architecture comparisons.
 
 Changing the CMake pointer-size guard is insufficient. Models, texture sets,
 menus and other assets carry 32-bit addresses that are currently relocated

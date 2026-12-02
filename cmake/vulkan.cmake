@@ -1,7 +1,9 @@
 # The new renderer uses Vulkan directly. Keep its dependency graph separate
 # from the existing D3D11 backend during the migration.
-find_library(GT3PC_VULKAN_LIBRARY vulkan HINTS ${CMAKE_C_IMPLICIT_LINK_DIRECTORIES} /usr/lib32 /usr/lib/i386-linux-gnu REQUIRED)
-set(Vulkan_LIBRARY "${GT3PC_VULKAN_LIBRARY}" CACHE FILEPATH "Vulkan loader for the target architecture" FORCE)
+if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+    find_library(GT3PC_VULKAN_LIBRARY vulkan HINTS ${CMAKE_C_IMPLICIT_LINK_DIRECTORIES} /usr/lib32 /usr/lib/i386-linux-gnu REQUIRED)
+    set(Vulkan_LIBRARY "${GT3PC_VULKAN_LIBRARY}" CACHE FILEPATH "Vulkan loader for the target architecture" FORCE)
+endif()
 find_package(Vulkan 1.4 REQUIRED COMPONENTS glslc)
 add_library(gt3_vulkan STATIC ${GT3PC_ROOT}/src/platform/vulkan/context.cpp
     ${GT3PC_ROOT}/src/engine/pgl/vulkan/draw.cpp
@@ -99,14 +101,26 @@ foreach(stage vs_gs vs_vu1 vs_vu1_direct gs_vu1 ps_main ps_main_flat ps_depth_co
     list(APPEND vk_shader_outputs "${output}")
 endforeach()
 add_custom_target(gt3_vulkan_shaders DEPENDS ${vk_shader_outputs})
+add_library(gt3_strip_builder STATIC ${GT3PC_ROOT}/src/game/car/model/T448_strip_builder.cpp)
+target_include_directories(gt3_strip_builder PUBLIC ${GT3PC_ROOT}/include ${GT3PC_ROOT}/src)
 add_executable(vulkan_test ${GT3PC_ROOT}/tools/vulkan/main.cpp ${GT3PC_ROOT}/tools/vulkan/commands.cpp
     ${GT3PC_ROOT}/tools/vulkan/models.cpp)
-target_sources(vulkan_test PRIVATE ${GT3PC_ROOT}/tools/vulkan/effects.cpp)
+target_sources(vulkan_test PRIVATE ${GT3PC_ROOT}/tools/vulkan/effects.cpp ${GT3PC_ROOT}/tools/vulkan/car.cpp)
+target_include_directories(vulkan_test PRIVATE ${GT3PC_ROOT}/include)
 target_link_libraries(vulkan_test PRIVATE gt3_vulkan)
 target_compile_definitions(vulkan_test PRIVATE GT3PC_VULKAN_SHADER_DIR="${vk_shader_dir}")
 add_dependencies(vulkan_test gt3_vulkan_shaders)
 
 if(BUILD_TESTING)
+    add_executable(strip_builder_test ${GT3PC_ROOT}/tools/vulkan/strip_builder_test.cpp)
+    target_link_libraries(strip_builder_test PRIVATE gt3_strip_builder gt3_vulkan)
+    add_test(NAME generated_strip_packets COMMAND strip_builder_test)
+
+    add_executable(asset_view_test ${GT3PC_ROOT}/tools/vulkan/asset_view_test.cpp)
+    target_include_directories(asset_view_test PRIVATE ${GT3PC_ROOT}/include)
+    target_link_libraries(asset_view_test PRIVATE gt3_vulkan)
+    add_test(NAME renderer_asset_addresses COMMAND asset_view_test)
+
     # CPU-only cache identity checks: do not acquire the display or a GPU.
     add_executable(vulkan_texture_key_test ${GT3PC_ROOT}/tools/vulkan/texture_key_test.cpp
         ${GT3PC_ROOT}/src/engine/pgl/vulkan/texture_key.cpp

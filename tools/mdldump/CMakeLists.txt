@@ -6,10 +6,9 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 get_filename_component(GT3PC ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
 
 # mdldump: the prebuilt VU1 model decoder (src/engine/pgl/native/vif_model.cpp)
-# on the model files of gt3.vol; writes .obj / .mtl / statistics.  32-bit,
-# as the game: it relocates the files' pointers in place.
+# on the model files of gt3.vol. Reads original address words on x86 and x64.
 add_executable(mdldump main.cpp ${GT3PC}/src/engine/pgl/native/vif_model.cpp)
-target_include_directories(mdldump PRIVATE ${GT3PC}/src)
+target_include_directories(mdldump PRIVATE ${GT3PC}/src ${GT3PC}/include)
 if(MSVC)
     target_compile_definitions(mdldump PRIVATE _CRT_SECURE_NO_WARNINGS)
     target_compile_options(mdldump PRIVATE /W3 /utf-8)

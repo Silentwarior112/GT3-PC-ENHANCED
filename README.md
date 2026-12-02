@@ -24,7 +24,8 @@ audio. **`gt3pc_vk` runs the game through direct Vulkan 1.4**, with no DXVK
 runtime linkage. The older `gt3pc` executable retains DXVK Native for comparison
 during bring-up. Fonts use FreeType; mod movie/image decoding uses FFmpeg.
 See the [roadmap](ROADMAP.md) for the required libretro core, ARM64 compatibility
-through FEX, and later native x64 and ARM64 builds.
+through FEX, and native ARM64. The native Linux x64 component build, verification
+results and remaining game dependencies are in the [x64 port tracker](x64_port.md).
 
 Build requirements are CMake 3.25+, Ninja, GCC/G++ with 32-bit multilib support,
 Make, Flex, Bison, patch, EGL headers, Vulkan 1.4 headers, glslc, DXC (the

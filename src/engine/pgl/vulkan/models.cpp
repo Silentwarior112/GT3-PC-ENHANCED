@@ -12,12 +12,17 @@ uint64_t hash_bytes(const void *data,size_t bytes,uint64_t hash=0x9e3779b185ebca
     while(bytes>=8){uint64_t word;memcpy(&word,source,8);hash=(hash^word)*0xff51afd7ed558ccdull;hash^=hash>>31;source+=8;bytes-=8;}
     while(bytes--){hash=(hash^*source++)*0x100000001b3ull;}return hash;
 }
-uint64_t model_data_hash(const gt3vif::VifModelHeader &header)
+bool model_data_hash(const gt3vif::ModelView &model, uint64_t &hash)
 {
-    auto parts=(const gt3vif::VifPartRecord *)(&header+1);uint64_t hash=0x2545f4914f6cdd1dull;
-    for(unsigned i=0;i<header.nParts;i++)if(parts[i].data)
-        hash=hash_bytes((const void *)(uintptr_t)parts[i].data,(size_t)parts[i].qwc*16,hash);
-    return hash;
+    hash = 0x2545f4914f6cdd1dull;
+    for (unsigned i = 0; i < model.header().nParts; ++i) {
+        auto part = model.part(i);
+        const auto *data = model.packet(part);
+        if (!data)
+            return false;
+        hash = hash_bytes(data, static_cast<size_t>(part.qwc) * 16, hash);
+    }
+    return true;
 }
 void depth_from_w(const PglrVu1 &vu,pglr::Vu1Inst &instance)
 {
@@ -138,26 +143,40 @@ void GsRenderer::tri16(const pglr::CmdTri16 &command)
     for(unsigned t=0;t<(unsigned)command.nTris;t++)indices.insert(indices.end(),{3*t+2,3*t,3*t+1});
     vu1(command.vu,command.prim,vertices.data(),vertices.size(),indices.data(),indices.size());
 }
-void GsRenderer::model(const pglr::CmdModel &command)
+void GsRenderer::model(const pglr::CmdModel &command, const pglr::CmdList &list)
 {
-    if(!command.part.model)return;
+    gt3vif::ModelView model;
+    if (!model.open(command.part.model, command.file))
+        return;
     gt3vif::Mesh temporary;const gt3vif::Mesh *mesh;
     if(command.part.preXyz){
         gt3vif::DecodeOptions options;options.preXyz=command.part.preXyz;options.preXyzCount=command.part.preXyzCount;
-        if(!gt3vif::decodeModel(command.part.model,temporary,options))return;mesh=&temporary;
+        if(!gt3vif::decodeModel(model,temporary,options))return;mesh=&temporary;
+    } else if (const auto *owner = list.fileOwner(command.file)) {
+        const FileModelKey key{command.file.data - (*owner)->data(), command.file.size,
+                               static_cast<const uint8_t *>(command.part.model) - command.file.data};
+        auto &models = fileModels_[*owner];
+        auto [it, inserted] = models.try_emplace(key);
+        if (inserted && !gt3vif::decodeModel(model, it->second)) {
+            models.erase(it);
+            return;
+        }
+        mesh = &it->second;
     }else{
         auto &cached=models_[command.part.model];
         if(cached.checkedFrame!=textureFrame_){
-            const auto &header=*(const gt3vif::VifModelHeader *)command.part.model;
-            auto tableHash=hash_bytes(&header,sizeof(header)+(size_t)header.nParts*sizeof(gt3vif::VifPartRecord));
+            auto tableHash=hash_bytes(command.part.model, model.tableBytes());
             bool stale=cached.mesh.vertices.empty() || tableHash!=cached.tableHash;
             uint64_t dataHash=cached.dataHash;
-            if(stale || cached.changing || ((textureFrame_+((uintptr_t)&header>>4))&127)==0){
-                dataHash=model_data_hash(header);
+            if(stale || cached.changing || ((textureFrame_+((uintptr_t)command.part.model>>4))&127)==0){
+                if (!model_data_hash(model, dataHash)) return;
                 if(dataHash!=cached.dataHash){if(!stale)cached.changing=true;stale=true;}
             }
             if(stale){
-                cached.mesh.clear();if(!gt3vif::decodeModel(&header,cached.mesh))return;
+                if (!gt3vif::decodeModel(model, cached.mesh)) {
+                    cached.mesh.clear();
+                    return;
+                }
                 cached.tableHash=tableHash;cached.dataHash=dataHash;
             }
             cached.checkedFrame=textureFrame_;

@@ -96,14 +96,14 @@ void TheCar::setup(const char *code, CarModelFile *model, int color)
     this->model = model;
     CarModel *b = &body;                    /* (kept in a register for the colour) */
     carmodelfile_relocate(model);
-    b->setModel(this->model->body, 1);
+    b->setModel(this->model->body(), 1);
     selectSpec();                           /* implicit: setCar (TheCar::selectSpec, inline) */
     void *work = carmodelfile_work_area(this->model);
     for (int wheel = 0; wheel < 4; wheel++) {
         tires[wheel].setPosition(wheel);
-        tires[wheel].setWheelFile(this->model->wheel);
-        tires[wheel].setTireFile(this->model->tire);
-        tires[wheel].setWheelModel(this->model->body);
+        tires[wheel].setWheelFile(this->model->wheel());
+        tires[wheel].setTireFile(this->model->tire());
+        tires[wheel].setWheelModel(this->model->body());
         /* wheel >> 1: 0 the front pair, 1 the rear */
         f32 width = menu_car_spec()->car.dyn.gear.tyreWidth[wheel >> 1];
         f32 radius = menu_car_spec()->car.dyn.gear.tyreRadius[wheel >> 1];

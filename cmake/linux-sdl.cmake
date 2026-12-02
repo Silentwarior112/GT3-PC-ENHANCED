@@ -1,0 +1,20 @@
+include(${GT3PC_ROOT}/cmake/linux-fetch.cmake)
+
+gt3_linux_fetch(SDL3-source
+    https://github.com/libsdl-org/SDL/releases/download/release-3.2.26/SDL3-3.2.26.tar.gz
+    dad488474a51a0b01d547cd2834893d6299328d2e30f479a3564088b5476bae2 CMakeLists.txt)
+set(SDL_SHARED ON CACHE BOOL "" FORCE)
+set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+set(SDL_KMSDRM ON CACHE BOOL "" FORCE)
+set(SDL_UNIX_CONSOLE_BUILD ON CACHE BOOL "" FORCE)
+set(SDL_X11 OFF CACHE BOOL "" FORCE)
+set(SDL_WAYLAND OFF CACHE BOOL "" FORCE)
+set(SDL_OFFSCREEN OFF CACHE BOOL "" FORCE)
+set(SDL_DUMMYVIDEO OFF CACHE BOOL "" FORCE)
+add_subdirectory(${SDL3-source_DIR} ${CMAKE_BINARY_DIR}/deps/sdl3 EXCLUDE_FROM_ALL)
+get_directory_property(gt3_have_kmsdrm DIRECTORY "${SDL3-source_DIR}" DEFINITION HAVE_KMSDRM)
+if(NOT gt3_have_kmsdrm)
+    message(FATAL_ERROR "KMS/DRM is required. Install target-architecture libdrm and GBM development libraries, and EGL headers.")
+endif()

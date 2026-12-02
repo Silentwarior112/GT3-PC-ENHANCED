@@ -105,7 +105,7 @@ const char *car_get_load_car(const char *code, CarModelFile *buf, u32 color, Car
      * CAR_MODEL_BUF_SIZE bytes of it; nothing past the place */
     file_read_blocking_cap(path, buf, (int)s_carModelPlace, 1, &vol_device_object);
     carmodelfile_relocate(buf);
-    ModelSet *body = buf->body;
+    ModelSet *body = buf->body();
     u32 index = 0;
     if (color != (u32)-1) {
         equip.setColorCode(color);

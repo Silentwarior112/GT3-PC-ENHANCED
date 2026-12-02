@@ -25,9 +25,9 @@ inline float rdf(const uint8_t *p)
 /* Resolves the pointer fields of a set: file form (offsets from base,
  * bounds-checked) or memory form (addresses). */
 struct Resolver {
-    const uint8_t *file = nullptr;
-    size_t size = 0;
-    size_t base = 0;
+    gt3::AssetView file{};
+    const void *original = nullptr;
+    uint32_t self = 0;
     bool memory = false;
     /* (tex1_from_copy) the register blocks and upload records copied */
     const uint8_t *texCopy = nullptr;
@@ -40,20 +40,15 @@ struct Resolver {
             return nullptr;
         if (memory)
             return reinterpret_cast<const uint8_t *>((uintptr_t)ptr);
-        size_t o = base + ptr;
-        if (o < base || o > size || len > size - o)
-            return nullptr;
-        return file + o;
+        return file.resolve(original, self, ptr, len);
     }
     /* bytes available from ptr (memory form: unknown, return want) */
     size_t avail(uint32_t ptr, size_t want) const
     {
         if (memory)
             return want;
-        size_t o = base + ptr;
-        if (ptr == 0 || o >= size)
-            return 0;
-        return std::min(want, size - o);
+        const uint8_t *data = at(ptr, 0);
+        return data ? std::min(want, file.size - static_cast<size_t>(data - file.data)) : 0;
     }
 };
 
@@ -121,7 +116,7 @@ bool parse(const uint8_t *h, const Resolver &r, Tex1Set &out, std::string *err)
         const uint8_t *v = r.at(pVar, 4);
         if (v != nullptr) {
             uint32_t n = rd32(v);
-            const uint8_t *tbl = r.at(pVar, 4 + (size_t)n * 4);
+            const uint8_t *tbl = n <= (SIZE_MAX - 4) / 4 ? r.at(pVar, 4 + (size_t)n * 4) : nullptr;
             for (uint32_t k = 0; tbl != nullptr && k < n && k < 4096; k++) {
                 std::vector<uint32_t> ents;
                 uint32_t p = rd32(tbl + 4 + 4 * k);
@@ -167,16 +162,13 @@ bool parse(const uint8_t *h, const Resolver &r, Tex1Set &out, std::string *err)
 
 bool tex1_parse(const uint8_t *file, size_t size, size_t offset, Tex1Set &out, std::string *err)
 {
-    if (offset > size || size - offset < 0x30)
+    if (!file || offset > size || size - offset < 0x30)
         return fail(err, "header out of the buffer");
     const uint8_t *h = file + offset;
-    uint32_t self = rd32(h + 4);
-    if (self > offset)
-        return fail(err, "self offset before the buffer");
     Resolver r;
-    r.file = file;
-    r.size = size;
-    r.base = offset - self;
+    r.file = {file, size};
+    r.original = h;
+    r.self = rd32(h + 4);
     out.offset = offset;
     return parse(h, r, out, err);
 }
@@ -191,15 +183,19 @@ bool tex1_from_memory(const void *img, Tex1Set &out)
     return parse(static_cast<const uint8_t *>(img), r, out, nullptr);
 }
 
-bool tex1_from_copy(const uint8_t *hdr, const uint8_t *tex, const uint8_t *xfer, Tex1Set &out)
+bool tex1_from_copy(const uint8_t *hdr, const uint8_t *tex, const uint8_t *xfer, Tex1Set &out,
+                    gt3::AssetView file, const void *original)
 {
-    if (sizeof(void *) != 4 || hdr == nullptr)
+    if (hdr == nullptr || (file.data ? !file.contains(original, 0x30) : sizeof(void *) != 4))
         return false;
     Resolver r;
-    r.memory = true;
+    r.memory = !file.data;
+    r.file = file;
+    r.original = original;
+    r.self = rd32(hdr + 4);
     r.texCopy = rd32(hdr + 0x18) != 0 ? tex : nullptr;
     r.xferCopy = rd32(hdr + 0x1C) != 0 ? xfer : nullptr;
-    out.offset = 0;
+    out.offset = file.data ? static_cast<size_t>(static_cast<const uint8_t *>(original) - file.data) : 0;
     return parse(hdr, r, out, nullptr);
 }
 

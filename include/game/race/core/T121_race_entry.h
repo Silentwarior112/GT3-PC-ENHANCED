@@ -39,7 +39,7 @@
 #include "game/car/model/T180_race_car_model.h"       /* RaceCarModel (held by value) */
 #include "game/sound/T176_car_sound.h"            /* CarSound (held by value) */
 #include "game/car/physics/T280_car_condition.h"        /* CarCondition (held by value) */
-#include "game/car/model/T456_car_model_file.h"       /* CarModelFile (getModelInfo: model.data->info) */
+#include "game/car/model/T456_car_model_file.h"       /* CarModelFile (getModelInfo: model.data->info()) */
 
 class type_info;
 class RaceCarState;                         /* T302 (pointers only: forward declarations) */
@@ -273,7 +273,7 @@ public:
     RaceCarModel *getModel() { return &model; }         /* 0x00178FA8 */
     /* The car file's CarModelInfo (RaceCarModel::getInfo's code; no NULL
      * check; no callers; u042 F_00178F98, int). */
-    CarModelInfo *getModelInfo() { return model.data->info; }   /* 0x00178F98 */
+    CarModelInfo *getModelInfo() { return model.data->info(); }   /* 0x00178F98 */
     CarModel *getCarModel() { return &model.carModel; } /* 0x00178F90 the model's CarModel (model + 4) */
     int  getModelEnabled() { return modelEnabled; }     /* 0x00178F88 */
     void setModelEnabled(int on) { modelEnabled = on; } /* 0x00178F80 */
