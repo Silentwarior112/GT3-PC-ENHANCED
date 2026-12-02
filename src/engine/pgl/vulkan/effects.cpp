@@ -76,7 +76,11 @@ void GsRenderer::pfx_split(const pglr::CmdPfxSplit &command)
         uint32_t bases[]={command.r,command.g,command.b};
         for(int c=0;c<3;c++){
             auto &target=targets_.get(bases[c],{(uint32_t)command.w,(uint32_t)command.h});
-            pglr::CbPlane constants{c,0,255,0};effect(target,Effect::Plane,&constants,sizeof(constants),image,&pal);
+            // These are the spare high bytes of the live CT24/Z24 buffers.
+            // The split addresses them as CT32, and leaves their RGB intact.
+            target.gsPsm=gstex::PSMCT32;
+            pglr::CbPlane constants{c,0,255,0};
+            effect(target,Effect::Plane,&constants,sizeof(constants),image,&pal,pgl::gs::WRITE_A);
             targets_.end_rendering();
         }
     }catch(...){targets_.defer(pal);throw;}

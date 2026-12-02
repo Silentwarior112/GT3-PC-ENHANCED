@@ -134,7 +134,7 @@ public:
     CameraView();                           /* 0x00207768 */
 
     CameraRequest        request;           /* 0x0000 (T396) what changed this frame (u092 state, u093 notice) */
-    u8                   unk_014[0xC];      /* 0x0014 (not accessed) */
+    u8                   unk_018[8];        /* 0x0018 (not accessed) */
     CameraTargetSelector selector;          /* 0x0020 (T392) */
     u8                   unk_198[0x8];      /* 0x0198 (not accessed; or the end of selector) */
     CameraTargetInfo     targetInfo;        /* 0x01A0 (T377) what the view looks at (u092 info) */

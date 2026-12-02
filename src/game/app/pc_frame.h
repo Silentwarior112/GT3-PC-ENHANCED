@@ -56,7 +56,18 @@ void pc_replay_speed_buttons(int port, int slower, int faster);
  * blend.  A new shot between two ticks is a cut, not blended: the view is
  * the tick's, and so is the rest of it (g_pcViewLag 0 until the next view:
  * cars at the shown time under a camera at the tick moved against it). */
-void pc_view_interpolate(const void *key, u32 shot);
+struct PcCameraShot {
+    const void *camera;
+    u32 cutSerial;
+    int mount, custom;
+
+    bool operator==(const PcCameraShot &other) const
+    {
+        return camera == other.camera && cutSerial == other.cutSerial &&
+               mount == other.mount && custom == other.custom;
+    }
+};
+void pc_view_interpolate(const void *key, PcCameraShot shot);
 /* The frame's lag (what pc_frame_render_begin set g_pcViewLag to): each race
  * view starts from it (a cut in the one before set g_pcViewLag to 0). */
 f32 pc_frame_lag(void);

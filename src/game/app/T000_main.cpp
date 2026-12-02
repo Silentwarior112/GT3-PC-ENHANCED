@@ -55,6 +55,7 @@
 #include "game/race/modes/T137_race_split_battle.h"    /* RaceBattle<2> */
 #include "game/race/modes/T138_race_link_battle.h"     /* RaceLinkBattle, RaceLinkBattleInformation */
 #include "game/race/core/T129_race_base.h"            /* RaceBase, RaceInfoBlock, g_00351DF0 */
+#include "game/race/core/race_organization_internal.h" /* RACE_INFO_MAGIC, RACE_INFO_VERSION */
 #include "game/race/core/T130_race_ps2_base.h"        /* RacePS2Base (virtual_41) */
 #include "game/race/modes/T135_race_arcade_demo.h"     /* RaceArcadeDemo, RaceArcadeDemoInformation */
 #include "game/race/modes/T139_race_solitaire.h"       /* RaceSolitaire (virtual_59) */
@@ -98,6 +99,10 @@ static inline void play_opening(MovieParam *movie)
 static void run_attract(void);              /* the enhanced engine (below run_attract_demo) */
 #endif
 
+#if defined(__linux__)
+static int run_replay_demo(const char *file);
+#endif
+
 /* main: boots the game (game_boot), shows the memory card warning, plays the
  * opening movie, tries the autoload, then loops forever.  While the menus
  * (gtmode_main) return 0, up to five attract demos run (one that does not
@@ -115,6 +120,10 @@ int gt3_main(int argc, char **argv)
     /* implicit: play_movie (play_opening, inline) */
 
     game_boot(argc, argv);
+#if defined(__linux__)
+    if (argc == 3 && strcmp(argv[1], "--test-replay") == 0)
+        return run_replay_demo(argv[2]) ? 0 : 1;
+#endif
     memorycard_warning();
     play_opening(&movie);
 
@@ -335,6 +344,37 @@ static inline void *align64(void *p)
     return (void *)(((uintptr_t)p + 0x3F) & ~(uintptr_t)0x3F);    /* PC: unsigned (addresses above 2 GB) */
 }
 
+/* Shared by memory-card and disc replays after the saved block is restored. */
+static bool play_replay_block(RaceInfoBlock *blk)
+{
+    int workSize = (g_00351DF0 + 0x3F) & ~0x3F;
+    void *work = align64(__builtin_alloca(workSize + 0x3F));
+
+    RaceReplayInformation info(blk);    /* fp+0x41990 */
+    RaceOrganization *org = race_organization_create(&info);
+    /* The race's static type is RacePS2Base (__dynamic_cast's source
+     * type __tf11RacePS2Base); T149 returns a RaceBase *. */
+    RacePS2Base *race = static_cast<RacePS2Base *>(info.createRace(work, workSize));
+    if (race == NULL) {
+        delete org;
+        return false;
+    }
+    /* after the block (RaceInfoBlock::size); PC: and the slots of the
+     * cars past 8 (pc_race_info_end; + 0x191C up to 8) */
+    const u32 *records = (const u32 *)pc_race_info_end(blk);
+    if (AutomobileControlRecord::Manager::hasSlots(records) == 1 &&
+        dynamic_cast<RaceSolitaire *>(race) != NULL)
+        static_cast<RaceSolitaire *>(race)->virtual_59(0, blk);
+    else
+        race->virtual_13(blk);
+    race->org = org;
+    race->virtual_41(RACE_REPLAY, 1);
+    info.destroyRace(race, 0);           /* destroyed in place (not on the heap) */
+    if (org != NULL)
+        delete org;
+    return true;
+}
+
 // FUNC 0x00100838 play_saved_replay
 void play_saved_replay(int which)
 {
@@ -348,28 +388,7 @@ void play_saved_replay(int which)
     int mode = (which != 0) ? gt2k_menu::MEMCARD_DEMO_REPLAY_LOAD
                             : gt2k_menu::MEMCARD_REPLAY_LOAD;
     if (F_0014AE00(mode, 0, 0, data, NULL, 0, 0, 0, NULL) != 0) {
-        int workSize = (g_00351DF0 + 0x3F) & ~0x3F;
-        void *work = __builtin_alloca(workSize);
-
-        RaceReplayInformation info(blk);    /* fp+0x41990 */
-        RaceOrganization *org = race_organization_create(&info);
-        /* The race's static type is RacePS2Base (__dynamic_cast's source
-         * type __tf11RacePS2Base); T149 returns a RaceBase *. */
-        RacePS2Base *race = static_cast<RacePS2Base *>(info.createRace(work, workSize));
-        /* after the block (RaceInfoBlock::size); PC: and the slots of the
-         * cars past 8 (pc_race_info_end; + 0x191C up to 8) */
-        const u32 *records = (const u32 *)pc_race_info_end(blk);
-        /* The dynamic_cast tests race for NULL itself. */
-        if (AutomobileControlRecord::Manager::hasSlots(records) == 1 &&
-            dynamic_cast<RaceSolitaire *>(race) != NULL)
-            static_cast<RaceSolitaire *>(race)->virtual_59(0, blk);
-        else
-            race->virtual_13(blk);
-        race->org = org;
-        race->virtual_41(RACE_REPLAY, 1);
-        info.destroyRace(race, 0);           /* destroyed in place (not on the heap) */
-        if (org != NULL)
-            delete org;
+        play_replay_block(blk);
     }
     race_end();
 }
@@ -455,6 +474,9 @@ int run_attract_demo(void)
  * isLicenseSPassed() reaches the word, which it never does for 1000: GT3's
  * own list has no such entry, and GT3's run_attract_demo skips one. */
 enum { ATTRACT_REPLAY_KIND = 1000 };
+#endif
+
+#if ENH_MENU_ATTRACT_REPLAYS || defined(__linux__)
 
 /* Lupo 2 L2 0x00101240: a replay file of the disc as the attract demo.  The
  * file is read whole (file_read_blocking, inflated when packed) and restored
@@ -462,59 +484,53 @@ enum { ATTRACT_REPLAY_KIND = 1000 };
  * the same way: MemorycardSlotSet, T071), then played as play_saved_replay
  * plays one.  A file that is not on the volume, or does not restore, plays
  * nothing (Lupo 2 does not test it).  Frame as play_saved_replay's. */
-static void run_replay_demo(const char *file)
+static int run_replay_demo(const char *file)
 {
     u8 raw[PC_REPLAY_DATA_SIZE + 0x40];     /* (PC: play_saved_replay's) */
     FileLoc loc;
 
     if (file == NULL || file_resolve(file, &loc, &vol_device_object) != 0 || !(loc.flags & 1)) {
-        printf("menus: attract replay %s: not on the volume\n", file != NULL ? file : "(none)");
-        return;
+        printf("game: disc replay %s: not on the volume\n", file != NULL ? file : "(none)");
+        return 0;
     }
-    printf("menus: attract replay %s\n", file);
+    const int size = file_read_size(file, 1, &vol_device_object);
+    if (size < (int)sizeof(Serialize::Header) || size > (int)sizeof(raw)) {
+        printf("game: disc replay %s: unexpected file size %d\n", file, size);
+        return 0;
+    }
+    printf("game: disc replay %s\n", file);
     race_begin(CONTROL_RECORD_SIZE, CONTROL_RECORDS);
     u8 *data = (u8 *)align64(raw);
     RaceInfoBlock *blk = (RaceInfoBlock *)data;
     void *packed = file_read_blocking(file, NULL, 0, 1, &vol_device_object);
     int ok = 0;
-    /* PC: restored into raw (the replay format's size): checked against the
-     * bytes read, and a bigger file refused (it overran the stack) */
-    const int size = file_read_size(file, 1, &vol_device_object);
-    if (packed != NULL && size > (int)sizeof(raw))
-        printf("PC: attract replay %s: %d bytes, more than a replay (0x%X): not played\n", file, size,
-               (unsigned)sizeof(raw));
-    else if (packed != NULL) {
-        Serialize::Base *replay = serialize_create(g_00351F40);    /* "ReplayData" */
-        if (replay != NULL) {
-            ok = replay->restore(packed, data, (u32)size) != NULL;
-            serialize_destroy(replay);
+    if (packed != NULL) {
+        const Serialize::Header *header = (const Serialize::Header *)packed;
+        const u32 bytes = header->dataSize;
+        if (header->headerSize >= sizeof(*header) && bytes >= RACE_INFO_SIZE && bytes <= PC_REPLAY_DATA_SIZE) {
+            Serialize::Base *replay = serialize_create(g_00351F40);
+            if (replay != NULL) {
+                ok = replay->restore(packed, data, size) != NULL &&
+                     blk->magic == RACE_INFO_MAGIC && blk->version == RACE_INFO_VERSION &&
+                     blk->carCount > 0 && blk->carCount <= PC_RACE_CARS_MAX &&
+                     blk->size >= pc_race_info_size(blk->carCount) + (int)sizeof(u32) &&
+                     (u32)blk->size <= bytes && memchr(blk->raceName, 0, sizeof(blk->raceName)) != NULL;
+                serialize_destroy(replay);
+            }
         }
     }
     if (packed != NULL)
         free(packed);
-    if (ok == 0)
-        printf("menus: attract replay %s: not a replay\n", file);
-    if (ok != 0) {
-        int workSize = (g_00351DF0 + 0x3F) & ~0x3F;
-        void *work = __builtin_alloca(workSize);
-
-        RaceReplayInformation info(blk);
-        RaceOrganization *org = race_organization_create(&info);
-        RacePS2Base *race = static_cast<RacePS2Base *>(info.createRace(work, workSize));
-        const u32 *records = (const u32 *)pc_race_info_end(blk);   /* PC: as play_saved_replay's */
-        if (AutomobileControlRecord::Manager::hasSlots(records) == 1 &&
-            dynamic_cast<RaceSolitaire *>(race) != NULL)
-            static_cast<RaceSolitaire *>(race)->virtual_59(0, blk);
-        else
-            race->virtual_13(blk);
-        race->org = org;
-        race->virtual_41(RACE_REPLAY, 1);
-        info.destroyRace(race, 0);
-        if (org != NULL)
-            delete org;
-    }
+    if (ok)
+        ok = play_replay_block(blk);
+    if (!ok)
+        printf("game: disc replay %s: unsupported or damaged replay\n", file);
     race_end();
+    return ok;
 }
+#endif
+
+#if ENH_MENU_ATTRACT_REPLAYS
 
 /* Lupo 2 L2 0x00100998: the next attract demo of the GCF list.  An entry of
  * ATTRACT_REPLAY_KIND plays its replay file; any other runs GT3's demo race

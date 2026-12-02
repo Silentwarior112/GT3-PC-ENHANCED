@@ -325,6 +325,7 @@ void RacePS2Base::virtual_8(int replay)
     g_003521E4 = 1.0f;
     afterimageTime = 1.0f;
     afterimage = 0.0f;
+    pcAfterimagePending = false;
     frameBits = 0;
 }
 
@@ -404,6 +405,13 @@ static inline f32 race_maxf(f32 a, f32 b)
     return a > b ? a : b;
 }
 
+void RacePS2Base::requestAfterimage(f32 duration)
+{
+    afterimageTime = duration;
+    afterimage = race_maxf(1.0f - (1.0f / 60.0f) / duration, 0.0f);
+    pcAfterimagePending = true;
+}
+
 void RacePS2Base::virtual_28(f32 dt)
 {
     RaceBase::virtual_28(dt);
@@ -416,7 +424,12 @@ void RacePS2Base::virtual_28(f32 dt)
     CameraManager *cameras = virtual_6();
     particles.update(cameras->views[cameras->current].request.cameraChanged, dt);
 
-    afterimage = race_maxf(afterimage - dt / afterimageTime, 0.0f);
+    // CameraManager clears crossFade on its next update. Several updates can
+    // precede a single draw, so start the timer on the tick that requested it.
+    if (frameBits != 0 && cameras->crossFade)
+        requestAfterimage(cameras->crossFadeTime);
+    else
+        afterimage = race_maxf(afterimage - dt / afterimageTime, 0.0f);
 }
 
 // FUNC 0x0017DA58 RacePS2Base::virtual_29

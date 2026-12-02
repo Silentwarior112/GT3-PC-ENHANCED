@@ -250,9 +250,8 @@ public:
     /* A w x h rectangle centred on (cx, cy) (signed halving) and the zoom
      * (MirrorView::set; u038's LoggerRaceReplay::renderRace expands it). */
     void setMirrorRect(int cx, int cy, int w, int h, f32 zoom);    /* 0x0017E4B8 (u044 setViewRect) */
-    /* T131: the frame captured into three planes; afterimage =
-     * max(1 - (1/60) / afterimageTime, 0).  The enhanced engine: and the
-     * field mode it was taken in (D1). */
+    void requestAfterimage(f32 duration);
+    /* T131: the frame captured into three planes and its field mode (D1). */
     void captureAfterimage(GSBuffer *buf);  /* 0x00180AE0 */
     /* T131: while afterimage > 0 the planes drawn over buf, alpha
      * afterimage^3.  The enhanced engine (D1): not in background mode, and
@@ -277,7 +276,7 @@ public:
      * afterimage was captured in (gs_get_field_mode, PGL_FIELD_*), in GT3's
      * alignment byte (Lupo 2 +0x1BF68). */
     u8               afterimageField;       /* 0xBCCD */
-    /*  0xBCCE: alignment */
+    bool             pcAfterimagePending;   /* 0xBCCE capture the last presented shot on the next draw */
     ErrorEventView   errorView;             /* 0xBCD0 */
     RaceBGMPS2       bgmPS2;                /* 0xBCF0 RaceBase::bgm points here (u044 ps2Bgm) */
     RaceAmbientSound ambientSound;          /* 0xC6A8 */

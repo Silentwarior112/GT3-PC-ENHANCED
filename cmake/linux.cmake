@@ -122,6 +122,11 @@ if(BUILD_TESTING)
         COMPILE_OPTIONS "${GT3_DECOMP_OPTIONS}" COMPILE_DEFINITIONS GT3_PC=1)
     link_game_driver(model_draw_test)
     add_dependencies(model_draw_test gt3_vulkan_shaders)
+    add_executable(replay_camera_test ${layout_tools}/replay_camera_test.cpp)
+    set_source_files_properties(${layout_tools}/replay_camera_test.cpp PROPERTIES
+        COMPILE_OPTIONS "${GT3_DECOMP_OPTIONS}" COMPILE_DEFINITIONS GT3_PC=1)
+    link_game_driver(replay_camera_test)
+    add_test(NAME replay_camera_cuts COMMAND replay_camera_test)
     add_executable(disc_layout_test ${layout_tools}/disc_layout_test.cpp ${layout_tools}/disc_layout_driver.cpp)
     set_source_files_properties(${layout_tools}/disc_layout_driver.cpp PROPERTIES
         COMPILE_OPTIONS "${GT3_DECOMP_OPTIONS}" COMPILE_DEFINITIONS GT3_PC=1)

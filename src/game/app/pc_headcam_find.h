@@ -73,8 +73,8 @@ struct Heads {
     Ref glass[kMaxGlass];
 };
 
-/* packets: the body ModelSet's VifModels, relocated in place (the game's
- * 32-bit case: the data words are pointers); eye: the Driver mount's eye in
+/* packets: host pointers to the body ModelSet's relocated VifModels.
+ * Their VIF data addresses occupy four bytes. eye: the Driver mount's eye in
  * the car's frame, or NULL for a file without a mount table (some colour
  * variants' files): the cars' mean eye is taken, 0.90 m up and 0.15 m back,
  * with windows half again as wide. */

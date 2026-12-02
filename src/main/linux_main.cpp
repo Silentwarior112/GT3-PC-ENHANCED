@@ -19,6 +19,7 @@
 #include "platform/window.h"
 #include "engine/media/native/still_cache.h"
 #include "engine/pgl/native/pgl_bridge.h"
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -33,6 +34,7 @@
 int gt3_main(int,char **);
 namespace {
 int exit_status=EXIT_FAILURE;
+std::atomic<int> replay_status{0};
 int video_info()
 {
     bool kms=false,other=false;
@@ -51,10 +53,15 @@ int video_info()
     puts("Run from an active text console with DRM master and input-device access.");
     return kms && !other?0:1;
 }
-void game_main(void *)
+void game_main(void *replay)
 {
-    char arg0[]="cdrom0:\\CORE.GT3;1";char *argv[]={arg0,nullptr};
-    pc_run_static_inits();int code=gt3_main(1,argv);pclog::write("game: main returned %d",code);
+    char arg0[]="cdrom0:\\CORE.GT3;1";
+    char option[]="--test-replay";
+    char *argv[]={arg0,replay ? option : nullptr,static_cast<char *>(replay),nullptr};
+    pc_run_static_inits();
+    int code=gt3_main(replay ? 3 : 1,argv);
+    if(replay)replay_status.store(code);
+    pclog::write("game: main returned %d",code);
     PostMessageW(window::handle(),WM_CLOSE,0,0);
 }
 void wait_previous(int argc,char **argv)
@@ -137,8 +144,14 @@ void renderer_test()
 int main(int argc,char **argv)
 {
     bool test=false;
+    char *replay=nullptr;
     for(int i=1;i<argc;i++){
-        if(strcmp(argv[i],"--help")==0){puts("GT3 PC (native Linux, KMS/DRM only)\nRun from an active text console with DRM master and input-device access.\n  --data <folder>       installed game data\n  --shared <folder>     settings directory\n  --new-game            skip save autoload\n  --video-info          list built video backends and DRM devices\n  --renderer-test       compile shaders and present a KMS test frame\n  --run-for <seconds>   close after a bounded test run\n  --capture-on-exit     request a screenshot before the test ends");return 0;}
+        if(strcmp(argv[i],"--help")==0){puts("GT3 PC (native Linux, KMS/DRM only)\nRun from an active text console with DRM master and input-device access.\n  --data <folder>       installed game data\n  --shared <folder>     settings directory\n  --new-game            skip save autoload\n  --video-info          list built video backends and DRM devices\n  --renderer-test       compile shaders and present a KMS test frame\n  --test-replay <file>  play a recorded replay from the disc\n  --run-for <seconds>   close after a bounded test run\n  --capture-on-exit     request a screenshot before the test ends");return 0;}
+        if(strcmp(argv[i],"--test-replay")==0){
+            if(i+1==argc || !argv[i+1][0] || argv[i+1][0]=='-'){fputs("--test-replay requires a disc file\n",stderr);return 2;}
+            replay=argv[++i];
+            continue;
+        }
         if(strcmp(argv[i],"--video-info")==0)return video_info();
         if(strcmp(argv[i],"--renderer-test")==0)test=true;
         if(strcmp(argv[i],"--run-for")==0 && i+1<argc)setenv("GT3PC_RUN_FOR",argv[++i],1);
@@ -162,8 +175,9 @@ int main(int argc,char **argv)
     if(!gpu::init(window::handle()))pclog::fatal("could not initialize the native Vulkan renderer");
     std::thread diagnostic;
     if(test)diagnostic=std::thread(renderer_test);
-    else {gamepad::init();audio::init();sched::start_main_thread(game_main,nullptr,1,16*1024*1024);}
+    else {gamepad::init();audio::init();sched::start_main_thread(game_main,replay,1,16*1024*1024);}
     int code=window::run_message_loop();
+    if(!code && replay)code=replay_status.load();
     if(test)diagnostic.join();
     else {gamepad::shutdown();audio::shutdown();play_time::stop();}
     if(system_menu::restart_requested())restart(argc,argv);

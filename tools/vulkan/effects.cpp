@@ -73,6 +73,16 @@ std::vector<uint8_t> effects_test(gt3vk::Context &context,bool &correct)
         verify("green byte plane",pixel(renderer,0x1000),0xbf000000);
         verify("blue byte plane",pixel(renderer,0x1800),0x9f000000);
 
+        // The race stores two planes over its alternating CT24 frames. A cut
+        // must keep both pictures visible, including the one being sampled.
+        ir::CmdList aliased;
+        reg(aliased,gs::REG_FRAME,(1ull<<16)|(0x2000/32)|(1ull<<24));
+        sprite(aliased,64,64,0x80ccbbaa);
+        add<ir::CmdPfxSplit>(aliased,ir::CMD_PFX_SPLIT)={0,0,0x2000,0x1800,64,64};
+        renderer.execute(aliased);
+        verify("red plane preserves previous frame RGB",pixel(renderer,0),0x7f9fbf7f);
+        verify("green plane preserves current frame RGB",pixel(renderer,0x2000),0xbfccbbaa);
+
         ir::CmdList resized;
         add<ir::CmdPfxSplit>(resized,ir::CMD_PFX_SPLIT)={0,0,0x1000,0x1800,32,32};
         renderer.execute(resized);

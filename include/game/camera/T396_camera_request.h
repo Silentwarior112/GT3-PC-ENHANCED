@@ -13,8 +13,7 @@
 
 #include "game/game.h"
 
-/* Not polymorphic.  0x14 bytes of data (CameraView's next known member is at
- * +0x20; +0x14..+0x1F is CameraView's unk_014). */
+/* The PC cut serial uses the first spare word before CameraView::selector. */
 class CameraRequest {
 public:
     u8  targetChanged;                      /* 0x00 F_0020EE28 */
@@ -25,6 +24,7 @@ public:
     int sub;                                /* 0x08 the second car (-1: none) */
     int camera;                             /* 0x0C the camera's type (VariableCameraBase::type) */
     int mode;                               /* 0x10 the view mode (CameraViewKind::kind) */
+    u32 pcCutSerial;                        /* persists after the one-tick cameraChanged flag */
 };
 
 /* The owner's free functions (u093 declared them as CameraChangeNotice

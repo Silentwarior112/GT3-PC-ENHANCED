@@ -12,6 +12,8 @@
 #include "game/camera/camera_base_internal.h"
 #include "game/camera/T396_camera_request.h"
 
+static u32 nextCutSerial;  /* Requests are written on the game thread. */
+
 /* Caller: CameraManager::init.  No flag, the arguments -1. */
 // FUNC 0x0020EDE8 F_0020EDE8
 void F_0020EDE8(CameraRequest *r)
@@ -20,6 +22,7 @@ void F_0020EDE8(CameraRequest *r)
     r->subChanged = 0;
     r->cameraChanged = 0;
     r->modeChanged = 0;
+    r->pcCutSerial = ++nextCutSerial;
     r->target = -1;
     r->sub = -1;
     r->camera = -1;
@@ -59,6 +62,7 @@ void F_0020EE50(CameraRequest *r, int camera)
 {
     r->camera = camera;
     r->cameraChanged = 1;
+    r->pcCutSerial = ++nextCutSerial;
 }
 
 /* The view mode (CameraViewKind::kind). */

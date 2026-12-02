@@ -117,15 +117,14 @@ static const void *pc_view_key(CameraManager *cm)
     return cm->F_00209BE0();
 }
 
-static u32 pc_view_shot(CameraManager *cm)
+static PcCameraShot pc_view_shot(CameraManager *cm)
 {
-    VariableCameraBase *cam = cm->F_00209BE0()->camera;
-    if (cam == NULL)
-        return 0;
+    CameraView *view = cm->F_00209BE0();
+    VariableCameraBase *cam = view->camera;
     /* PC (2026-11-14): a custom camera is a shot of its own (its mount is
      * the bumper's or the chase view's: game/app/pc_customcam.h) */
     OnBoardCamera *custom = cm->pcCustom();
-    return (u32)(size_t)cam * 31u + (u32)cam->getMount() + (custom != NULL ? (u32)custom->pcCustom * 256u : 0u);
+    return {cam, view->request.pcCutSerial, cam ? cam->getMount() : 0, custom ? custom->pcCustom : 0};
 }
 
 /* min.s / max.s: egcs's <? / >? operators (T131 has no -ffast-math, under
@@ -389,12 +388,12 @@ void RacePS2Base::drawView(GSBuffer *buf)
 
     /* the afterimage: captured on the first frame (0.5 s) and whenever the
      * camera cross-fades */
-    if (frameBits == 0) {
-        afterimageTime = 0.5f;
-        captureAfterimage(buf);
-    } else if (cm->crossFade != 0 && g_pcTickFrame) {     /* PC: once, in the tick's frame */
-        afterimageTime = cm->crossFadeTime;
-        captureAfterimage(buf);
+    if (frameBits == 0)
+        requestAfterimage(0.5f);
+    if (pcAfterimagePending) {
+        if (afterimage > 0.0f)
+            captureAfterimage(buf);
+        pcAfterimagePending = false;
     }
     drawAfterimage(buf);
 
@@ -1202,8 +1201,7 @@ void RacePS2Base::addCourseLights()
 // FUNC 0x00180AE0 RacePS2Base::captureAfterimage
 //   Splits the frame buffer shown last (the other one of g_002F4230.frame)
 //   into the three VRAM planes at vramB74 (red; green +0x23000; blue
-//   +0x46000; 640 x 224) and starts the afterimage: afterimage = max(1 -
-//   (1/60) / afterimageTime, 0).  buf is not used.
+//   +0x46000; 640 x 224). requestAfterimage starts the fade timer. buf is unused.
 //   The enhanced engine (race_logic.md D1, ENH_RACE_AFTERIMAGE): it keeps
 //   the GS field mode of the capture (Lupo 2 L2 0x0017EC80).
 /* PC: the aspect of the picture captured (game/app/pc_aspect.h): the frame
@@ -1222,8 +1220,6 @@ void RacePS2Base::captureAfterimage(GSBuffer *buf)
 #if ENH_RACE_AFTERIMAGE
     afterimageField = (u8)gs_get_field_mode();     /* Lupo 2 (L2 0x0017ED14) */
 #endif
-    f32 level = 1.0f - 0.0166666676f / afterimageTime;     /* 0x3C888889 0x1.111112p-6f = 1/60: one frame (race_ps2_render_internal.h) */
-    afterimage = MAXF(level, 0.0f);
 }
 
 // FUNC 0x00180BF8 RacePS2Base::drawAfterimage

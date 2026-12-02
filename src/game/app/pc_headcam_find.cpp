@@ -87,15 +87,9 @@ void all_boxes(const void *const *packets, int packetCount, const float eye[3], 
 {
     gt3vif::Mesh mesh;
     for (int i = 0; i < packetCount; i++) {
-        if (packets[i] == nullptr)
+        gt3vif::ModelView packet;
+        if (!packet.open(packets[i], {}) || !gt3vif::decodeModel(packet, mesh))
             continue;
-        mesh.clear();
-#if UINTPTR_MAX == 0xFFFFFFFFu
-        if (!gt3vif::decodeModel(packets[i], mesh))
-            continue;
-#else
-        continue;                           /* (the game is 32-bit; the check is built so too) */
-#endif
         for (const gt3vif::Batch &b : mesh.batches) {
             if (b.vertexCount == 0 || b.firstVertex + b.vertexCount > mesh.vertices.size())
                 continue;

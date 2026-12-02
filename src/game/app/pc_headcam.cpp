@@ -18,6 +18,7 @@
 #include <math.h>
 #include <string.h>
 #include <unordered_map>
+#include <vector>
 
 namespace {
 
@@ -197,6 +198,19 @@ f32 clamp_f(f32 v, f32 lo, f32 hi)
     return v < lo ? lo : v > hi ? hi : v;
 }
 
+void find_model_heads(CarModelFile *file, const f32 *eye, headcam::Heads *heads)
+{
+    const ModelSet *body = file->body();
+    std::vector<const void *> packets;
+    if (body != NULL && body->packets != NULL) {
+        // The relocated model stores four-byte packet addresses on both hosts.
+        packets.reserve(body->nPackets);
+        for (int i = 0; i < body->nPackets; ++i)
+            packets.push_back(body->packets[i]);
+    }
+    headcam::find_heads(packets.data(), (int)packets.size(), eye, heads);
+}
+
 } // namespace
 
 void pc_headcam_model(CarModelFile *file)
@@ -205,7 +219,6 @@ void pc_headcam_model(CarModelFile *file)
         return;
     Entry *e = &g_models[file];
     const int mounts = driver_eye(file, e->eye);
-    e->heads.count = 0;
     /* PC (2026-11-08): the offsets read again for whatever car this load is
      * (another car can come to the same address; a calibration of the old
      * one is over) */
@@ -215,9 +228,7 @@ void pc_headcam_model(CarModelFile *file)
     e->menuLoaded = 0;
     if (s_calib.file == file)
         s_calib.on = 0;
-    const ModelSet *body = file->body();
-    if (body != NULL && body->packets != NULL && body->nPackets != 0)
-        headcam::find_heads((const void *const *)body->packets, body->nPackets, mounts ? e->eye : NULL, &e->heads);
+    find_model_heads(file, mounts ? e->eye : NULL, &e->heads);
     char text[256];
     int n = snprintf(text, sizeof(text), "PC: cockpit camera:");
     for (int i = 0; i < e->heads.count; i++) {
@@ -241,15 +252,11 @@ void pc_headcam_menu_file(CarModelFile *file)
         return;
     Entry *e = &g_models[file];
     const int mounts = driver_eye(file, e->eye);
-    e->heads.count = 0;
-    e->heads.glassCount = 0;
     memset(e->off, 0, sizeof(e->off));
     e->offLoaded[0] = e->offLoaded[1] = 0;
     e->menu = 0;                            /* PC (2026-11-15) */
     e->menuLoaded = 0;
-    const ModelSet *body = file->body();
-    if (body != NULL && body->packets != NULL && body->nPackets != 0)
-        headcam::find_heads((const void *const *)body->packets, body->nPackets, mounts ? e->eye : NULL, &e->heads);
+    find_model_heads(file, mounts ? e->eye : NULL, &e->heads);
     e->heads.count = 0;                     /* (the seats: a menu model has no driver) */
     if (e->heads.glassCount != 0)
         printf("PC: cockpit menu model: %d glass shells facing the eye\n", e->heads.glassCount);

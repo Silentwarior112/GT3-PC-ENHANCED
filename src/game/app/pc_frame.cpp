@@ -511,7 +511,7 @@ int pc_frame_ticks(void)
  * up: no draw in between). */
 struct PcView {
     const void *key;
-    u32 shot;                   /* cur's camera and mount (pc_view_interpolate) */
+    PcCameraShot shot;
     u32 tick;                   /* the tick of cur */
     u32 gap;                    /* ticks from prev to cur */
     int have;                   /* 0 none, 1 cur, 2 prev and cur */
@@ -692,7 +692,7 @@ static void view_blend(const f32 *a, const f32 *b, f32 s, f32 *m)
         m[12 + k] = -(c[0] * m[k] + c[1] * m[4 + k] + c[2] * m[8 + k]);
 }
 
-void pc_view_interpolate(const void *key, u32 shot)
+void pc_view_interpolate(const void *key, PcCameraShot shot)
 {
     f32 view[16], proj[16];
 
@@ -700,13 +700,12 @@ void pc_view_interpolate(const void *key, u32 shot)
     pgl_matrix_mode(PGL_MTX_PROJECTION);
     pgl_get_matrix(proj);
     PcView *v = view_slot(key);
-    if (v->have == 0 || v->tick != s_tickNo) {
-        /* the first draw after a tick: the last one becomes the previous
-         * (not across a change of camera or mount: the view button's
-         * bumper / chase switch moves the eye a few metres, which the
-         * distances below take for motion) */
+    const bool sameShot = v->have != 0 && v->shot == shot;
+    if (!sameShot || v->tick != s_tickNo) {
+        /* A new director shot or mount starts its own history, including
+         * switches between draws of the same simulation tick. */
         const u32 gap = s_tickNo - v->tick;
-        if (v->have != 0 && gap >= 1 && gap <= PC_VIEW_MAX_GAP && v->shot == shot &&
+        if (sameShot && gap >= 1 && gap <= PC_VIEW_MAX_GAP &&
             !view_cut(v->curView, view, v->curProj, proj)) {
             memcpy(v->prevView, v->curView, sizeof(view));
             memcpy(v->prevProj, v->curProj, sizeof(proj));

@@ -21,20 +21,21 @@ The standalone executable links the game, Linux scheduler, media libraries and V
 
 | Subsystem | Status | Current evidence | Next acceptance check |
 | --- | --- | --- | --- |
-| Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. The full i686 and x64 builds each pass eleven tests. The x64 component build passes nine. | Repeat on a second Linux installation. |
+| Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. The full i686 and x64 builds each pass twelve tests. The x64 component build passes nine. | Repeat on a second Linux installation. |
 | File addresses and fixed layouts | Verified for the sampled US v1.10 disc layouts | The i686 and x64 game loaders produced matching fingerprints for 245 files at each of two load addresses. The independent byte fixtures check record sizes, high saved bases, compact menu variants and repeated relocation. | Extend the corpus to another disc revision, standalone image packs and localized text. |
 | VIF model inspection | Verified for sampled formats | `mdldump` traverses GTM1, wheel, car, course, sprite and bare VIF data without rewriting the file. Real-data comparisons are recorded below. | Add other regions and runtime-generated model packets to the comparisons. |
-| Game model loading and drawing | Verified for sampled US v1.10 cars and Arcade | The game’s GTM1 interpreter drew 45 byte-identical i686 and x64 captures covering paint, brake lamps, reflections, animation, camera angle and three detail levels. Live Arcade draws reached the same car-body packet on both architectures. Six cars also passed the separate body and axle comparison. | Extend to wet-road reflections, more replay cameras and another disc revision. |
+| Game model loading and drawing | Verified for sampled US v1.10 cars and Arcade | The game’s GTM1 interpreter drew 45 byte-identical i686 and x64 captures covering paint, brake lamps, reflections, animation, camera angle and three detail levels. Live Arcade draws reached the same car-body packet on both architectures. Six cars also passed the separate body and axle comparison. | Compare wheel shadows, brake glow and motion blur at speed. Repeat the model corpus on another disc revision. |
+| Wet-road reflections and replay camera cuts | Verified for both directions of US v1.10 Route 5 Wet | On the forward S-5 replay, 63 scene buffers matched i686 across seven frames and three reflection settings. On the reverse course, all 270 scene buffers matched across the same settings. Four-car target changes retained their fades with one or two simulation ticks per draw. Display-buffer comparisons are recorded below. | Repeat on a second GPU and disc revision. |
 | Generated tire, brake and meter packets | Partial | T448 emits movable VIF packets. T462 tread, faces and shadow geometry and T449 disc and caliper packets and poses match the i686 game. Vulkan executes the tread callback’s wrap state and draws textured brakes from queued pose snapshots. | Integrate drivetrain tire profiles and wheel clearance, then compare shadows, brake glow, blur and distance levels in a race. Port the meter packet callers. |
 | Textures, palettes and fonts | Partial | Live menus, car and track textures, font alignment and animated Tex1 palette records work on the tested Arcade and rally demo routes. Disc fixtures also cover reloads, car paint and wheel-face texture selection. | Check additional animated palettes and fonts from other regions. |
-| Vulkan rendering and KMS presentation | Verified in an Arcade race | Live 3840×2160 KMS captures show the track, rival cars, rear-view mirror, minimap, rank and instruments on RADV. | Check more courses, weather, split-screen and replay views. |
+| Vulkan rendering and KMS presentation | Verified in an Arcade race | Live 3840×2160 KMS captures show the track, rival cars, rear-view mirror, minimap, rank and instruments on RADV. | Check split-screen race presentation and another GPU. The wet replay comparison is recorded below. |
 | EE scheduling | Verified through race startup and driving | Loader, pad, audio, render and physics workers ran together. The Linux scheduler suite passes with the x64 game stack allocator. | Repeat race changes and exercise memory pressure. |
 | Heap, startup and runtime ABI | Verified on the tested route | A 768 MiB low-address arena, guarded game-thread stacks, fixed-size disc records and native callback arguments support a playable race. | Audit remaining pointer casts in less-used game modes and save paths. |
 | Disc, volume and databases | Partial | The standalone game mounted PBPX-95503 v1.10, enumerated 5,333 disc files, initialized English text and listed 80 courses. | Verify CHD and another release. |
 | Menus and input | Verified for Arcade selection and driving | Keyboard Start skipped the intro. Confirm selected an Arcade race, and repeated accelerator input moved the player car from the grid. | Verify controller and steering-wheel input, GT Mode and returning from a finished event. |
 | Simulation and race state | Verified in a six-car race | The local player (input ID 256) accelerated from rest past 30 m/s, crossed the start line and moved from sixth to fifth. | Compare fixed-tick trajectories with i686 and complete a multi-lap event. |
 | Sound and movies | Verified for disc sound and PSS playback on Linux | The engine, sequencer, streamed race music and opening movie produced byte-identical PCM on x64 and i686. Every opening frame and two passes of the menu movie matched on presentation time, PTS and decoded audio position. A native KMS run opened SDL audio and reached the race. | Measure physical A/V latency on another output device and repeat with a PAL disc. |
-| Saves and replays | Open for interchange | The rally attract demonstration runs on x64. A user-recorded replay and a save round trip still need verification. | Load an existing i686 save and replay, write disposable copies on x64, then reopen them on i686. |
+| Saves and replays | Verified for x64-written Arcade replay playback on i686 and x64 | Both games loaded the same four-car recording from the native x64 replay serializer. The stock S-5 and Grand Valley recordings also play on x64. | Save and load through the memory-card UI. Reopen an i686-created replay on x64 and round-trip a career save. |
 | Standalone game and libretro | Standalone verified in Arcade | The full ELF64 Vulkan game opens the mounted disc, accepts input, drives and exits normally after bounded runs. | Verify additional modes, then port and exercise the core lifecycle. |
 
 ## Disc relocation inventory
@@ -54,8 +55,8 @@ The production loaders rewrite 32-bit EE address words in game-owned memory. The
 
 ## Next game checks
 
-1. Complete an event, return to the menus and enter another race in the same process. Check save and replay interoperability in both directions with i686.
-2. Compare wheel shadows, brake-disc heat and motion blur at race speeds. Extend the body comparison to wet-road reflections and replay camera cuts.
+1. Complete an event, return to the menus and enter another race in the same process. Check memory-card saves in both directions and an i686-created replay on x64.
+2. Compare wheel shadows, brake-disc heat and motion blur at race speeds.
 3. Repeat the standalone tests with another supported disc, a physical controller and a second GPU.
 
 ## Using PCSX2 as a reference
@@ -199,4 +200,56 @@ cmake --build --preset linux-x64-game --target model_draw_test
 python3 tools/verify_x64_models.py /path/to/GT3.VOL
 build/linux-x64/bin/vulkan_test --vu1
 build/linux-x64/bin/vulkan_test --effects
+```
+
+### 2026-12-02 — wet-road reflections and replay camera cuts
+
+The US v1.10 S-5 licence recording (`demo/L0S0005`) drives one car on Special Stage Route 5 Wet. The test loads the recording from the disc image and plays it through the same race code as a saved replay. On the same RADV GPU it compares three 640×448 RGBA buffers at each tick. It reads the race target immediately before the wet-road pass, immediately after it, and after drawing the cars, lamps and particles. Both executables use the same camera random seed and advance one simulation tick per draw under GDB. Ticks are relative to the opening shot. The settings and saves for each run live in a separate directory. [Replay comparison runner](tools/verify_x64_replay.py)
+
+Each of the 63 x64 captures matched the corresponding i686 capture byte for byte. Vulkan validation emitted no messages in the six runs. The table counts pixels whose RGB value changed during the wet-road pass. At tick 301 the rear lights cast a red reflection behind the car. Switching from the original resolution to half resolution changed 75,781 pixels in the resulting image. Switching from half to full changed 43,644.
+
+| Replay tick | Main view | Original resolution | Half resolution | Full resolution |
+| ---: | --- | ---: | ---: | ---: |
+| 47 | Opening shot | 103,431 | 103,516 | 103,521 |
+| 301 | Last frame before first cut | 125,400 | 125,376 | 125,463 |
+| 302 | First cut | 31,968 | 31,977 | 31,976 |
+| 303 | Next frame | 31,854 | 31,789 | 31,825 |
+| 662 | Last frame before second cut | 57,273 | 57,069 | 56,895 |
+| 663 | Second cut | 83,723 | 83,931 | 83,867 |
+| 664 | Next frame | 83,731 | 83,922 | 83,917 |
+
+The director reused camera type 1 at both cuts. The first draw of each new shot kept only its own pose. The next tick could blend again. The interpolation code now compares the complete host camera pointer, mount, custom view and the director’s cut serial. The serial survives the next simulation update clearing the one-tick change flag. An uncapped x64 replay on the 60 Hz display reached 5 measured cuts with fractional interpolation active. Each cut drew the new pose with zero interpolation lag, and the next measured draw blended within that shot. The disk-free regression test also exercises same-tick switches, independent view histories and two x64 camera identities with equal low 32 bits. [Camera regression test](tools/linux_host/replay_camera_test.cpp)
+
+The cockpit camera now reads each four-byte body packet address before decoding the geometry for the driver’s head. Both builds recovered the same eye position (0.35, 0.90, 0.07 m) in the S-5 car. A separate live x64 Arcade run on the wet course reached the mirrored car and lamp draws. A 38-second x64 run of the stock two-car Grand Valley recording (`demo/replay_demo01`) also reached director cuts, captured a frame and exited normally.
+
+Run the comparison on a KMS console with GDB, Python 3, Pillow, and the Vulkan validation layer for both architectures. Supply the directory containing the US v1.10 disc-image installation marker. The runner uses a clean copy of the marker so loose replacement files cannot override the recording. Pass `--output` with a new directory to keep raw buffers, PNGs and logs. The default run checks all three reflection resolutions. Use `--detail normal`, `--detail half` or `--detail full` for a single setting. To play the wet recording interactively, use the final command.
+
+```sh
+cmake --build --preset linux --target gt3pc_vk replay_camera_test
+cmake --build --preset linux-x64-game --target gt3pc_vk replay_camera_test
+python3 tools/verify_x64_replay.py /path/to/installed-game
+build/linux-x64-game/bin/gt3pc_vk --data /path/to/installed-game --new-game --test-replay demo/L0S0005
+```
+
+### 2026-12-02 — reverse wet-road reflections and replay target changes
+
+The native x64 Arcade game recorded four cars on reverse Special Stage Route 5 Wet (`r_route5`, course ID `0x35e57f96febd32b8`). Two independent x64 runs each recorded 751 input frames. The original and full reflection settings used the first recording. The half-resolution test recorded a fresh race. The test closed the live recorder and called the memory-card replay serializer, then loaded the result in a temporary disc installation on i686 and x64. Four D-pad presses went through the replay’s rank-based target selection. Both games followed cars 0, 3, 2, 1 and 2 in that order. The camera request, resolved entry and drawn view agreed at each cut. [Reverse replay runner](tools/verify_x64_reverse.py)
+
+Two bugs affected the transition. With two simulation updates between draws, the director cleared every fade request before the renderer consumed it. The race now starts the timer on the requesting tick and captures the last presented frame once. On the first draw after each switch the timer read 59/60 with one update per draw and 58/60 with two. The new shot started with one camera pose and resumed interpolation history on the following draw.
+
+Vulkan also wrote RGB when storing the previous shot in the spare high bytes of the two display buffers. That cleared the incoming picture on the cut frame. The split now preserves the RGB channels and publishes the high byte for indexed reads. A disk-free GPU fixture checks the pixel in each overlapping framebuffer, including the one used as the source. Both architectures passed at native and scaled sizes with zero Vulkan validation errors or warnings. [Vulkan effects fixture](tools/vulkan/effects.cpp)
+
+On each replay run, the test compares the 640×448 RGBA scene before reflections, after reflections and after cars and effects at 15 ticks. It also reads the 640×224 RGB presentation buffer before and after compositing, plus the previous presented picture on each target change. Each color channel of the first blended frame must be closer to the outgoing shot than the incoming shot. All 270 reverse-course scene buffers matched byte for byte. Of 204 presentation-buffer comparisons, 159 were byte-identical. Each of the other 45 differed at one pixel by one level in an 8-bit color channel. A separate readback traced the difference at tick 201 to the lens-flare draw. At pixel (543, 7) both builds read RGB (25, 25, 29) immediately before the flare. After it i686 read (26, 26, 30) and x64 read (26, 27, 31). The same maximum difference held at all three reflection resolutions. Vulkan validation reported no messages.
+
+| Reverse-course comparison across the three reflection settings | One simulation tick per draw | Two simulation ticks per draw |
+| --- | ---: | ---: |
+| Wet-road and car scene RGBA buffers identical | 135 / 135 | 135 / 135 |
+| Presentation RGB buffers identical | 81 / 102 | 78 / 102 |
+| Target changes that captured the outgoing shot exactly once per build | 12 / 12 | 12 / 12 |
+
+Run on a KMS console with the two game builds, GDB, Pillow and Vulkan validation. By default the runner creates a disposable x64 Arcade recording and checks the original reflection setting at both tick rates. Use `--detail half` or `--detail full` for another resolution. Use `--recording` to play the same saved input again. The runner uses isolated settings and save directories throughout.
+
+```sh
+python3 tools/verify_x64_reverse.py /path/to/installed-game --output /tmp/gt3-reverse
+python3 tools/verify_x64_reverse.py /path/to/installed-game --detail full --recording /tmp/gt3-reverse/live/recording.bin
 ```
