@@ -472,6 +472,27 @@ const char *monitor_value(int v)
 /* The screen mode: the window's (Alt+Enter's too); set, the settings' as
  * well (the game starts in it) */
 int screen_get() { return (int)window::mode(); }
+#ifdef __linux__
+void output_rate_text(char *out, size_t n)
+{
+    const int requested = settings::display().refresh;
+    if (requested)
+        snprintf(out, n, "%d Hz", requested);
+    else
+        snprintf(out, n, "%s", tr("AUTO"));
+}
+void output_rate_step(int dir, int)
+{
+    const int rate = settings::display().refresh;
+    settings::set_output_refresh(dir ? window::next_refresh_rate(rate, dir) : 0);
+}
+int output_rate_edges()
+{
+    const int rate = settings::display().refresh;
+    return (window::next_refresh_rate(rate, -1) < rate ? 1 : 0) |
+           (window::next_refresh_rate(rate, 1) > rate ? 2 : 0);
+}
+#endif
 void screen_set(int v)
 {
     settings::set_display_mode((settings::DisplayMode)v);
@@ -1362,6 +1383,9 @@ const Item kItems[] = {
 #if !defined(__linux__)
     {1, N_("SCREEN MODE"), N_("WINDOWED: A RESIZABLE WINDOW.\nBORDERLESS: A WINDOW COVERING THE MONITOR.\nFULLSCREEN: EXCLUSIVE, THE MONITOR'S DISPLAY MODE."),
      3, screen_get, screen_set, screen_value},
+#else
+    {1, N_("OUTPUT REFRESH RATE"), N_("SELECT A DISPLAY MODE FOR THE NEXT GAME LAUNCH.\nFOR 120 FPS DRIVING, SELECT 120 HZ AND TURN LOW LATENCY DRIVING OFF."),
+     0, nullptr, nullptr, nullptr, output_rate_text, output_rate_step, output_rate_edges},
 #endif
     {1, N_("MENU ASPECT"), "",
      settings::kMenuAspectCount, menu_aspect_get, menu_aspect_set, menu_aspect_value},

@@ -14,7 +14,9 @@
 #include "platform/texture_menu.h"
 #include "platform/linux/host.h"
 
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <chrono>
 #include <csignal>
 #include <deque>
@@ -27,6 +29,7 @@
 namespace window {
 namespace {
 SDL_Window *g_window;
+std::vector<int> g_refreshRates{0}; // Zero selects the display default.
 std::atomic<int> g_clientW{640}, g_clientH{480};
 std::atomic<bool> g_closing{false}, g_focus{true};
 volatile std::sig_atomic_t g_stopRequested=0;
@@ -122,22 +125,35 @@ bool create(const char *title)
     std::signal(SIGUSR1,capture_signal);
     SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER,"kmsdrm",SDL_HINT_OVERRIDE);
     if(!SDL_InitSubSystem(SDL_INIT_VIDEO)) {pclog::write("SDL video: %s",SDL_GetError());return false;}
-    auto &d=settings::display();
     auto display=SDL_GetPrimaryDisplay();
     auto desktop=SDL_GetDesktopDisplayMode(display);
     if(!desktop){pclog::write("KMS display mode: %s",SDL_GetError());return false;}
-    int width=desktop->w,height=desktop->h;
-    SDL_DisplayMode closest;
-    if(d.width>0 && d.height>0 && SDL_GetClosestFullscreenDisplayMode(display,d.width,d.height,(float)d.refresh,false,&closest)){
-        width=closest.w;height=closest.h;
-    }
-    g_window=SDL_CreateWindow(title,width,height,SDL_WINDOW_VULKAN|SDL_WINDOW_FULLSCREEN);
+    g_window=SDL_CreateWindow(title,desktop->w,desktop->h,SDL_WINDOW_VULKAN);
     if(!g_window) {pclog::write("SDL window: %s",SDL_GetError());return false;}
+    apply_mode(settings::DisplayMode::fullscreen);
     int w,h;SDL_GetWindowSizeInPixels(g_window,&w,&h);g_clientW=w;g_clientH=h;
+    int count = 0;
+    auto modes = SDL_GetFullscreenDisplayModes(display, &count);
+    for (int i = 0; i < count; ++i) {
+        if (modes[i]->w == w && modes[i]->h == h && modes[i]->refresh_rate > 0)
+            g_refreshRates.push_back((int)std::lround(modes[i]->refresh_rate));
+    }
+    SDL_free(modes);
+    std::sort(g_refreshRates.begin(), g_refreshRates.end());
+    g_refreshRates.erase(std::unique(g_refreshRates.begin(), g_refreshRates.end()), g_refreshRates.end());
     pclog::write("display: KMS/DRM, %s, %d x %d",SDL_GetDisplayName(display),w,h);
-    SDL_HideCursor();apply_mode(settings::DisplayMode::fullscreen);return true;
+    SDL_HideCursor();return true;
 }
 HWND handle() {return g_window;}
+int next_refresh_rate(int rate, int direction)
+{
+    if (direction > 0) {
+        auto next = std::upper_bound(g_refreshRates.begin(), g_refreshRates.end(), rate);
+        return next == g_refreshRates.end() ? rate : *next;
+    }
+    auto current = std::lower_bound(g_refreshRates.begin(), g_refreshRates.end(), rate);
+    return current == g_refreshRates.begin() ? rate : *std::prev(current);
+}
 int run_message_loop()
 {
     double limit=0;
@@ -224,12 +240,20 @@ void apply_mode(settings::DisplayMode m)
 {
     on_main([] {
         auto &d=settings::display();
-        if(d.width>0 && d.height>0) {
-            SDL_DisplayMode closest;
-            auto display=SDL_GetDisplayForWindow(g_window);
-            if(SDL_GetClosestFullscreenDisplayMode(display,d.width,d.height,(float)d.refresh,false,&closest))
-                SDL_SetWindowFullscreenMode(g_window,&closest);
-        } else SDL_SetWindowFullscreenMode(g_window,nullptr);
+        const auto display = SDL_GetDisplayForWindow(g_window);
+        const auto desktop = SDL_GetDesktopDisplayMode(display);
+        const SDL_DisplayMode *mode = nullptr;
+        SDL_DisplayMode closest;
+        if (desktop && ((d.width > 0 && d.height > 0) || d.refresh > 0)) {
+            const bool use_size = d.width > 0 && d.height > 0;
+            if (SDL_GetClosestFullscreenDisplayMode(display, use_size ? d.width : desktop->w,
+                    use_size ? d.height : desktop->h, (float)d.refresh, false, &closest))
+                mode = &closest;
+            else
+                pclog::write("KMS mode unavailable: %s; using desktop mode", SDL_GetError());
+        }
+        if (!SDL_SetWindowFullscreenMode(g_window, mode))
+            pclog::write("SDL fullscreen mode: %s", SDL_GetError());
         if(!SDL_SetWindowFullscreen(g_window,true))
             pclog::write("SDL fullscreen: %s",SDL_GetError());
         g_mode=(int)settings::DisplayMode::fullscreen;

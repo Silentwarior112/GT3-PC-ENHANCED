@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Compare the Linux i686 and x64 game loaders, sound mixer and PSS decoder on a US v1.10 GT3.VOL."""
+"""Compare the Linux i686 and x64 game loaders, sound mixer and PSS decoder on a retail GT3.VOL."""
 import argparse
 import csv
 import hashlib
+import struct
 import subprocess
 import tempfile
 import wave
@@ -26,6 +27,32 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+def check_realtime(disk, traces):
+    magic, version, texts, count, stride = struct.unpack_from('<4s4I', disk)
+    require(magic == b'MLTX' and version == 2 and count and stride and
+            20 + 8 * count <= texts and texts + 7 * stride == len(disk), 'invalid realtime text table')
+    name_words = [20 + 8 * i for i in range(count)]
+    for word in name_words:
+        name, offset = struct.unpack_from('<II', disk, word)
+        require(20 + 8 * count <= name < texts and disk.find(b'\0', name, texts) >= 0,
+                'invalid realtime name')
+        for lang in range(7):
+            block = texts + lang * stride
+            require(offset < stride and disk.find(b'\0', block + offset, block + stride) >= 0,
+                    'invalid realtime translation')
+    for trace in traces:
+        address, size, checksum = trace.split()[-3:]
+        expected = bytearray(disk)
+        for word in [8, *name_words]:
+            relative, = struct.unpack_from('<I', disk, word)
+            struct.pack_into('<I', expected, word, int(address, 16) + relative)
+        result = 14695981039346656037
+        for value in expected:
+            result = ((result ^ value) * 1099511628211) & 0xffffffffffffffff
+        require(len(expected) == int(size) and result == int(checksum, 16), 'realtime relocation differs')
+    print(f'realtime: {count} indexed keys across 7 language blocks match the disc')
+
+
 def compare_wav(files, rate, expected_frames=None):
     require(digest(files[0]) == digest(files[1]), f'{files[0].name}: PCM differs')
     with wave.open(str(files[0]), 'rb') as wav:
@@ -39,8 +66,10 @@ def compare_wav(files, rate, expected_frames=None):
     print(f'{files[0].name}: {frames} matching stereo frames at {rate} Hz')
 
 
-def verify(vol_path, bins, work):
+def verify(vol_path, bins, work, release='us-v1.10'):
     vol = Volume(vol_path)
+    pal = release == 'pal-v1.00'
+    course_region = 'UK' if pal else 'US'
     names = [p for p, _, typ, *_ in vol.walk() if typ != 1]
     inputs = work / 'inputs'
     outputs = [work / 'i686', work / 'x64']
@@ -62,12 +91,13 @@ def verify(vol_path, bins, work):
         'prize': [n for n in names if n.endswith('.prm')],
         'logger': [n for n in names if n.startswith('logger/')],
         'mbl': [n for n in names if n.endswith('.mbl')],
-        'pmb': ['menu/BR/arcade1.pmb', 'menu/US/arcade1.pmb'],
+        'pmb': ['menu/BR/arcade1.pmb', 'menu/FR/arcade1.pmb' if pal else 'menu/US/arcade1.pmb'],
         'gcf-header': [n for n in names if n.endswith('.gcf')],
+        'realtime': ['text/realtime.dat'],
         'font': ['font/system.fnt', 'font/menu.fnt'], 'kanji': ['font/system.kf'],
         'ads-inf': ['bgm/ads.inf'], 'music-inf': ['music/music.inf'], 'se-inf': ['sound/se.inf'],
         'car': ['cars/day/am0006', 'cars/night/am0006'],
-        'course': ['courses/US/route5_dry', 'courses/US/tahitimaze'],
+        'course': [f'courses/{course_region}/route5_dry', f'courses/{course_region}/tahitimaze'],
     }
     for kind, group in groups.items():
         require(group, f'no {kind} files')
@@ -75,6 +105,8 @@ def verify(vol_path, bins, work):
             extract(name)
         traces = [run(b, 'disc_layout_test', [kind, *group], inputs).splitlines() for b in bins]
         require(len(traces[0]) == 2 * len(group) and traces[0] == traces[1], f'{kind}: relocation differs')
+        if kind == 'realtime':
+            check_realtime((inputs / group[0]).read_bytes(), traces[0])
         if kind == 'mbl':
             expanded = sum(int(line.split()[-2]) > (inputs / name).stat().st_size
                            for name, line in zip(group, traces[0][::2]))
@@ -91,7 +123,7 @@ def verify(vol_path, bins, work):
     sound('engine.wav', ['engine', extract('sound/engine/10024'), 'engine.wav', 8], 8.5)
     sound('music.wav', ['music', extract('music/music.ins'), extract('music/music.seq'),
                         0, 'music.wav', 12], 12)
-    _, _, lsn, size, _ = vol.lookup('bgm/i_race_a01.ads')
+    _, _, lsn, size, _ = vol.lookup('bgm/i_race_e02.ads' if pal else 'bgm/i_race_a01.ads')
     ads = ['ads', vol_path, lsn, size]
     end = sound('ads.wav', [*ads, 'ads.wav', 60, '--pause', '2,4'], 60)
     loop = sound('loop.wav', [*ads, 'loop.wav', 60, '--loop'], 60)
@@ -105,7 +137,10 @@ def verify(vol_path, bins, work):
     require(any(b < a for a, b in zip(positions, positions[1:])) and
             all('ended 1' not in s for s in loop), 'ADS did not loop')
 
-    for name, loops, every, count in [('opening', 1, 1800, 4), ('menu_bg2', 2, 120, 3)]:
+    opening_audio = 9558528 if pal else 9952768
+    movies = [('opening', 1, 1800, 4, 5479 if pal else 6796, 5163 if pal else 3995),
+              ('menu_bg2', 2, 120, 3, 300 if pal else 360, 6482 if pal else 5509)]
+    for name, loops, every, count, per_pass, first_pts in movies:
         stream = extract(f'stream/{name}.pss')
         args = ['decode', stream, '--loop', loops, '--timing', f'{name}.csv',
                 '--out', name, '--every', every, '--count', count]
@@ -119,28 +154,30 @@ def verify(vol_path, bins, work):
         require(digest(trace[0]) == digest(trace[1]), f'{name}: video/audio timeline differs')
         with trace[0].open() as f:
             rows = list(csv.DictReader(f))
-        per_pass = 6796 if loops == 1 else 360
         timestamps = [int(r['display_us']) for r in rows]
         audio_frames = [int(r['audio_frames']) for r in rows]
         require(len(rows) == per_pass * loops and
                 all(int(r['frame']) == i and int(r['loop']) == i // per_pass for i, r in enumerate(rows)),
                 f'{name}: incomplete timeline')
-        require(int(rows[0]['pts90k']) == (3995 if loops == 1 else 5509) and timestamps[0] == 0 and
+        require(int(rows[0]['pts90k']) == first_pts and timestamps[0] == 0 and
                 all(a < b for a, b in zip(timestamps, timestamps[1:])), f'{name}: invalid display timestamps')
-        require(audio_frames == sorted(audio_frames) and audio_frames[-1] == (9952768 if loops == 1 else 0),
+        if pal:
+            require(all(t == i * 40000 for i, t in enumerate(timestamps)), f'{name}: PAL cadence differs')
+        require(audio_frames == sorted(audio_frames) and audio_frames[-1] == (opening_audio if loops == 1 else 0),
                 f'{name}: invalid audio timeline')
         captures = [{p.name: digest(p) for p in (d / name).glob('*.png')} for d in outputs]
         require(len(captures[0]) == count and captures[0] == captures[1], f'{name}: pictures differ')
         if loops == 1:
-            compare_wav([d / 'opening.wav' for d in outputs], 44100, 9952768)
+            compare_wav([d / 'opening.wav' for d in outputs], 44100, opening_audio)
         print(f'{name}: {len(rows)} frame timestamps, {loops} pass(es), {count} decoded pictures match')
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('volume', type=Path)
+    ap.add_argument('--release', choices=('us-v1.10', 'pal-v1.00'), default='us-v1.10')
     ap.add_argument('--reference', type=Path, default=Path('build/linux/bin'))
     ap.add_argument('--candidate', type=Path, default=Path('build/linux-x64-game/bin'))
     args = ap.parse_args()
     with tempfile.TemporaryDirectory(prefix='gt3-disc-') as temp:
-        verify(args.volume.resolve(), [args.reference.resolve(), args.candidate.resolve()], Path(temp))
+        verify(args.volume.resolve(), [args.reference.resolve(), args.candidate.resolve()], Path(temp), args.release)

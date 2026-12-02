@@ -91,11 +91,11 @@ private:
     void uploaded(const gstex::Transfer &transfer);
     void written(RenderTarget &target,uint8_t channels=15);
     void own(uint32_t block,unsigned layers,uint16_t owner);
-    RenderTarget *texture_owner(uint32_t base,uint32_t psm);
+    RenderTarget *texture_owner(uint32_t base,uint32_t psm,bool alphaOnly);
     void tex1(const void *image,uint32_t base,const void *copy,size_t copyBytes,gt3::AssetView file,bool source=false,uint64_t tex0=0);
     void trim_textures();
     const Image &texture(const pgl::gs::Regs &regs,pglr::CbPs &ps,SamplerState &sampler,
-                         float &width,float &height);
+                         float &width,float &height,bool alphaOnly);
     Context &context_;
     DrawRenderer draw_;
     TargetStore targets_;

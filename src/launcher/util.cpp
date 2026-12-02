@@ -107,6 +107,11 @@ std::string narrow(const std::wstring &w)
     return s;
 }
 
+std::string native_path(const std::wstring &path)
+{
+    return narrow(path);
+}
+
 std::wstring choose_folder(void *owner, const wchar_t *title, const wchar_t *ok, const std::wstring &start)
 {
     std::wstring out;

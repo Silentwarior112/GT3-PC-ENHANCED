@@ -1,5 +1,6 @@
 // Run the game's in-place loaders on trusted files from a GT3 volume.
 #include "engine/io/file_loader_internal.h"
+#include "engine/gfx/vram_internal.h"
 #include "game/car/model/T456_car_model_file.h"
 #include "game/course/T179_course_data.h"
 #include "game/data/gcf_internal.h"
@@ -32,6 +33,20 @@ bool relocate_disc_fixture(const char *kind, void *p)
             if (image_pack_find(pack, entry.name) != entry.image)
                 return false;
         }
+    } else if (!strcmp(kind, "realtime")) {
+        auto *data = static_cast<RealTimeData *>(p);
+        realtime_relocate(data);
+        auto *previous = g_realtimeData;
+        g_realtimeData = data;
+        bool found = true;
+        for (u32 i = 0; i < data->count; i++) {
+            if (realtime_find(data->entries[i].name) != &data->entries[i]) {
+                found = false;
+                break;
+            }
+        }
+        g_realtimeData = previous;
+        return found;
     } else if (!strcmp(kind, "font"))
         fontset_relocate(static_cast<FontSet *>(p));
     else if (!strcmp(kind, "kanji"))

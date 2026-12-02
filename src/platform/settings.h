@@ -387,6 +387,9 @@ void save_window(int x, int y, int w, int h);
 /* [Display] Mode, changed in the game (the settings menu's SCREEN MODE,
  * which switches the window to it too), written to gt3pc.ini at once. */
 void set_display_mode(DisplayMode m);
+#ifdef __linux__
+void set_output_refresh(int hz);
+#endif
 /* [Display] MenuAspect=original | stretch: the menus (every frame without a
  * race view) at 4:3 with bars, or stretched over the window, their car
  * models and texts squeezed back to their shape (game/app/pc_aspect.h).

@@ -17,6 +17,10 @@ The project ships a standalone game. Linux x64 is the working reference. The fir
 
 ## Linux Vulkan and x64 follow-up
 
+- Repeat the fixed 60 Hz and adaptive 120 Hz checks on a second display.
+  The RX 9070 XT now selects both modes correctly on HDMI. Profile the
+  crowded six-car grid at 4K120 and remeasure controller latency at fixed 60 Hz.
+  [KMS measurements](x64_port.md#controller-latency)
 - Verify the texture cache improvement in the same car selection scene that
   previously ran at roughly 8 FPS. Compare frame intervals and cache misses
   after warm-up, at the same internal resolution and validation setting.
@@ -31,7 +35,9 @@ The project ships a standalone game. Linux x64 is the working reference. The fir
 - Use PCSX2's software renderer and the original disc as the reference for new
   visual checks. Both forward S-5 camera cuts match the retail interval and
   vertical framing. Compare tracking between cuts and wet-road brightness. Capture reverse
-  Route 5 Wet, the S-8 wheels and meters, and a PAL timing sample next.
+  Route 5 Wet and the S-8 wheels and meters. The PAL sample confirmed
+  50 Hz retail output and roughly 60 native simulation ticks per second.
+  Compare matched PAL race and replay timing next.
   [PCSX2 comparison](x64_port.md#retail-software-renderer-comparison)
 - Complete output scaling details, anti-aliasing, anisotropic filtering and
   screenshot geometry. Low-resolution source art and movies retain their

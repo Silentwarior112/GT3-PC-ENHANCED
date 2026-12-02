@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare US v1.10 textures, palettes, disc fonts and optional replacements on i686 and x64 Linux."""
+"""Compare retail textures, palettes, disc fonts and optional replacements on i686 and x64 Linux."""
 import argparse
 import struct
 import subprocess
@@ -99,7 +99,7 @@ draw_fonts("font-restored", 0, False)
 end
 """
 
-# File-relative offsets identify the three independently relocatable US v1.10 sets.
+# File-relative offsets in the US v1.10 and PAL v1.00 course files.
 SETS = (('laguna4', 'laguna', 0x30d040), ('laguna8', 'laguna', 0x3196c0),
         ('route5', 'route5', 0x4be800))
 STATES = ('first', 'mid', 'stepped', 'restored')
@@ -204,14 +204,15 @@ end
 """
 
 
-def capture(binary, disc, folder, volume, vector=False):
+def capture(binary, disc, folder, volume, vector=False, *, release='us-v1.10'):
     folder.mkdir(parents=True)
     sets = () if vector else SETS
+    course_region = 'UK' if release == 'pal-v1.00' else 'US'
     for name, course, offset in sets:
-        data = volume.read('courses/US/' + course)
+        data = volume.read(f'courses/{course_region}/{course}')
         magic, base, size = struct.unpack_from('<4sI4xI', data, offset)
         if magic != b'Tex1' or base != 0 or not 48 <= size <= len(data) - offset:
-            raise ValueError(f'{course}: unexpected Tex1 at {offset:#x} (requires US v1.10)')
+            raise ValueError(f'{release}/{course}: unexpected Tex1 at {offset:#x}')
         (folder / (name + '.tex1')).write_bytes(data[offset:offset+size])
     commands = GDB_SETUP + fixed_ticks(1) + REACH + SETUP
     commands += f'python faces, rows = {FACES!r}, {BASELINES!r}\n' + FONT_ATLAS
@@ -220,7 +221,8 @@ def capture(binary, disc, folder, volume, vector=False):
     # Close at a game frame boundary after the last synchronous readback.
     commands += 'tbreak gfx_post_antialias\npython reach("gfx_post_antialias","continue")\n'
     commands += CLOSE + 'if $_isvoid($_exitcode)\nbt 24\nend\n'
-    log = run_game(binary, disc, folder, graphics_ini('normal'), commands, ['--test-replay', 'demo/L0S0005'], 240)
+    replay = 'demo/L0S0005_p' if release == 'pal-v1.00' else 'demo/L0S0005'
+    log = run_game(binary, disc, folder, graphics_ini('normal'), commands, ['--test-replay', replay], 240)
     if vector and (any(f'|{face} from ' not in log for face in FACES) or 'vector font: the kanji of' not in log):
         raise ValueError('the game did not load the Latin and Japanese replacement faces')
 
@@ -330,7 +332,7 @@ def check_packs(volume, texdumps):
             num_packs += 1
             num_images += count
     if num_packs != 23:
-        raise ValueError(f'expected 23 US v1.10 image packs, found {num_packs}')
+        raise ValueError(f'expected 23 image packs, found {num_packs}')
     print(f'{num_images} named images across {num_packs} game and legacy packs match.', flush=True)
 
 
@@ -342,7 +344,7 @@ def check_kanji(volume, texdumps):
     start, stride, w, h = struct.unpack_from('<IIHH', data, record+4)
     count, remainder = divmod(len(data)-start, stride)
     if (count, remainder, w, h) != (7318, 0, 22, 22):
-        raise ValueError('unexpected US v1.10 kanji font')
+        raise ValueError('unexpected kanji font layout')
     swap = bytes(((n & 15) << 4) | (n >> 4) for n in range(256))
     with TemporaryDirectory(prefix='gt3-kanji-') as temp:
         root = Path(temp)
@@ -373,8 +375,9 @@ def check_kanji(volume, texdumps):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('install', type=Path, help='US v1.10 disc-image installation')
+    parser.add_argument('install', type=Path, help='disc-image installation')
     parser.add_argument('volume', type=Path, help='extracted GT3.VOL from the same disc')
+    parser.add_argument('--release', choices=('us-v1.10', 'pal-v1.00'), default='us-v1.10')
     parser.add_argument('--reference', type=Path, default=Path('build/linux/bin/gt3pc_vk'))
     parser.add_argument('--candidate', type=Path, default=Path('build/linux-x64-game/bin/gt3pc_vk'))
     parser.add_argument('--texdump32', type=Path, default=Path('build/texdump-i686/texdump'))
@@ -397,7 +400,7 @@ def main():
         check_kanji(volume, texdumps)
         for arch, exe in [('i686', args.reference), ('x64', args.candidate)]:
             print(f'Drawing disc textures and fonts on {arch} ...', flush=True)
-            capture(exe.resolve(), disc, output / arch, volume)
+            capture(exe.resolve(), disc, output / arch, volume, release=args.release)
         bitmap = compare(output, bool(args.output))
         if args.latin_font:
             for folder, name, font in (('system', 'default', args.latin_font), ('menu', 'default', args.latin_font),
@@ -407,7 +410,7 @@ def main():
                 copyfile(font, dest / (name + font.suffix.lower()))
             for arch, exe in [('i686', args.reference), ('x64', args.candidate)]:
                 print(f'Drawing replacement fonts on {arch} ...', flush=True)
-                capture(exe.resolve(), disc, output / 'vector' / arch, volume, vector=True)
+                capture(exe.resolve(), disc, output / 'vector' / arch, volume, vector=True, release=args.release)
             compare(output / 'vector', bool(args.output), bitmap)
 
 

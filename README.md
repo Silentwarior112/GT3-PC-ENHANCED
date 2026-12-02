@@ -39,7 +39,7 @@ The i686 build requires CMake 3.25+, Ninja, GCC/G++ with 32-bit multilib support
 Make, EGL headers, Vulkan 1.4 headers, glslc, DXC (the
 `directx-shader-compiler` package on Arch), spirv-val, and 32-bit libdrm, GBM,
 zlib and C/C++ runtime development libraries. Runtime needs a 32-bit Vulkan loader/driver,
-DRM/GBM, and an SDL-supported audio backend. CMake downloads the remaining
+DRM/GBM, and an SDL-supported audio backend. The build uses `patch` for the bundled SDL KMS driver. CMake downloads the remaining
 pinned dependencies with SHA-256 verification into `third_party/`.
 
 ```sh
@@ -106,7 +106,13 @@ ISO and CHD images are supported. Then, from the text console, run
 options. F2 opens the game's settings and bindings.
 `SDL_KMSDRM_DEVICE_INDEX=1` selects `/dev/dri/card1` if the automatic selection
 needs overriding. `[Display] Width`, `Height` and `Refresh` in the INI select a
-supported mode; zero uses the display's default mode.
+supported mode. **F2 → Display → Output Refresh Rate** lists the rates available
+at the current resolution and saves the selection for the next launch. **Auto**
+uses SDL's default. For 120 fps driving, select **120 Hz**, turn **Low Latency
+Driving** off and set **Frame Rate Cap** to 120 fps or off. Restart the game.
+The race renderer interpolates between the roughly 60 Hz simulation ticks.
+Menus and movies retain their own cadence. F3 shows the render frame rate.
+The Linux log records the Vulkan scanout rate independently.
 Mesa uses linear scanout buffers by default to avoid a tiled-framebuffer
 rejection observed with 32-bit RADV on the RX 9070 XT. Scene rendering stays
 on the GPU. `GT3PC_KMS_SCANOUT=native` selects the driver's usual scanout path.

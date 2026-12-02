@@ -72,11 +72,14 @@ void model_set_loaded(const void *const *packets, int count)
 bool init(void *window)
 {
     try{
-        auto mode=SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow((SDL_Window *)window));
-        if(mode && mode->refresh_rate>0)refresh=mode->refresh_rate;
         settingVsync=settings::vsync();interval=settingVsync>0?1:0;
         auto validation=getenv("GT3PC_VULKAN_VALIDATION");
         context=std::make_unique<gt3vk::Context>();context->init((SDL_Window *)window,validation && atoi(validation),interval>0);
+        const auto props = SDL_GetWindowProperties(static_cast<SDL_Window *>(window));
+        const auto millihz = SDL_GetNumberProperty(props, "opentourist3.kms.refresh_millihz", 0);
+        if (millihz > 0)
+            refresh = millihz / 1000.0;
+        pclog::write("Vulkan: KMS scanout %.3f Hz", refresh);
         gameRenderer=std::make_unique<gt3vk::GsRenderer>(*context);
         auto folder=shader_folder();auto read=[&](const char *name){return code(folder,name);};
         gameRenderer->init(read("vs_gs.spv"),read("ps_main.spv"));
@@ -90,6 +93,11 @@ bool init(void *window)
         pclog::write("Vulkan: direct 1.4 backend, %s",context->properties().deviceName);
         return true;
     }catch(const std::exception &error){pclog::write("Vulkan initialization: %s",error.what());gameRenderer.reset();context.reset();return false;}
+}
+void shutdown()
+{
+    gameRenderer.reset();
+    context.reset();
 }
 void configure_resolution(float aspect)
 {

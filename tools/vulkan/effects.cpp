@@ -164,6 +164,25 @@ std::vector<uint8_t> effects_test(gt3vk::Context &context,bool &correct)
         // deliberately varies every texel).
         ir::CmdList constant;sprite(constant,64,64,0x80010101);renderer.execute(constant);
         renderer.execute(aa);verify("FXAA on a constant image",pixel(renderer,0x2000),0x80010101);
+
+        // The race HUD builds its car icon in two passes. The mask's high
+        // byte belongs to a render target while its RGB still belongs to an upload.
+        ir::CmdList icon;
+        constexpr uint32_t maskBase = 0x3200;
+        constexpr uint64_t alphaOnly = 0x00ffffffull << 32;
+        uint32_t empty = 0;
+        add<ir::CmdUpload>(icon,ir::CMD_UPLOAD)={maskBase,1,0,0,0,1,1,&empty};
+        add<ir::CmdTarget>(icon,ir::CMD_TARGET)={maskBase,1,0,64,64,0,0};
+        reg(icon,gs::REG_FRAME,(maskBase/32)|(1ull<<16)|alphaOnly);
+        sprite(icon,64,64,0x40000000);
+        gstex::Tex0 mask;
+        mask.tbp0=maskBase;mask.tbw=1;mask.tw=mask.th=6;mask.tcc=1;mask.tfx=1;
+        reg(icon,gs::REG_TEX0,mask.encode());reg(icon,gs::REG_CLAMP,5);
+        reg(icon,gs::REG_FRAME,(0x2000/32)|(1ull<<16)|alphaOnly);
+        sprite(icon,64,64,0x80808080,0,pgl::prim::PRIM_TME|pgl::prim::PRIM_FST);
+        renderer.execute(icon);
+        verify("race icon alpha from a separate owner",pixel(renderer,0x2000),0x40010101);
+
         renderer.display(0x2000);capture=context.end_frame(frame==2);
     }
     context.wait_idle();renderer.shutdown();return capture;

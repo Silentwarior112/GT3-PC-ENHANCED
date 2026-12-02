@@ -154,7 +154,10 @@ int main(int argc,char **argv)
     settings::load();sched::init();
     if(!test){play_time::start();gt3media::still_cache_prepare();}
     if(!window::create("Open Tourist 3"))pclog::fatal("Could not open the KMS/DRM display: %s. Run from an active text console with DRM master and input-device access.",SDL_GetError());
-    if(!gpu::init(window::handle()))pclog::fatal("could not initialize the native Vulkan renderer");
+    if(!gpu::init(window::handle())){
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+        pclog::fatal("could not initialize the native Vulkan renderer");
+    }
     std::thread diagnostic;
     if(test)diagnostic=std::thread(renderer_test);
     else {gamepad::init();audio::init();sched::start_main_thread(game_main,replay,1,16*1024*1024);}
@@ -166,6 +169,7 @@ int main(int argc,char **argv)
     // Game workers live until process exit. Finish their GPU work and keep
     // them outside Vulkan while exit handlers tear down the driver and layers.
     std::lock_guard<std::recursive_mutex> stopRendering(gpu::mutex());
-    gpu::vk_context().wait_idle();
+    gpu::shutdown();
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
     pclog::close();fflush(nullptr);exit_status=code;std::exit(code);
 }

@@ -92,7 +92,7 @@ void GsRenderer::upload(const pglr::CmdUpload &command)
     memory_.upload(transfer,command.data,gstex::image_bytes(command.dpsm,command.w,command.h));
     uploaded(transfer);
 }
-const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerState &sampler,float &width,float &height)
+const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerState &sampler,float &width,float &height,bool alphaOnly)
 {
     auto t=gstex::Tex0::decode(regs.reg[gs::REG_TEX0]);
     auto clamp=gstex::Clamp::decode(regs.reg[gs::REG_CLAMP]);
@@ -120,7 +120,7 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
             ps.texInvW=1.0f/source.gsW;ps.texInvH=1.0f/source.gsH;sampler={true,false,false};return cached.image;
         }
     }
-    auto target=texture_owner(t.tbp0,t.psm);
+    auto target=texture_owner(t.tbp0,t.psm,alphaOnly);
     if(!target && gstex::psm_depth(t.psm) && !memory_.written(t.tbp0))target=&targets_.get(t.tbp0,{t.width(),t.height()},true);
     if(sourceSpace_ && (regs.reg[gs::REG_TEX0]&~(7ull<<61))==sourceTex0_)target=nullptr;
     if(target){
@@ -224,7 +224,7 @@ std::optional<GsRenderer::Draw> GsRenderer::prepare(uint32_t prim)
     const Image *destination=(ad || (!depthFrame && state.date))?&targets_.sample(target):nullptr;
     float tw=1,th=1;SamplerState sampler;
     skipTexture_=targetTexture_=false;
-    const Image &image=state.prim.tme?texture(regs,ps,sampler,tw,th):white_;
+    const Image &image=state.prim.tme?texture(regs,ps,sampler,tw,th,state.frameWriteMask==gs::WRITE_A):white_;
     if(skipTexture_)return std::nullopt;
     return Draw{state,&target,depth,&image,destination,ps,sampler,size,scissor,tw,th,scaleX,scaleY,depthFrame};
 }

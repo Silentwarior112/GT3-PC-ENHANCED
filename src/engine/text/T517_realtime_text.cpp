@@ -45,6 +45,13 @@ RealTimeEntry *realtime_find(const char *name)
     return NULL;
 }
 
+void realtime_relocate(RealTimeData *data)
+{
+    realtime_reloc(data->texts, data);
+    for (u32 i = 0; i < data->count; i++)
+        realtime_reloc(data->entries[i].name, data);
+}
+
 // FUNC 0x00245588 realtime_load
 //   Once: reads text/realtime.dat (unpacked, from vol_device_object), turns
 //   its offsets into pointers and applies the current language.  Caller:
@@ -52,7 +59,6 @@ RealTimeEntry *realtime_find(const char *name)
 void realtime_load(void)
 {
     RealTimeData *data;
-    u32 i;
     int lang;
 
     if (g_realtimeData != NULL)
@@ -63,9 +69,7 @@ void realtime_load(void)
         data = (RealTimeData *)file_read_blocking("text/realtime.dat", NULL, 0, 1,
                                                   &vol_device_object);
     g_realtimeData = data;
-    realtime_reloc(data->texts, data);
-    for (i = 0; i < g_realtimeData->count; i++)
-        realtime_reloc(g_realtimeData->entries[i].name, data);
+    realtime_relocate(data);
     lang = g_00352FD8.value;
     realtime_set_language(lang);
 }

@@ -108,5 +108,6 @@ extern RealTimeData     *g_realtimeData;    /* 0x00353018 gp-0x49D8 the loaded f
 extern GT2KRealTimeText *g_realtimeTables;  /* 0x00353024 gp-0x49CC the list of tables (newest first) */
 
 RealTimeEntry *realtime_find(const char *name); /* 0x002454E0 */
+void realtime_relocate(RealTimeData *data);
 
 #endif /* U112_H */

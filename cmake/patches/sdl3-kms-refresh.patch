@@ -1,0 +1,212 @@
+--- a/src/video/kmsdrm/SDL_kmsdrmvulkan.c
++++ b/src/video/kmsdrm/SDL_kmsdrmvulkan.c
+@@ -199,6 +199,12 @@
+ 
+     // Get the display index from the display being used by the window.
+     int display_index = SDL_GetDisplayIndex(SDL_GetDisplayForWindow(window));
++    const SDL_DisplayMode *target = SDL_GetWindowFullscreenMode(window);
++    if (!target) {
++        target = SDL_GetDesktopDisplayMode(SDL_GetDisplayForWindow(window));
++    }
++    const Uint32 target_millihz = target ? (Uint32)SDL_roundf(target->refresh_rate * 1000.0f) : 0;
++    Uint32 best_distance = SDL_MAX_UINT32;
+     int i, j;
+ 
+     // Get the function pointers for the functions we will use.
+@@ -347,9 +353,17 @@
+     for (i = 0; i < mode_count; i++) {
+         if (mode_props[i].parameters.visibleRegion.width == window->w &&
+             mode_props[i].parameters.visibleRegion.height == window->h) {
+-            display_mode_props = mode_props[i];
+-            mode_found = true;
+-            break;
++            // Open Tourist 3: Vulkan can expose several timings for the same extent.
++            const Uint32 rate = mode_props[i].parameters.refreshRate;
++            const Uint32 distance = rate > target_millihz ? rate - target_millihz : target_millihz - rate;
++            if (!mode_found || distance < best_distance) {
++                display_mode_props = mode_props[i];
++                best_distance = distance;
++                mode_found = true;
++            }
++            if (!target_millihz || !distance) {
++                break;
++            }
+         }
+     }
+ 
+@@ -368,7 +382,7 @@
+         new_mode_parameters.visibleRegion.height = window->h;
+         /* SDL (and DRM, if we look at drmModeModeInfo vrefresh) uses plain integer Hz for
+            display mode refresh rate, but Vulkan expects higher precision. */
+-        new_mode_parameters.refreshRate = (uint32_t)(window->current_fullscreen_mode.refresh_rate * 1000);
++        new_mode_parameters.refreshRate = target_millihz;
+ 
+         SDL_zero(display_mode_create_info);
+         display_mode_create_info.sType = VK_STRUCTURE_TYPE_DISPLAY_MODE_CREATE_INFO_KHR;
+@@ -485,6 +499,10 @@
+         goto clean;
+     }
+ 
++    const Uint32 rate = mode_found ? display_mode_props.parameters.refreshRate : new_mode_parameters.refreshRate;
++    SDL_LogInfo(SDL_LOG_CATEGORY_VIDEO, "KMS Vulkan mode: %ux%u at %u mHz", image_size.width, image_size.height, rate);
++    SDL_SetNumberProperty(SDL_GetWindowProperties(window), "opentourist3.kms.refresh_millihz", rate);
++    KMSDRM_ConfigureVulkanVrr(_this, SDL_GetDisplayDriverDataForWindow(window), rate);
+     ret = true;  // success!
+ 
+ clean:
+--- a/src/video/kmsdrm/SDL_kmsdrmvideo.h
++++ b/src/video/kmsdrm/SDL_kmsdrmvideo.h
+@@ -108,7 +108,9 @@
+     drmModeModeInfo fullscreen_mode;
+ 
+     drmModeCrtc *saved_crtc; // CRTC to restore on quit
++    bool vrr_capable;
+     bool saved_vrr;
++    bool current_vrr;
+ 
+     /* DRM & GBM cursor stuff lives here, not in an SDL_Cursor's internal struct,
+        because setting/unsetting up these is done on window creation/destruction,
+@@ -155,6 +157,9 @@
+ // SDL_VideoDevice functions declaration
+ /****************************************************************************/
+ 
++// Open Tourist 3: apply VRR for the selected Vulkan timing before the first present.
++extern void KMSDRM_ConfigureVulkanVrr(SDL_VideoDevice *_this, SDL_DisplayData *display, Uint32 millihz);
++
+ // Display and window functions
+ extern bool KMSDRM_VideoInit(SDL_VideoDevice *_this);
+ extern void KMSDRM_VideoQuit(SDL_VideoDevice *_this);
+--- a/src/video/kmsdrm/SDL_kmsdrmvideo.c
++++ b/src/video/kmsdrm/SDL_kmsdrmvideo.c
+@@ -551,6 +551,8 @@
+     return KMSDRM_drmDropMaster(viddata->drm_fd) == 0;
+ }
+ 
++static bool KMSDRM_SetVulkanVrr(SDL_VideoDevice *_this, SDL_DisplayData *display, bool enabled);
++
+ // Deinitializes the internal of the SDL Displays in the SDL display list.
+ static void KMSDRM_DeinitDisplays(SDL_VideoDevice *_this)
+ {
+@@ -567,6 +569,10 @@
+             // Get the internal for this display
+             dispdata = SDL_GetDisplayDriverData(displays[i]);
+ 
++            if (dispdata && dispdata->current_vrr != dispdata->saved_vrr) {
++                KMSDRM_SetVulkanVrr(_this, dispdata, dispdata->saved_vrr);
++            }
++
+             // Free connector
+             if (dispdata && dispdata->connector) {
+                 KMSDRM_drmModeFreeConnector(dispdata->connector);
+@@ -630,7 +636,7 @@
+ 
+     KMSDRM_drmModeFreeObjectProperties(drm_props);
+ 
+-    return true;
++    return *vrr_prop_id != 0;
+ }
+ 
+ static bool KMSDRM_ConnectorCheckVrrCapable(uint32_t drm_fd,
+@@ -670,18 +676,18 @@
+     return false;
+ }
+ 
+-static void KMSDRM_CrtcSetVrr(uint32_t drm_fd, uint32_t crtc_id, bool enabled)
++static bool KMSDRM_CrtcSetVrr(uint32_t drm_fd, uint32_t crtc_id, bool enabled)
+ {
+     uint32_t vrr_prop_id;
+     if (!KMSDRM_VrrPropId(drm_fd, crtc_id, &vrr_prop_id)) {
+-        return;
+-    }
+-
+-    KMSDRM_drmModeObjectSetProperty(drm_fd,
++        return false;
++    }
++
++    return KMSDRM_drmModeObjectSetProperty(drm_fd,
+                                     crtc_id,
+                                     DRM_MODE_OBJECT_CRTC,
+                                     vrr_prop_id,
+-                                    enabled);
++                                    enabled) == 0;
+ }
+ 
+ static bool KMSDRM_CrtcGetVrr(uint32_t drm_fd, uint32_t crtc_id)
+@@ -716,10 +722,41 @@
+         KMSDRM_drmModeFreeProperty(drm_prop);
+ 
+         if (object_prop_id == vrr_prop_id) {
++            KMSDRM_drmModeFreeObjectProperties(props);
+             return object_prop_value;
+         }
+     }
++    KMSDRM_drmModeFreeObjectProperties(props);
+     return false;
++}
++
++// Open Tourist 3: keep fixed-rate game modes on a fixed vblank clock. Only
++// change the CRTC driving this Vulkan window. WSI takes master on its own
++// FD for presentation, so release this temporary FD before creating the swapchain.
++static bool KMSDRM_SetVulkanVrr(SDL_VideoDevice *_this, SDL_DisplayData *display, bool enabled)
++{
++    int fd = open(_this->internal->devpath, O_RDWR | O_CLOEXEC);
++    bool ok = false;
++    if (fd >= 0) {
++        ok = KMSDRM_drmSetMaster(fd) == 0 && KMSDRM_CrtcSetVrr(fd, display->crtc->crtc_id, enabled);
++        close(fd);
++    }
++    if (!ok) {
++        SDL_LogWarn(SDL_LOG_CATEGORY_VIDEO, "Could not set VRR to %d on CRTC %u", enabled, display->crtc->crtc_id);
++    }
++    return ok;
++}
++
++void KMSDRM_ConfigureVulkanVrr(SDL_VideoDevice *_this, SDL_DisplayData *display, Uint32 millihz)
++{
++    // The game treats modes above 61 Hz as high refresh. Leave adaptive sync
++    // available there, where interpolated frames can use its extra headroom.
++    const bool enabled = millihz > 61000;
++    if (millihz && display->vrr_capable && enabled != display->current_vrr) {
++        if (KMSDRM_SetVulkanVrr(_this, display, enabled)) {
++            display->current_vrr = enabled;
++        }
++    }
+ }
+ 
+ static bool KMSDRM_OrientationPropId(uint32_t drm_fd, uint32_t crtc_id, uint32_t *orientation_prop_id)
+@@ -963,11 +1000,8 @@
+ 
+     // save previous vrr state
+     dispdata->saved_vrr = KMSDRM_CrtcGetVrr(viddata->drm_fd, crtc->crtc_id);
+-    // try to enable vrr
+-    if (KMSDRM_ConnectorCheckVrrCapable(viddata->drm_fd, connector->connector_id, "VRR_CAPABLE")) {
+-        SDL_LogDebug(SDL_LOG_CATEGORY_VIDEO, "Enabling VRR");
+-        KMSDRM_CrtcSetVrr(viddata->drm_fd, crtc->crtc_id, true);
+-    }
++    dispdata->current_vrr = dispdata->saved_vrr;
++    dispdata->vrr_capable = KMSDRM_ConnectorCheckVrrCapable(viddata->drm_fd, connector->connector_id, "VRR_CAPABLE");
+ 
+     // Set the name by the connector type, if possible
+     if (KMSDRM_drmModeGetConnectorTypeName) {
+@@ -1570,7 +1604,9 @@
+     }
+ 
+     // restore vrr state
+-    KMSDRM_CrtcSetVrr(windata->viddata->drm_fd, dispdata->crtc->crtc_id, dispdata->saved_vrr);
++    if (!is_vulkan) {
++        KMSDRM_CrtcSetVrr(windata->viddata->drm_fd, dispdata->crtc->crtc_id, dispdata->saved_vrr);
++    }
+ 
+     viddata = windata->viddata;
+ 
+@@ -1690,6 +1726,10 @@
+             if (!KMSDRM_GBMInit(_this, dispdata)) {
+                 return SDL_SetError("Can't init GBM on window creation.");
+             }
++        }
++
++        if (dispdata->vrr_capable) {
++            KMSDRM_CrtcSetVrr(viddata->drm_fd, dispdata->crtc->crtc_id, true);
+         }
+ 
+         /* Manually load the GL library. KMSDRM_EGL_LoadLibrary() has already

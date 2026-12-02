@@ -28,6 +28,9 @@ typedef HWND__ *HWND;
 
 namespace window {
 
+#ifdef __linux__
+int next_refresh_rate(int rate, int direction);
+#endif
 bool create(const char *title);
 HWND handle();
 /* Runs the message loop until the window closes; returns the exit code. */

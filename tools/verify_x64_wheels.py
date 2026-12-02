@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare generated wheel and HUD packets and their Vulkan draws in the US S-8 replay."""
+"""Compare generated wheel and HUD packets and their Vulkan draws in the S-8 disc replay."""
 import argparse
 import json
 from pathlib import Path
@@ -100,7 +100,10 @@ if mode == "race":
 end
 tbreak RacePS2Base::drawCars
 python reach("RacePS2Base::drawCars","continue")
-set $first=s_tickNo
+# The render thread may first reach drawCars at different simulation ticks.
+# Recorder::frames is one-based for the first displayed input in S-8.
+set $input=this->virtual_26(0x100)
+set $cursor=&$input->rec.rec.frames
 set $target=(unsigned int*)calloc(4,4)
 set $before=(unsigned char*)calloc(640*448,4)
 set $after=(unsigned char*)calloc(640*448,4)
@@ -131,7 +134,7 @@ end
 """
 
 FRAME = r"""
-tbreak RacePS2Base::drawCars if s_tickNo==$first+{tick}
+tbreak RacePS2Base::drawCars if *$cursor=={tick}+1
 python reach("RacePS2Base::drawCars","continue")
 call (void)gfx_get_draw_buffer($target,$target+1,(int*)$target+2,(int*)$target+3)
 set $base=$target[0]>>6
@@ -139,7 +142,7 @@ python assert val("$target[2]")==640 and val("$target[3]")==448
 tbreak RaceCarModel::drawTires
 python reach("RaceCarModel::drawTires","continue")
 python
-assert val("s_tickNo-$first") == {tick} and val("this") == val("$car")
+assert val("*$cursor") == {tick}+1 and val("this") == val("$car")
 assert val("blur") == 1
 read("$before")
 if mode == "race":
@@ -197,7 +200,8 @@ end
 HUD = r"""
 python
 buffers = {}
-for state in ("original", "recolored", "restored", "metric", "mph", "mapped", "embedded"):
+unit_states = ("mph", "metric") if any(step == 10 for _, step in faces) else ("metric", "mph")
+for state in ("original", "recolored", "restored", *unit_states, "mapped", "embedded"):
     gdb.execute("tbreak gfx_post_antialias")
     reach("gfx_post_antialias","continue")
     gdb.execute("set $base=fbWordAddr>>6")
@@ -237,10 +241,11 @@ for state in ("original", "recolored", "restored", "metric", "mph", "mapped", "e
             for j, slot in enumerate(slots):
                 expr(f"{meter}->dialBuf[{j}]=(void*){slot}")
             call(meter+"->updateScale()")
-        if step == 5 and state in ("metric", "mph"):
+        if step in (5, 10) and state in unit_states:
             speedometer = f"((RaceOnboardSpeedmeter*){m})"
             mph = int(state == "mph")
-            call(f"{speedometer}->setupScale({mph},{scale if mph else 320.0}f)")
+            full_scale = scale if state == unit_states[-1] else (200.0 if mph else 320.0)
+            call(f"{speedometer}->setupScale({mph},{full_scale}f)")
             call(meter+"->updateScale()")
             assert val(meter+"->scaleStep") == (5 if mph else 10)
         for j in range(2):
@@ -264,13 +269,13 @@ end
 """
 
 
-def capture(binary, disc, folder, mode):
+def capture(binary, disc, folder, mode, replay='demo/L0S0008'):
     commands = GDB_SETUP + fixed_ticks(1) + REACH + f'python mode = {mode!r}\n' + SETUP
     commands += ''.join(FRAME.format(tick=t) for t in TICKS)
     if mode == 'race':
         commands += HUD
     run_game(binary, disc, folder, graphics_ini('normal'), commands + CLOSE,
-             ['--test-replay', 'demo/L0S0008'], 120)
+             ['--test-replay', replay], 120)
 
 
 def compare_pair(folder, filename):
@@ -287,30 +292,34 @@ def pixels(a, b):
     return diff.width * diff.height - mask.histogram()[0]
 
 
-def compare_hud(folder, keep):
+def compare_hud(folder, keep, meters):
     images = {}
     for state in ('original', 'recolored', 'restored', 'metric', 'mph', 'mapped', 'embedded'):
         data = compare_pair(folder, f'hud-{state}.rgba')
         images[state] = Image.frombytes('RGBA', SIZE, data)
     original = images['original']
+    speed_steps = {step for _, step, _ in meters if step in (5, 10)}
+    if len(speed_steps) != 1:
+        raise RuntimeError(f'Unexpected speedometer steps {speed_steps}')
+    original_unit, other_unit = ('metric', 'mph') if 10 in speed_steps else ('mph', 'metric')
     if any(original.tobytes() != images[state].tobytes()
-           for state in ('restored', 'mph', 'mapped', 'embedded')):
+           for state in ('restored', original_unit, 'mapped', 'embedded')):
         raise RuntimeError('Rebuilding the original dial scales changed the framebuffer')
     half = SIZE[0] // 2
     left, right = (0, 0, half, SIZE[1]), (half, 0, *SIZE)
     for rect in (left, right):
         if pixels(original.crop(rect), images['recolored'].crop(rect)) < 100:
             raise RuntimeError('Recoloring the dial produced too few visible marks')
-    metric = images['metric']
-    if pixels(original.crop(left), metric.crop(left)) or pixels(original.crop(right), metric.crop(right)) < 100:
+    alternate = images[other_unit]
+    if pixels(original.crop(left), alternate.crop(left)) or pixels(original.crop(right), alternate.crop(right)) < 100:
         raise RuntimeError('Switching speed units did not replace just the speed scale')
     if keep:
         original.convert('RGB').save(folder.parent / 'meter-scales.png')
     print(f'{pixels(original, images["recolored"])} recolored HUD pixels, '
-          f'{pixels(original, metric)} changed by the switch to km/h')
+          f'{pixels(original, alternate)} changed by switching speed units')
 
 
-def compare(root, keep=False):
+def compare(root, keep=False, release='us-v1.10'):
     frames = {}
     for mode in MODES:
         folder = root / mode
@@ -330,13 +339,16 @@ def compare(root, keep=False):
             for tick in TICKS:
                 draws = json.loads(compare_pair(folder, f'draws-{tick}.json'))
                 levels.update(draw[1] for draw in draws)
-                if not any(len(draw) > 2 and draw[2] == 16 and abs(draw[4]) > 0.01 for draw in draws):
-                    raise RuntimeError(f'No spinning wheel submitted with motion blur at tick {tick}')
+                blur_draws = [draw for draw in draws if len(draw) > 2 and draw[2] == 16]
+                # On the PAL recording the car has nearly stopped at the last checkpoint.
+                expect_spin = release != 'pal-v1.00' or tick != 420
+                if not blur_draws or any(abs(draw[4]) > 0.01 for draw in blur_draws) != expect_spin:
+                    raise RuntimeError(f'Unexpected wheel motion blur at tick {tick}')
             if len(levels) < 2:
                 raise RuntimeError('Automatic wheel detail did not change across the three views')
             count = sum(len(level) for wheel in wheels for level in wheel[-1])
             print(f'{count} wheel packets, {len(meters)} dial packets, automatic wheel detail levels {sorted(levels)}')
-            compare_hud(folder, keep)
+            compare_hud(folder, keep, meters)
     for mode in MODES[2:]:
         differences = []
         for tick in TICKS:
@@ -361,10 +373,12 @@ def compare(root, keep=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('install', type=Path, help='directory containing the disc-image install marker')
+    parser.add_argument('--release', choices=('us-v1.10', 'pal-v1.00'), default='us-v1.10')
     parser.add_argument('--reference', type=Path, default=Path('build/linux/bin/gt3pc_vk'))
     parser.add_argument('--candidate', type=Path, default=Path('build/linux-x64-game/bin/gt3pc_vk'))
     parser.add_argument('--output', type=Path, help='keep framebuffers and logs in a new directory')
     args = parser.parse_args()
+    replay = 'demo/L0S0008_p' if args.release == 'pal-v1.00' else 'demo/L0S0008'
     with TemporaryDirectory(prefix='gt3-wheels-') as temp:
         disc = Path(temp) / 'disc'
         disc.mkdir()
@@ -374,8 +388,8 @@ def main():
         for mode in MODES:
             for arch, binary in [('i686', args.reference), ('x64', args.candidate)]:
                 print(f'Capturing {mode} on {arch} ...', flush=True)
-                capture(binary.resolve(), disc, output / mode / arch, mode)
-        compare(output, bool(args.output))
+                capture(binary.resolve(), disc, output / mode / arch, mode, replay)
+        compare(output, bool(args.output), args.release)
 
 
 if __name__ == '__main__':

@@ -3,8 +3,10 @@
 #include "platform/linux/host.h"
 #include "platform/pc_time.h"
 #include "platform/png_image.h"
+#include "platform/sqlite_file.h"
 #include "platform/ui_text.h"
 #include "engine/media/native/mp4_movie.h"
+#include "launcher/databases.h"
 #include "types.h"
 #include <atomic>
 #include <chrono>
@@ -18,11 +20,34 @@
 static_assert(sizeof(void * EE_PTR)==4 && sizeof(u64)==8 && alignof(u64)==8,"EE data layout");
 static int failures;
 void check(bool ok,const char *what){printf("%s %s\n",ok?"ok  ":"FAIL",what);if(!ok)++failures;}
+
+// Run the launcher's write, verify and rename steps across the Win32 and SQLite file APIs.
+bool convert_text_database(const std::filesystem::path &root)
+{
+    auto data = root / "Garáge";
+    auto text = data / "text";
+    std::filesystem::create_directories(text);
+    auto source = text / "realtime.dat";
+    const char mltx[] = {
+        'M','L','T','X', 2,0,0,0, 30,0,0,0, 1,0,0,0, 2,0,0,0,
+        28,0,0,0, 0,0,0,0, 'K',0, 'a',0,'b',0,'c',0,'d',0,'e',0,'f',0,'g',0
+    };
+    if (!std::ofstream(source, std::ios::binary).write(mltx, sizeof(mltx)))
+        return false;
+    std::wstring message;
+    const auto wide = linux_host::wide(data.string());
+    const auto database = wide + L"\\text\\realtime.sqlite3";
+    std::string pages, error;
+    return databases::convert(wide, &message) && !std::filesystem::exists(source) &&
+           sqlite_file::read(database.c_str(), &pages, &error) == sqlite_file::Result::ok;
+}
+
 int main(int argc,char **argv)
 {
     char temporary[]="/tmp/gt3pc-host-XXXXXX";auto dir=mkdtemp(temporary);
     if(!dir)return 1;
     std::string root=std::string(dir)+"/";
+    check(convert_text_database(root), "launcher converts the realtime database in its Unicode data directory");
     auto filename=root+"Garáge-日本語.bin";
     auto wide=linux_host::wide(filename);
     check(linux_host::utf8(wide)==filename,"UTF-8 paths round-trip through wide host interfaces");

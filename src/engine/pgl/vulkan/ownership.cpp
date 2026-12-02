@@ -46,9 +46,12 @@ void GsRenderer::written(RenderTarget &target,uint8_t channels)
         [&](unsigned block){own(block,mask,token);});
     target.ownershipDirty&=~mask;
 }
-RenderTarget *GsRenderer::texture_owner(uint32_t base,uint32_t psm)
+RenderTarget *GsRenderer::texture_owner(uint32_t base,uint32_t psm,bool alphaOnly)
 {
-    unsigned layer=layers(psm)==2?1:0;auto token=owners_[layer][base&0x3fff];
+    // A PSMCT32 mask can share its address with unrelated RGB data. The
+    // race icon downsamples that mask into alpha before copying the car's RGB.
+    unsigned layer=(layers(psm)==2 || (psm==gstex::PSMCT32 && alphaOnly))?1:0;
+    auto token=owners_[layer][base&0x3fff];
     if(!token)return nullptr;
     unsigned key=token-1;return targets_.find(key&0x3fff,(key&0x4000)!=0);
 }

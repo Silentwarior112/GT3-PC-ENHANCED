@@ -20,5 +20,9 @@ std::wstring with_slash(std::wstring p){if(!p.empty() && p.back()!=L'/' && p.bac
 bool make_folders(const std::wstring &p){std::error_code ec;auto path=linux_host::path(linux_host::utf8(p));std::filesystem::create_directories(path,ec);return !ec && std::filesystem::is_directory(path);}
 std::wstring widen(const std::string &s){return linux_host::wide(s);}
 std::string narrow(const std::wstring &s){return linux_host::utf8(s);}
+std::string native_path(const std::wstring &path)
+{
+    return linux_host::path(linux_host::utf8(path));
+}
 std::wstring choose_folder(void *,const wchar_t *,const wchar_t *,const std::wstring &){return {};}
 }

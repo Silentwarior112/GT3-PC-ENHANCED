@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the US v1.10 wet S-5 replay in the two Linux Vulkan games (KMS, GDB and Pillow)."""
+"""Compare the wet S-5 disc replay in the two Linux Vulkan games (KMS, GDB and Pillow)."""
 import argparse
 import hashlib
 import os
@@ -153,15 +153,15 @@ def check_reflection_setting(detail, log):
         raise RuntimeError(f'expected {detail} road reflection resolution, got {resolutions}')
 
 
-def capture(binary, disc, folder, detail):
+def capture(binary, disc, folder, detail, replay='demo/L0S0005', ticks=TICKS, cuts=CUTS):
     commands = GDB_SETUP + fixed_ticks(1) + REACH + S5_EVENTS + RECORDING
-    commands += ''.join(wet_frame(t) for t in TICKS) + CLOSE
-    log = run_game(binary, disc, folder, graphics_ini(detail), commands, ['--test-replay', 'demo/L0S0005'], 180)
+    commands += ''.join(wet_frame(t) for t in ticks) + CLOSE
+    log = run_game(binary, disc, folder, graphics_ini(detail), commands, ['--test-replay', replay], 180)
     check_reflection_setting(detail, log)
-    return check_s5_trace(log, binary)
+    return check_s5_trace(log, binary, ticks, cuts)
 
 
-def check_s5_trace(log, binary):
+def check_s5_trace(log, binary, ticks=TICKS, cuts=CUTS):
     if 'RECORDING RaceLicense 99396febd32b5 1' not in log:
         raise RuntimeError(f'{binary}: playback or Vulkan check failed\n{log[-2400:]}')
     eye = re.search(r'^PC: cockpit camera: (head 1 at .*)$', log, re.M)
@@ -170,19 +170,19 @@ def check_s5_trace(log, binary):
     views = {}
     for match in re.finditer(r'^VIEW (\d+) (\d+) (\d+) (\d+) (0x\w+) (\d+) (\d+)$', log, re.M):
         tick, view_tick, serial, history, camera, w, h = (int(x, 0) for x in match.groups())
-        if view_tick != tick or (w, h) != SIZE or history != (1 if tick in CUTS else 2):
+        if view_tick != tick or (w, h) != SIZE or history != (1 if tick in cuts else 2):
             raise RuntimeError(f'{binary}: unexpected main view at tick {tick}: {match.group()}')
         views[tick] = (serial, camera)
-    if tuple(views) != TICKS:
+    if tuple(views) != ticks:
         raise RuntimeError(f'{binary}: missing replay views, got {tuple(views)}')
     requests = [(int(t), int(c)) for t, c in re.findall(r'^DIRECTOR (\d+) (-?\d+)$', log, re.M)
-                if TICKS[0] <= int(t) <= TICKS[-1]]
-    if requests != [(t, 1) for t in CUTS]:
+                if ticks[0] <= int(t) <= ticks[-1]]
+    if requests != [(t, 1) for t in cuts]:
         raise RuntimeError(f'{binary}: unexpected director requests {requests}')
-    for t in CUTS:
+    for t in cuts:
         if views[t][0] == views[t - 1][0] or views[t] != views[t + 1]:
             raise RuntimeError(f'{binary}: wrong shot identity at tick {t}')
-    if views[CUTS[-1]][1] != views[CUTS[-1] - 1][1]:
+    if len(cuts) == 2 and views[cuts[1]][1] != views[cuts[1] - 1][1]:
         raise RuntimeError(f'{binary}: second cut did not reuse the director camera')
     return eye.group(1)
 
@@ -222,8 +222,14 @@ def main():
     parser.add_argument('--reference', type=Path, default=Path('build/linux/bin/gt3pc_vk'))
     parser.add_argument('--candidate', type=Path, default=Path('build/linux-x64-game/bin/gt3pc_vk'))
     parser.add_argument('--detail', choices=DETAILS, help='check a single reflection resolution (default: all three)')
+    parser.add_argument('--release', choices=('us-v1.10', 'pal-v1.00'), default='us-v1.10')
     parser.add_argument('--output', type=Path, help='keep captures and logs in a new directory')
     args = parser.parse_args()
+    # Only the opening cut has been identified on the native PAL recording.
+    if args.release == 'pal-v1.00':
+        replay, ticks, cuts = 'demo/L0S0005_p', TICKS[:4], CUTS[:1]
+    else:
+        replay, ticks, cuts = 'demo/L0S0005', TICKS, CUTS
     with TemporaryDirectory(prefix='gt3-replay-') as temp:
         disc = Path(temp) / 'disc'
         disc.mkdir()
@@ -236,10 +242,10 @@ def main():
             eyes = []
             for arch, binary in [('i686', args.reference), ('x64', args.candidate)]:
                 print(f'Playing S-5 on {arch} at {detail} reflection resolution ...', flush=True)
-                eyes.append(capture(binary.resolve(), disc, folder / arch, detail))
+                eyes.append(capture(binary.resolve(), disc, folder / arch, detail, replay, ticks, cuts))
             if eyes[0] != eyes[1]:
                 raise RuntimeError(f'replay car cockpit geometry differs: {eyes}')
-            images = compare(folder, bool(args.output))
+            images = compare(folder, bool(args.output), ticks)
             if images in signatures:
                 raise RuntimeError(f'{detail} reflection resolution reproduced another setting at every tick')
             signatures.add(images)

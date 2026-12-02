@@ -7,6 +7,7 @@
 namespace gpu {
 using OverlayVertex=gt3vk::OverlayVertex;
 bool init(void *window);
+void shutdown();
 void set_context_guard(void (*guard)());
 PcRenderTarget *backbuffer();
 void backbuffer_size(int *w,int *h);

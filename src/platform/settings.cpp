@@ -2426,6 +2426,16 @@ void set_interface_language(int lang)
     pclog::write("settings: interface language %s (%s)", ui_text::value(lang), ui_text::code(ui_text::language()));
 }
 
+#ifdef __linux__
+void set_output_refresh(int hz)
+{
+    if (hz >= 0 && hz != g_display.refresh) {
+        g_display.refresh = hz;
+        write_int("Refresh", hz);
+    }
+}
+#endif
+
 void set_display_mode(DisplayMode m)
 {
 #if defined(__linux__)

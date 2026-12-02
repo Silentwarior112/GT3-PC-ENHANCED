@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare real CarModel draws on the Linux i686 and x64 Vulkan builds (US v1.10 disc)."""
+"""Compare real CarModel draws on the Linux i686 and x64 Vulkan builds."""
 import argparse
 import hashlib
 import os
@@ -11,14 +11,16 @@ from tempfile import TemporaryDirectory
 from gt3vol import Volume
 
 
-CARS = ('cars/day/am0006', 'cars/night/am0006', 'cars/day/ho0022', 'cars/day/li0002', 'cars/day/la0008')
+CARS = ('cars/day/am0006', 'cars/night/am0006', 'cars/day/ho0022', 'cars/day/li0002')
 SCENES = ('rear', 'paint', 'braking', 'no-reflection', 'middle', 'far', 'front', 'animated', 'restored')
 
 
-def verify(vol, bins, output, inputs):
+def verify(vol, bins, output, inputs, release='us-v1.10'):
     envmap = inputs / 'reflection.img'
     envmap.write_bytes(vol.read('race/reflection.img'))
-    for name in CARS:
+    # The US animated car is absent from the PAL release. Exercise a PAL-only body there.
+    regional_car = 'cars/day/ma1111' if release == 'pal-v1.00' else 'cars/day/la0008'
+    for name in (*CARS, regional_car):
         car = inputs / name.rsplit('/', 1)[1]
         car.write_bytes(vol.read(name))
         results = []
@@ -53,10 +55,11 @@ def verify(vol, bins, output, inputs):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('volume', type=Path)
+    parser.add_argument('--release', choices=('us-v1.10', 'pal-v1.00'), default='us-v1.10')
     parser.add_argument('--reference', type=Path, default=Path('build/linux/bin/model_draw_test'))
     parser.add_argument('--candidate', type=Path, default=Path('build/linux-x64-game/bin/model_draw_test'))
     parser.add_argument('--output', type=Path, help='keep PNG captures under this directory')
     args = parser.parse_args()
     with TemporaryDirectory(prefix='gt3-model-') as temp:
         verify(Volume(args.volume), [('i686', args.reference.resolve()), ('x64', args.candidate.resolve())],
-               args.output.resolve() if args.output else Path(temp) / 'captures', Path(temp))
+               args.output.resolve() if args.output else Path(temp) / 'captures', Path(temp), args.release)
