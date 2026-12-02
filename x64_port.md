@@ -118,7 +118,13 @@ The tachometer threshold followed the marker by exactly two game frames on all 9
 
 The production game also ran the original 24-press tachometer benchmark with the marker and timing probes removed. It measured 52.3 ms median and 65.4 ms p95 against the saved PCSX2 software reference of 91.5 ms and 99.7 ms on the same output mode. [Production and PCSX2 samples](tools/latency/results/2026-12-02-1080p120.csv)
 
-During warm-up, both diagnostic builds intermittently exited at race entry with `Invalid GS texture format`. The table uses completed races. The cause of that renderer failure is still open.
+### Race-entry environment texture lifetime
+
+During the latency tests, some warm-ups exited at race entry with `Invalid GS texture format`. The car-icon pass had left its stack-allocated environment texture table selected. When the first course reflection selected a secondary texture, the reused stack held a host address in the GS TEX0 register slot. In the failing trace its pixel storage mode was `0x08`. The icon, showroom and prize-car passes now clear the environment binding after their last model draw. [Car-icon draw](src/game/car/model/T184_car_icon_maker.cpp) · [Texture table selector](src/engine/pgl/pgl_prim.cpp)
+
+The Arcade race-entry regression checks the selector as the first course reflection begins. It caught the stale table after all six icons on the pre-fix x64 build. The fixed x64 and i686 builds both reached that point with the selector clear. This catches the lifetime error even when the reused bytes happen to encode a valid texture format. [Live race-entry regression](tools/model/check_race_entry.gdb)
+
+The fixed x64 build also replayed S-5 on Special Stage Route 5 Wet. At seven sampled ticks around the first two camera cuts, all 21 scene and reflection buffers and all seven final fields matched the earlier native capture byte for byte. Both cuts aligned with the saved PCSX2 software recording at frames 388 and 749, with a vertical offset of zero rows. [S-5 comparison runner](tools/verify_pcsx2_replay.py)
 
 ## Using PCSX2 as a reference
 

@@ -354,6 +354,7 @@ void CarRender::draw(CarModel *model, MenuTireModel *tires, int color, int prevC
             weight *= blend / ratio;
         gfx_frame_effect(PGL_FX_MIX_A_INTO_B, weight);
     }
+    modelset_set_env_tex(NULL);
     screen.setDrawBuffer();
     b1->setTexture();
     gfx_tex_param(PGL_TEXPARAM_MMAG, PGL_FILTER_NEAREST);

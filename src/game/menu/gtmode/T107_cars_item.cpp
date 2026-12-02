@@ -568,6 +568,7 @@ void CarsItem::drawAll()
         pgl_set_scalar_param(0, 1.0f);
         pgl_pop_matrix();
     }
+    modelset_set_env_tex(NULL);
     pgl_pop_matrix();
     pgl_matrix_mode(PGL_MTX_PROJECTION);
     pgl_pop_matrix();
@@ -655,6 +656,7 @@ void CarsItem::drawSelected()
     car->drawBody();
     car->drawTires();
     pc_menu_race_model_end();
+    modelset_set_env_tex(NULL);
     car->resetLights();
     pgl_set_scalar_param(0, 1.0f);
     pgl_pop_matrix();

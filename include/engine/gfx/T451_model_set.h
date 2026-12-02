@@ -133,7 +133,8 @@ u8   *modelset_exec(u8 op, u8 *p);                          /* 0x00225508 */
 void  modelset_select_tex_frame(ModelSet *m, int index);    /* 0x00225AF8 tex1_select_variation of the base table */
 void  modelset_select_material_set(ModelSet *m, int i);     /* 0x00225B80 materials = materialSets[i] */
 void  F_00225BB8(GsMaterial *t);                            /* 0x00225BB8 matsel_set_table2(t) */
-/* The environment-map texture of the models (texsel_set_table2); NULL: none. */
+/* Borrows the environment texture table for model draws. Clear it with NULL
+ * after the last draw, before releasing its registers or VRAM. */
 void  modelset_set_env_tex(GsTexRegs *regs);                /* 0x00225BD8 */
 void  modelset_set_callback(ModelSet::Callback *cb);        /* 0x00225BF8 NULL: none */
 void  modelset_set_morph(f32 t);                            /* 0x00225C00 command 0x35's position, clamped to [0, 1] */
