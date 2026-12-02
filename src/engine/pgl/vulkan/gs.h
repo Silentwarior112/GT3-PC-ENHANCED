@@ -35,8 +35,9 @@ public:
     void set_host_lookup(HostLookup lookup){hostLookup_=std::move(lookup);}
     void set_readback_callback(ReadbackCallback callback){readbackCallback_=std::move(callback);}
     void target_stats(int *alive,unsigned *created,unsigned *retired)const{targets_.stats(alive,created,retired);}
-    struct Stats {uint64_t draws,requests,hits,misses,uploads,entries,bytes;};
-    Stats stats()const{return {draw_.draw_calls(),textureRequests_,textureHits_,textureMisses_,draw_.uploaded_bytes(),textures_.size(),textureBytes_};}
+    struct Stats {uint64_t draws,requests,hits,misses,uploads,entries,bytes,hashHits,hashMisses;};
+    Stats stats()const{return {draw_.draw_calls(),textureRequests_,textureHits_,textureMisses_,draw_.uploaded_bytes(),textures_.size(),textureBytes_,
+        memoryHashes_.hits()+sourceHashes_.hits(),memoryHashes_.misses()+sourceHashes_.misses()};}
     void init_overlay(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &fragment){draw_.init_overlay(vertex,fragment);}
     void init_depth(const std::vector<uint32_t> &copy,const std::vector<uint32_t> &color){draw_.init_depth(copy,color);}
     void overlay(const OverlayVertex *vertices,size_t count);
@@ -103,6 +104,8 @@ private:
     std::map<uint32_t,TargetSize> sizes_;
     gstex::TexSpace memory_;
     gstex::ClutBuffer clut_;
+    TexelHashCache memoryHashes_, sourceHashes_;
+    PaletteHashCache paletteHashes_{clut_};
     // RGB and the high byte may have different producers (CT24 / T8H).
     std::array<std::array<uint16_t,gstex::GS_MEM_BLOCKS>,2> owners_{};
     std::map<TextureKey,Texture> textures_;

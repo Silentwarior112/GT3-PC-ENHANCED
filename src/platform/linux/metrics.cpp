@@ -46,6 +46,7 @@ void presented(const Frame &frame,double presentWaitSeconds)
             <<",\"present_wait_seconds\":"<<presentSum
             <<",\"draw_calls\":"<<frame.drawCalls<<",\"texture_requests\":"<<frame.textureRequests
             <<",\"texture_hits\":"<<frame.textureHits<<",\"texture_misses\":"<<frame.textureMisses
+            <<",\"texel_hash_hits\":"<<frame.texelHashHits<<",\"texel_hash_misses\":"<<frame.texelHashMisses
             <<",\"upload_bytes\":"<<frame.uploadBytes<<",\"cache_entries\":"<<frame.cacheEntries
             <<",\"cache_bytes\":"<<frame.cacheBytes<<",\"render_width\":"<<frame.width
             <<",\"render_height\":"<<frame.height<<",\"targets\":"<<frame.targets

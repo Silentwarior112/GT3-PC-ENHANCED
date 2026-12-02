@@ -15,7 +15,7 @@ template<class Function>void blocks(uint32_t psm,uint32_t base,uint32_t width,un
     auto geometry=gstex::psm_geom(psm);if(!geometry.blockW || !geometry.blockH)return;
     for(unsigned by=y/geometry.blockH*geometry.blockH;by<y+h;by+=geometry.blockH)
         for(unsigned bx=x/geometry.blockW*geometry.blockW;bx<x+w;bx+=geometry.blockW)
-            function(gstex::block_number(psm,base,width,bx,by)&0x3fff);
+            function(gstex::block_number(psm,base,width,bx & 0x7ff,by & 0x7ff)&0x3fff);
 }
 }
 void GsRenderer::own(uint32_t block,unsigned mask,uint16_t owner)
@@ -33,7 +33,7 @@ void GsRenderer::uploaded(const gstex::Transfer &transfer)
 {
     unsigned mask=layers(transfer.dpsm);
     blocks(transfer.dpsm,transfer.dbp,transfer.dbw,transfer.dsax,transfer.dsay,transfer.w,transfer.h,
-        [&](unsigned block){own(block,mask,0);});
+        [&](unsigned block){memoryHashes_.wrote_block(block);own(block,mask,0);});
 }
 void GsRenderer::written(RenderTarget &target,uint8_t channels)
 {

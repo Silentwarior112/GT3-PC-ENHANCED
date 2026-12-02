@@ -1,5 +1,6 @@
 #include "engine/pgl/vulkan/texture_key.h"
 #include "engine/pgl/native/gs_tex_layout.h"
+#include <algorithm>
 #include <cstring>
 
 namespace gt3vk {
@@ -26,9 +27,9 @@ gstex::Rect texture_region(const gstex::Tex0 &texture,const gstex::Clamp &clamp)
     if(clamp.wmt==3){rectangle.y=clamp.maxv;rectangle.h=(clamp.minv|clamp.maxv)-rectangle.y+1;}
     return rectangle;
 }
-TextureKey texture_key(const gstex::TexSpace &space,const gstex::Tex0 &texture,
-                       const gstex::Clamp &clamp,const gstex::Texa &texa,
-                       const gstex::ClutBuffer &clut)
+template<class Visit>
+static uint64_t texel_hash(const gstex::TexSpace &space, const gstex::Tex0 &texture,
+                           const gstex::Clamp &clamp, Visit visit)
 {
     auto rectangle=texture_region(texture,clamp);
     auto geometry=gstex::psm_geom(texture.psm);
@@ -39,12 +40,74 @@ TextureKey texture_key(const gstex::TexSpace &space,const gstex::Tex0 &texture,
     if(geometry.blockW && geometry.blockH)
         for(unsigned y=rectangle.y/geometry.blockH*geometry.blockH;y<rectangle.y+rectangle.h;y+=geometry.blockH)
             for(unsigned x=rectangle.x/geometry.blockW*geometry.blockW;x<rectangle.x+rectangle.w;x+=geometry.blockW){
-                auto block=space.block(gstex::block_number(texture.psm,texture.tbp0,texture.tbw,x,y));
+                auto address = gstex::block_number(texture.psm,texture.tbp0,texture.tbw,x,y) & (gstex::GS_MEM_BLOCKS-1);
+                visit(address);
+                auto block=space.block(address);
                 for(unsigned offset=0;offset<gstex::GS_BLOCK_BYTES;offset+=8){
                     uint64_t word=0;if(block)memcpy(&word,block+offset,sizeof(word));hash=mix(hash,word);
                 }
             }
+    return hash;
+}
+
+void TexelHashCache::wrote_block(unsigned block)
+{
+    pages_[(block & (gstex::GS_MEM_BLOCKS-1)) / blocksPerPage] = ++revision_;
+}
+
+uint64_t TexelHashCache::get(const gstex::TexSpace &space, const gstex::Tex0 &texture,
+                             const gstex::Clamp &clamp)
+{
+    // TBP0 through TH determine the address and layout. The CLUT, TEXA and
+    // texture function can change independently of the bytes in these blocks.
+    uint64_t layout = texture.encode() & ((1ull << 34) - 1);
+    uint64_t region = clamp.encode();
+    auto &entry = entries_[mix(mix(seed, layout), region) % entries_.size()];
+    if (entry.layout == layout && entry.clamp == region && entry.revision >= resetRevision_) {
+        if (entry.revision == revision_ ||
+            std::none_of(pages_.begin() + entry.firstPage, pages_.begin() + entry.lastPage + 1,
+                         [&](uint64_t write) { return write > entry.revision; })) {
+            entry.revision = revision_;
+            ++hits_;
+            return entry.hash;
+        }
+    }
+
+    unsigned first = pages_.size()-1, last = 0;
+    auto hash = texel_hash(space, texture, clamp, [&](unsigned block) {
+        unsigned page = block / blocksPerPage;
+        first = std::min(first, page);
+        last = std::max(last, page);
+    });
+    // Including gaps or a wrapped range can cause an extra hash after a write.
+    entry = {layout, region, revision_, hash, std::min(first, last), last};
+    ++misses_;
+    return hash;
+}
+
+uint64_t PaletteHashCache::get(const gstex::Tex0 &texture)
+{
+    if (!gstex::psm_indexed(texture.psm)) return 0;
+    bool wide = texture.psm == gstex::PSMT8 || texture.psm == gstex::PSMT8H;
+    auto &entry = entries_[(texture.csa & 31) + (wide ? 32 : 0)];
+    if (entry.revision != clut_.revision() || entry.cpsm != texture.cpsm) {
+        entry = {clut_.revision(), palette_hash(texture, clut_), texture.cpsm};
+    }
+    return entry.hash;
+}
+
+TextureKey texture_key(const gstex::Tex0 &texture, const gstex::Clamp &clamp,
+                       const gstex::Texa &texa, uint64_t palette, uint64_t texels)
+{
     constexpr uint64_t addresses=0x3fffull|(0x3fffull<<37)|(7ull<<61);
-    return {texture.encode()&~addresses,clamp.encode(),texa.encode(),palette_hash(texture,clut),hash};
+    return {texture.encode()&~addresses,clamp.encode(),texa.encode(),palette,texels};
+}
+
+TextureKey texture_key(const gstex::TexSpace &space,const gstex::Tex0 &texture,
+                       const gstex::Clamp &clamp,const gstex::Texa &texa,
+                       const gstex::ClutBuffer &clut)
+{
+    return texture_key(texture, clamp, texa, palette_hash(texture, clut),
+                       texel_hash(space, texture, clamp, [](unsigned) {}));
 }
 }

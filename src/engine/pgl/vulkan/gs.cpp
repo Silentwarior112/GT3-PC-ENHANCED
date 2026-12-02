@@ -134,7 +134,7 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
             if(t.psm!=gstex::PSMT8H && t.psm!=gstex::PSMT4HL && t.psm!=gstex::PSMT4HH)
                 throw std::runtime_error("Indexed framebuffer layout is not connected yet");
             TextureKey key{(regs.reg[gs::REG_TEX0]&~(7ull<<61))|(1ull<<63),regs.reg[gs::REG_CLAMP],
-                regs.gen[gs::GEN_TEXA],palette_hash(t,clut_),target->generation};
+                regs.gen[gs::GEN_TEXA],paletteHashes_.get(t),target->generation};
             auto found=textures_.find(key);
             ++textureRequests_;if(found==textures_.end())++textureMisses_;else ++textureHits_;
             if(found==textures_.end()){
@@ -158,8 +158,11 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
         return copy;
     }
     if(!gstex::psm_valid(t.psm))throw std::runtime_error("Invalid GS texture format");
-    auto &space=sourceSpace_ && (regs.reg[gs::REG_TEX0]&~(7ull<<61))==sourceTex0_?*sourceSpace_:memory_;
-    auto key=texture_key(space,t,clamp,gstex::Texa::decode(regs.gen[gs::GEN_TEXA]),clut_);
+    bool scoped = sourceSpace_ && (regs.reg[gs::REG_TEX0]&~(7ull<<61))==sourceTex0_;
+    auto &space = scoped ? *sourceSpace_ : memory_;
+    auto &hashes = scoped ? sourceHashes_ : memoryHashes_;
+    auto key = texture_key(t, clamp, gstex::Texa::decode(regs.gen[gs::GEN_TEXA]),
+                           paletteHashes_.get(t), hashes.get(space,t,clamp));
     auto found=textures_.find(key);
     ++textureRequests_;if(found==textures_.end())++textureMisses_;else ++textureHits_;
     if(found==textures_.end()){

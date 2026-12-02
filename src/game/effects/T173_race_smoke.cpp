@@ -22,6 +22,7 @@
  * all the time and the smoke of the cars near the camera thinned out).
  */
 #include "game/race/pause/replay_pause_internal.h"
+#include "game/app/pc_frame.h"
 #include "vu0asm.h"                         /* VU0_ACC, VU0_Q */
 #include "libc.h"                           /* memalign, free */
 #include "libgraph.h"                       /* SCE_GS_PSMCT32, SCE_GS_PSMZ24 */
@@ -44,6 +45,38 @@ enum {
     SMOKE_TYPE_COUNTERS = 11,               /* RaceSmoke::emitCount */
     SMOKE_DIV_MAX   = 64                    /* CourseEnv::smokeDivX / Y: 1..64 (else 1) */
 };
+
+namespace {
+struct PreviousSmoke {
+    u32 tick;
+    f32 y, size, angle, alpha;
+};
+
+// Keep render history alongside this race's pool. Nothing outside the draw
+// reads it, and SmokeParticle keeps its original stride.
+PreviousSmoke *smoke_history(SmokeParticle *particles)
+{
+    return reinterpret_cast<PreviousSmoke *>(particles + SMOKE_PARTICLES);
+}
+
+Vec3 sample_smoke(const SmokeParticle &p, const PreviousSmoke &previous, f32 lag, SmokeVis &view)
+{
+    Vec3 pos = p.pos;
+    view.size = p.size;
+    view.angle = p.angle;
+    view.alpha = p.alpha;
+    if (lag > 0.0f) {
+        pos.y += lag * (previous.y - pos.y);
+        view.size += lag * (previous.size - view.size);
+        view.alpha += lag * (previous.alpha - view.alpha);
+        f32 turn = previous.angle - view.angle;
+        if (turn > 180.0f) turn -= 360.0f;
+        if (turn < -180.0f) turn += 360.0f;
+        view.angle += lag * turn;
+    }
+    return pos;
+}
+}
 
 /* The blend modes (gfx_blend_func): CourseEnv::smokeBlend is one of the
  * first two. */
@@ -200,12 +233,12 @@ const f32 g_003307F0[4][4][2] = {           /* 0x003307F0 */
 };
 
 // FUNC 0x001A45A8 RaceSmoke::RaceSmoke
-//   The particle block (memalign(0x40, 0x4000); PC: 0x10000, 1024
-//   particles), no texture, reset.  (env is set by RacePS2Base::
+//   Allocate the aligned particle pool and its render history, clear the
+//   texture and reset the lists.  (env is set by RacePS2Base::
 //   virtual_8.)  Caller: RacePS2Base's constructor.
 RaceSmoke::RaceSmoke()
 {
-    void *block = memalign(0x40, SMOKE_PARTICLES * sizeof(SmokeParticle));
+    void *block = memalign(0x40, SMOKE_PARTICLES * (sizeof(SmokeParticle) + sizeof(PreviousSmoke)));
 
     texture = NULL;
     particles = (SmokeParticle *)block;
@@ -323,6 +356,9 @@ void RaceSmoke::emit(const SmokeSource *src)
     p->plane.z = src->plane[2];
     p->plane.w = src->plane[3];
     p->ground = -(p->plane.x * p->pos.x + p->plane.z * p->pos.z + p->plane.w) / p->plane.y;
+    // A new emission (including a recycled slot) had no opacity in the
+    // previous tick. Its ground plane and position belong to the new wheel.
+    smoke_history(particles)[index] = {pc_frame_tick_number(), p->pos.y, p->size, p->angle, 0.0f};
 }
 
 // FUNC 0x001A4A40 RaceSmoke::findWeakest
@@ -363,6 +399,8 @@ void RaceSmoke::update(f32 dt)
 
     /* (96%: retail does not reuse the next field loaded at the top for the
      * unlinking: one lhu per branch; here GCSE keeps it in a register) */
+    PreviousSmoke *history = smoke_history(particles);
+    const u32 tick = pc_frame_tick_number();
     while (i >= 0) {
         SmokeParticle *p = &particles[i];
         int next = p->next;
@@ -373,6 +411,10 @@ void RaceSmoke::update(f32 dt)
             prefetch = &particles[next];
             U058_PREF(prefetch);
         }
+        // Several physics steps can precede a draw. Keep the first pose of
+        // this simulation tick for all its intermediate views.
+        if (history[i].tick != tick)
+            history[i] = {tick, p->pos.y, p->size, p->angle, p->alpha};
         spin = env->smoke[p->type].spin;
         if (!(p->flags & 0x20))
             spin = -spin;
@@ -504,12 +546,10 @@ union U058Qword {
 void RaceSmoke::draw(int mode)
 {
     Matrix44 proj;                          /* sp+0x0000 */
-    SmokeVis vis[SMOKE_PARTICLES];          /* sp+0x0040 (PC: 0x4000 bytes, 1024; the game threads' stacks
-                                               are at least 1 MB) */
-    /* sp+0x1040 the prefetch pointer: in memory at its declaration (retail's
-     * slot is below planeBuf's); volatile is the form that places it so */
+    SmokeVis vis[SMOKE_PARTICLES];
+    /* The retail prefetch pointer occupies a stack slot. */
     SmokeParticle * volatile prefetch;
-    u8 planeBuf[0x40 + 0xF];                /* sp+0x1050 */
+    alignas(16) Matrix44 planeTransform;
     SmokeVis *out;
     f32 zMax, zMin;
     int i;
@@ -527,6 +567,8 @@ void RaceSmoke::draw(int mode)
     zMin = proj.m[3][2] / (proj.m[2][2] - 1.0f);
     zMax = proj.m[3][2] / (proj.m[2][2] + 1.0f);
     out = vis;
+    const u32 tick = pc_frame_tick_number();
+    const PreviousSmoke *history = smoke_history(particles);
     i = activeHead;
     while (i >= 0) {
         f32 z, dist;
@@ -535,12 +577,14 @@ void RaceSmoke::draw(int mode)
             prefetch = &particles[particles[i].next];
             U058_PREF(prefetch);
         }
-        u058_xform_point(&out->pos, &particles[i].pos);
+        f32 lag = history[i].tick == tick ? g_pcViewLag : 0.0f;
+        Vec3 pos = sample_smoke(particles[i], history[i], lag, *out);
+        u058_xform_point(&out->pos, &pos);
         z = out->pos.z;
         dist = -z;
         if (zMin < dist && dist < zMax) {
             f32 invZ = -1.0f / z;
-            f32 radius = particles[i].size * 1.2071068f * invZ;
+            f32 radius = out->size * 1.2071068f * invZ;
             f32 rx = proj.m[0][0] * radius;
             f32 ry = proj.m[1][1] * radius;
             f32 sx = (out->pos.x * proj.m[0][0] + z * proj.m[2][0]) * invZ;
@@ -576,7 +620,7 @@ void RaceSmoke::draw(int mode)
     gfx_tex_param(PGL_TEXPARAM_WMT, PGL_WRAP_CLAMP);
     gs_flush_dirty_regs();
     pgl_push_matrix();
-    planeMatrix = (Matrix44 *)((u32)(planeBuf + 0xF) & 0xFFFFFFF0);
+    planeMatrix = &planeTransform;
     vu0_invert_rigid();
     vu0_transpose();
     pgl_get_matrix(planeMatrix->m[0]);
@@ -606,7 +650,7 @@ void RaceSmoke::draw(int mode)
                 prefetch = &particles[vis[i + 1].index];
                 U058_PREF(prefetch);
             }
-            if (particles[vis[i].index].size > 3.0f)
+            if (vis[i].size > 3.0f)
                 drawQuad(&vis[i]);
             else
                 drawClippedQuad(&vis[i]);
@@ -689,14 +733,13 @@ void RaceSmoke::emitStrip(const Vec3 *pos, const f32 (*uv)[2], u32 rgba0, u32 rg
 void RaceSmoke::drawQuad(const SmokeVis *v)
 {
     int index = v->index;
-    SmokeParticle *p = &particles[index];
     u32 rgba = color(v);
     f32 s, c;
     f32 size, a, b, x, y, z;
     Vec3 q[4];                              /* sp+0x00 */
 
-    pgl_sincos_deg(p->angle, &s, &c);
-    size = p->size;
+    pgl_sincos_deg(v->angle, &s, &c);
+    size = v->size;
     x = v->pos.x;
     y = v->pos.y;
     z = v->pos.z;
@@ -760,10 +803,10 @@ void RaceSmoke::drawClippedQuad(const SmokeVis *v)
     int iDown, iUp;                         /* sp+0x130, sp+0x134 */
     int n;
 
-    maxLen = p->size + p->size;
-    pgl_sincos_deg(p->angle, &s, &c);
-    s *= p->size;
-    size = p->size;
+    maxLen = v->size + v->size;
+    pgl_sincos_deg(v->angle, &s, &c);
+    s *= v->size;
+    size = v->size;
     c *= size;
     x = v->pos.x;
     y = v->pos.y;
@@ -843,7 +886,7 @@ u32 RaceSmoke::color(const SmokeVis *v)
     SmokeParticle *p = &particles[v->index];
     CourseEnv *e = env;
     f32 dist = -v->pos.z;
-    f32 alpha = p->alpha * p->alphaScale * e->smoke[p->type].density;
+    f32 alpha = v->alpha * p->alphaScale * e->smoke[p->type].density;
     f32 ratio = fog[2] / dist;
     int byte;
 

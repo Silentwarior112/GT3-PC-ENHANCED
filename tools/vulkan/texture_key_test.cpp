@@ -1,4 +1,5 @@
 #include "engine/pgl/vulkan/texture_key.h"
+#include "engine/pgl/native/gs_tex_layout.h"
 #include <cstdio>
 
 int main()
@@ -73,6 +74,50 @@ int main()
     auto repeatKey=gt3vk::texture_key(memory,direct,clamp,texa,clut);
     memory.write(direct.psm,direct.tbp0,direct.tbw,3,0,0x80ffffff);
     check(repeatKey!=gt3vk::texture_key(memory,direct,clamp,texa,clut),"region-repeat source contributes to cache identity");
+    gt3vk::TexelHashCache memo;
+    gt3vk::PaletteHashCache palettes(clut);
+    auto cached = [&](const gstex::TexSpace &space, const gstex::Tex0 &t) {
+        return gt3vk::texture_key(t, clamp, texa, palettes.get(t), memo.get(space, t, clamp));
+    };
+    auto matches = [&](const gstex::TexSpace &space, const gstex::Tex0 &t) {
+        return cached(space, t) == gt3vk::texture_key(space, t, clamp, texa, clut);
+    };
+    clamp = {};
+    direct.tbp0 = gstex::GS_MEM_BLOCKS - 2;
+    direct.tw = direct.th = 4;
+    check(matches(memory, direct) && matches(memory, direct) && memo.hits() == 1,
+          "unchanged VRAM skips the second texel hash");
+    unsigned alias = gstex::block_number(direct.psm, direct.tbp0, direct.tbw, 8, 8)
+                     & (gstex::GS_MEM_BLOCKS - 1);
+    auto previous = cached(memory, direct);
+    memory.write(gstex::PSMT4HH, alias, 1, 0, 0, 10);
+    memo.wrote_block(alias);
+    check(matches(memory, direct) && cached(memory, direct) != previous && memo.misses() == 2,
+          "high-nibble upload to a wrapped alias invalidates the CT32 texel hash");
+    direct.tbp0 = 400;
+    previous = cached(memory, direct);
+    auto misses = memo.misses();
+    memory.write(gstex::PSMCT32, 4096, 1, 0, 0, 123);
+    memo.wrote_block(4096);
+    check(cached(memory, direct) == previous && memo.misses() == misses,
+          "an upload on another page leaves the texel hash reusable");
+    direct.tbw = 2; direct.th = 7;
+    check(matches(memory, direct), "changed stride and height hash the new footprint");
+    clamp.wms = 3; clamp.maxu = 64; clamp.minu = 3;
+    check(matches(memory, direct), "a region-repeat change hashes its new footprint");
+    rebased.write(direct.psm, direct.tbp0, direct.tbw, 65, 0, 0x80443210);
+    memo.reset();
+    check(matches(rebased, direct), "a replacement Tex1 source invalidates an identical binding");
+    memo.reset();
+    previous = cached(memory, latin);
+    misses = memo.misses();
+    memory.write(latin.cpsm, latin.cbp, 1, 0, 0, 0xfe01);
+    clut.load(memory, latin);
+    check(matches(memory, latin) && cached(memory, latin) != previous && memo.misses() == misses,
+          "a changed palette updates the image identity without rehashing its texels");
+    check(palettes.get(kanji) == gt3vk::palette_hash(kanji, clut) &&
+          palettes.get(half) == gt3vk::palette_hash(half, clut),
+          "mixed CLUT formats and banks return the same hashes as a fresh scan");
     std::printf("texture cache identity: %u checks, %u failures\n",checks,failures);
     return failures?1:0;
 }

@@ -28,8 +28,8 @@
  * Names: u058's (u044 / u045 / u050 used the same ones for what they
  * declared: reset, setTexture, update, render, draw, emit, texture, env).
  *
- * PC (ROADMAP 35): 1024 particles (T173's SMOKE_PARTICLES; 0x10000 bytes),
- * not 256: the wheels of a race of up to 32 cars emit into them.
+ * PC races share 1024 particles across up to 32 cars. The particle array
+ * occupies 0x10000 bytes, followed by per-slot render history.
  */
 #ifndef GAME_T173_RACE_SMOKE_H
 #define GAME_T173_RACE_SMOKE_H
@@ -64,12 +64,13 @@ struct SmokeParticle {
 };
 EGCS_SIZE(SmokeParticle, 0x40);
 
-/* A visible particle (draw's stack array, 256; PC: 1024), 0x10 bytes. */
+/* Visible particles are temporary draw records. The original position and
+ * index occupy the first 0x10 bytes. */
 struct SmokeVis {
     Vec3 pos;                               /* 0x0 view space */
     int  index;                             /* 0xC of RaceSmoke::particles */
+    f32 size, angle, alpha;               /* appearance at the same time as the view */
 };
-EGCS_SIZE(SmokeVis, 0x10);
 
 /* Where an edge of a clipped quad crosses the ground plane (on the stack of
  * drawClippedQuad, 0x20 apart), 0x14 bytes. */

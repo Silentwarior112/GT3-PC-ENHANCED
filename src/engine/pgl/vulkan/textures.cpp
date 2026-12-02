@@ -24,6 +24,7 @@ void GsRenderer::tex1(const void *image,uint32_t base,const void *copy,size_t co
     if(source){
         // A Tex1 source owns only its declared range, rather than clearing
         // a new 4 MB allocation for every material binding.
+        sourceHashes_.reset();
         sourceSpace_=std::make_unique<gstex::TexSpace>(base,set.vramSize);sourceTex0_=tex0&~(7ull<<61);
     }else sourceSpace_.reset();
     auto &space=source?*sourceSpace_:memory_;

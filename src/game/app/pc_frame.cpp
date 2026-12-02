@@ -158,6 +158,11 @@ int pc_frame_interpolating(void)
     return s_interpolating;
 }
 
+u32 pc_frame_tick_number(void)
+{
+    return s_tickNo;
+}
+
 void pc_frame_tick_begin(void)
 {
     pc_units_sync();                            /* a units setting changed (game/app/pc_units.h) */

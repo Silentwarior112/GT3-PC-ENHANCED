@@ -167,7 +167,7 @@ void present()
     {
         std::lock_guard<std::recursive_mutex> lock(renderMutex);auto s=gameRenderer->stats();int targets=0;
         gameRenderer->target_stats(&targets,nullptr,nullptr);
-        metrics::Frame frame{s.draws,s.requests,s.hits,s.misses,s.uploads,s.entries,s.bytes,
+        metrics::Frame frame{s.draws,s.requests,s.hits,s.misses,s.uploads,s.entries,s.bytes,s.hashHits,s.hashMisses,
             (unsigned)std::lround(640*resolutionX),(unsigned)std::lround(448*resolutionY),(unsigned)targets,
             context->validation_errors(),context->validation_warnings()};
         metrics::presented(frame,lastPresent-begin);

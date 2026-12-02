@@ -12,8 +12,9 @@
  * replays' mechanism), the camera's view and projection blended between
  * the last two ticks (pc_view_interpolate), the HUD's values (needles,
  * bars, times, fades) blended too (pc_tween) and the models' animation
- * tracks and palettes posed at the shown time (pc_anim_*, T131).  Smoke and
- * sparks move at 60 Hz.  On a 60 Hz display with vsync on and no frame cap
+ * tracks and palettes posed at the shown time (pc_anim_*, T131). Tyre smoke
+ * follows the same shown time. Sparks move at 60 Hz. On a 60 Hz display
+ * with vsync on and no frame cap
  * nothing changes: one frame per tick, no lag (with neither, the frames run
  * uncapped there too).  The frames between ticks
  * are drawn at the lowest priority (T002), without vsync, as fast as they
@@ -118,6 +119,7 @@ struct PcTweenScope {
 
 /* The render thread (T002) */
 int  pc_frame_interpolating(void);      /* frames are drawn between the ticks */
+u32 pc_frame_tick_number(void);         /* current simulation tick, shared by all views */
 void pc_frame_tick_begin(void);         /* before each of the game's updates */
 void pc_frame_tick_end(void);           /* after it */
 void pc_frame_render_begin(int tick);   /* before a frame is drawn (tick: after ticks) */
