@@ -41,6 +41,7 @@ constexpr Release kReleases[] = {
     {"SCPS_150.09", L"Gran Turismo 3 A-Spec (Japan, SCPS-15009)"},
     {"SCPS_150.10", L"Gran Turismo Concept 2001 Tokyo (Japan, SCPS-15010)"},
     {"SCES_508.58", L"Gran Turismo Concept 2002 Tokyo-Geneva (Europe, SCES-50858)"},
+    {"SCPS_559.02", L"Gran Turismo Concept 2002 Tokyo-Geneva (Asia, SCPS-55902)"},
     {"SCPS_560.05", L"Gran Turismo Concept 2002 Tokyo-Seoul (Korea, SCPS-56005)"},
 };
 /* What an earlier launcher installed (the only disc it took). */
