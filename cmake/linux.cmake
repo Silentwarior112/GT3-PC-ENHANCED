@@ -61,7 +61,7 @@ add_custom_target(gt3pc ALL DEPENDS "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/gt3pc")
 add_executable(gt3launcher launcher/linux_main.cpp launcher/install.cpp launcher/disc_files.cpp
     launcher/gameconf.cpp launcher/databases.cpp launcher/music.cpp launcher/stills.cpp launcher/image_packs.cpp)
 target_link_libraries(gt3launcher PRIVATE -Wl,--start-group gt3_platform_vk gt3_media_vk gt3_render_vk -Wl,--end-group)
-add_dependencies(gt3launcher gt3pc_vk)
+add_dependencies(gt3launcher gt3pc)
 add_custom_command(TARGET gt3launcher POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${GT3PC_ROOT}/demo" "$<TARGET_FILE_DIR:gt3launcher>/demo"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${GT3PC_ROOT}/lang" "$<TARGET_FILE_DIR:gt3launcher>/lang")

@@ -21,7 +21,7 @@ The standalone executable links the game, Linux scheduler, media libraries and V
 
 | Subsystem | Status | Current evidence | Next acceptance check |
 | --- | --- | --- | --- |
-| Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. The full i686 and x64 builds each pass twelve tests. The x64 component build passes nine. | Repeat on a second Linux installation. |
+| Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. Both installed packages boot the US disc through the launcher. The full i686 and x64 builds each pass twelve tests. The x64 component build passes nine. | Repeat on a second Linux installation. |
 | File addresses and fixed layouts | Verified for the sampled US v1.10 disc layouts | The i686 and x64 game loaders produced matching fingerprints for 259 files at each of two load addresses. The independent byte fixtures check record sizes, high saved bases, compact menu variants and repeated relocation. | Extend the corpus to another disc revision and realtime-language tables. |
 | VIF model inspection | Verified for sampled formats | `mdldump` traverses GTM1, wheel, car, course, sprite and bare VIF data without rewriting the file. Real-data comparisons are recorded below. | Add other regions and runtime-generated model packets to the comparisons. |
 | Game model loading and drawing | Verified for sampled US v1.10 cars and Arcade | The game’s GTM1 interpreter drew 45 byte-identical i686 and x64 captures covering paint, brake lamps, reflections, animation, camera angle and three detail levels. Live Arcade draws reached the same car-body packet on both architectures. Six cars also passed the separate body and axle comparison. | Compare wheel shadows, brake glow and motion blur at speed. Repeat the model corpus on another disc revision. |
@@ -279,3 +279,11 @@ cmake --build build/texdump-i686
 python3 tools/verify_x64_textures.py /path/to/installed-game /path/to/GT3.VOL \
   --latin-font /path/to/DejaVuSans.ttf --kanji-font /path/to/NotoSansCJK-Regular.ttc
 ```
+
+### 2026-12-02 — standalone Vulkan packages
+
+The Linux build retired the DXVK renderer and its vkd3d shader compiler. Both architectures now install `gt3pc_vk`, the `gt3launcher` disc installer and a relative `gt3pc` symlink for existing shortcuts. Each package includes the 18 compiled Vulkan shaders and its architecture's SDL3 and FFmpeg shared libraries. [Linux install rules](cmake/linux-install.cmake)
+
+Installed each build into a separate prefix. On the RX 9070 XT, the installed `gt3pc --renderer-test` passed GPU readback on x64 and i686. The installed `gt3launcher --disc … --play` mounted US disc PBPX-95503 v1.10, entered the game and exited normally on both. The loader resolved SDL3 and the FFmpeg libraries from the corresponding install prefix.
+
+The installed executables also matched all 21 texture, palette and font framebuffer pairs described above. Installing over an existing `bin/gt3pc` executable replaced it with the relative symlink.

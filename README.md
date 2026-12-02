@@ -77,7 +77,7 @@ packets and post-processing and is connected to the actual game. Runtime
 correctness and performance work remains; successful fixtures do not establish
 full race/replay parity.
 
-Run `build/linux/bin/gt3pc_vk` to use the direct backend with installed content.
+Run `build/linux-x64-game/bin/gt3pc_vk` to use the x64 game with installed content.
 It applies `[Graphics] RenderScale` to the picture's output size, including
 field-height buffers. Presentation uses linear filtering, vector fonts rasterize
 at the output scale, and decoded textures persist in a bounded content cache.
@@ -92,12 +92,13 @@ The native launcher is a command-line installer and starter. To prepare a disc
 for direct playback, or extract and convert it, use one of:
 
 ```sh
-build/linux/bin/gt3launcher --disc /path/to/game.iso
-build/linux/bin/gt3launcher --install /path/to/game.iso
+build/linux-x64-game/bin/gt3launcher --disc /path/to/game.iso
+build/linux-x64-game/bin/gt3launcher --install /path/to/game.iso
 ```
 
 ISO and CHD images are supported. Then, from the text console, run
-`build/linux/bin/gt3launcher --play`. F2 opens the game's settings and bindings.
+`build/linux-x64-game/bin/gt3launcher --play`. The i686 launcher accepts the same
+options. F2 opens the game's settings and bindings.
 `SDL_KMSDRM_DEVICE_INDEX=1` selects `/dev/dri/card1` if the automatic selection
 needs overriding. `[Display] Width`, `Height` and `Refresh` in the INI select a
 supported mode; zero uses the display's default mode.

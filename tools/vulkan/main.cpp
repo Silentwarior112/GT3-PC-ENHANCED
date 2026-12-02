@@ -1,5 +1,5 @@
 #include "platform/linux/kms_scanout.h"
-// KMS validation of the direct Vulkan backend, independent of the game/DXVK.
+// Standalone KMS validation of the game's Vulkan backend.
 #include "platform/vulkan/context.h"
 #include "engine/pgl/vulkan/draw.h"
 #include "commands.h"

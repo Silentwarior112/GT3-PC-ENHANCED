@@ -38,8 +38,8 @@ typedef unsigned char       u8;
 typedef unsigned short      u16;
 typedef unsigned int        u32;
 #if defined(__linux__)
-// Serialized EE data aligns 64-bit words to eight bytes. Express that in
-// the game types instead of changing the ABI of SDL, DXVK, or system APIs.
+// Serialized EE data aligns 64-bit words to eight bytes. Apply that alignment
+// to the game types so host libraries retain their platform ABI.
 typedef __UINT64_TYPE__ u64 __attribute__((aligned(8)));
 #else
 typedef unsigned long long  u64;
