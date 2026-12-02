@@ -631,6 +631,12 @@ const uint8_t *ModelView::packet(VifPartRecord part) const
 {
     if (file_.data)
         return file_.resolve(table_, header_.self, part.data, static_cast<size_t>(part.qwc) * 16);
+    // A high-address strip builder leaves the header's offset in self.
+    // Its blocks occupy exactly that many bytes immediately before the table.
+    if (reinterpret_cast<uintptr_t>(table_) > UINT32_MAX && header_.self) {
+        gt3::AssetView blocks{table_ - header_.self, header_.self};
+        return blocks.at(part.data, static_cast<size_t>(part.qwc) * 16);
+    }
     return reinterpret_cast<const uint8_t *>(static_cast<uintptr_t>(part.data));
 }
 

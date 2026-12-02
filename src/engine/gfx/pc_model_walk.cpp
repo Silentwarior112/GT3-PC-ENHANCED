@@ -56,13 +56,9 @@ void packet(Walk &w, int n)
 {
     if (n < 0 || n >= w.m->nPackets || w.m->packets == NULL || w.m->packets[n] == NULL)
         return;
-#if UINTPTR_MAX == 0xFFFFFFFFu
-    w.mesh.clear();
-    if (!gt3vif::decodeModel(w.m->packets[n], w.mesh))
+    gt3vif::ModelView model;
+    if (!model.open(w.m->packets[n], {}) || !gt3vif::decodeModel(model, w.mesh))
         return;
-#else
-    return;                                 /* (the game is 32-bit: the packets' data words are pointers) */
-#endif
     w.st.packets++;
     for (const gt3vif::Batch &b : w.mesh.batches) {
         if (b.vertexCount == 0 || b.indexCount < 3 || b.firstVertex + b.vertexCount > w.mesh.vertices.size())

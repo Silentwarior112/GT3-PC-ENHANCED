@@ -226,7 +226,8 @@ bool decodePart(const void *data, uint32_t qwc, uint16_t tex, uint16_t partIndex
                 uint8_t mode, const DecodeOptions &opt, Mesh &out);
 
 // The view borrows the original table and packets. A file-backed model keeps
-// its on-disc words, including self. An empty file selects a relocated x86 model.
+// its on-disc words, including self. Live models use either relocated EE
+// addresses or packet-local offsets into a native generated buffer.
 class ModelView {
 public:
     bool open(const void *model, gt3::AssetView file);

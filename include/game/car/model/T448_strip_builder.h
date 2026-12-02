@@ -30,8 +30,10 @@ struct TStripBlock {
 static_assert(offsetof(TStripBlock, data) == 0x10);
 
 /* The packet header finish() writes (the blocks are in the buffer before
- * it) is G001's VifModel, which model_draw draws: self = 0 (nothing to
- * relocate), ptr04 not written, mode = finish's a (the lighting mode; 1:
+ * it) is G001's VifModel, which model_draw draws. Blocks in the EE address
+ * space use absolute data words and self = 0. For native buffers above it,
+ * self and the part data words are offsets from the first block. ptr04 is
+ * zero, mode = finish's a (the lighting mode; 1:
  * the tread side, lit; 0 is model_draw's unlit fast path), scaleFlags = b
  * (0), nParts = the blocks, nVerts / nPrims = the vertices / triangles,
  * part[i] = block i's data, qwc and shader (VifPart.tex). */

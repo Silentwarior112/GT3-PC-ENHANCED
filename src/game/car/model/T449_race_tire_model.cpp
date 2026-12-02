@@ -969,16 +969,14 @@ void RaceTirePacket::buildHexagon(TStripBuilder *sb)
 {
     f32 uv[2];                              /* sp+0x00 */
     sb->endStrip();
-    /* The position as a running pointer, the uv read by index: retail's
-     * two pointers (the vertex, and a reduced giv at the y component) and
-     * the counter reversed (bgezl).  With g_00340ED0[i] as the argument,
-     * loop.c eliminates the counter through that giv (slt / bnel). */
-    const f32 *pos = g_00340ED0[0];
     for (int i = 0; i < 6; i++) {
-        uv[0] = g_00340ED0[i][2] * 0.5f + 0.5f;
-        uv[1] = 0.5f - g_00340ED0[i][1] * 0.5f;
+        const f32 *pos = g_00340ED0[i];
+        // Evaluate the UVs with the active game rounding mode. Constant
+        // folding the six corners rounds to nearest instead of toward zero.
+        const volatile f32 *corner = pos;
+        uv[0] = corner[2] * 0.5f + 0.5f;
+        uv[1] = 0.5f - corner[1] * 0.5f;
         sb->addVertex(pos, brakeNormal, uv, NULL);
-        pos += 3;
     }
     sb->endStrip();
 }

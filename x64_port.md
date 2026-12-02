@@ -21,12 +21,12 @@ The standalone executable links the game, Linux scheduler, media libraries and V
 
 | Subsystem | Status | Current evidence | Next acceptance check |
 | --- | --- | --- | --- |
-| Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. Both installed packages boot the US disc through the launcher. The full i686 and x64 builds each pass twelve tests. The x64 component build passes nine. | Repeat on a second Linux installation. |
+| Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. Both installed packages boot the US disc through the launcher. The full i686 and x64 builds each pass thirteen tests. The x64 component build passes nine. | Repeat on a second Linux installation. |
 | File addresses and fixed layouts | Verified for the sampled US v1.10 disc layouts | The i686 and x64 game loaders produced matching fingerprints for 259 files at each of two load addresses. The independent byte fixtures check record sizes, high saved bases, compact menu variants and repeated relocation. | Extend the corpus to another disc revision and realtime-language tables. |
 | VIF model inspection | Verified for sampled formats | `mdldump` traverses GTM1, wheel, car, course, sprite and bare VIF data without rewriting the file. Real-data comparisons are recorded below. | Add other regions and runtime-generated model packets to the comparisons. |
-| Game model loading and drawing | Verified for sampled US v1.10 cars and Arcade | The game’s GTM1 interpreter drew 45 byte-identical i686 and x64 captures covering paint, brake lamps, reflections, animation, camera angle and three detail levels. Live Arcade draws reached the same car-body packet on both architectures. Six cars also passed the separate body and axle comparison. | Compare wheel shadows, brake glow and motion blur at speed. Repeat the model corpus on another disc revision. |
+| Game model loading and drawing | Verified for sampled US v1.10 cars and Arcade | The game’s GTM1 interpreter drew 45 byte-identical i686 and x64 captures covering paint, brake lamps, reflections, animation, camera angle and three detail levels. Live Arcade draws reached the same car-body packet on both architectures. Six cars also passed the separate body and axle comparison. The S-8 wheel comparison below covers shadows, brake glow and motion blur at speed. | Repeat the model corpus on another disc revision. |
 | Wet-road reflections and replay camera cuts | Verified for both directions of US v1.10 Route 5 Wet | On the forward S-5 replay, 63 scene buffers matched i686 across seven frames and three reflection settings. On the reverse course, all 270 scene buffers matched across the same settings. Four-car target changes retained their fades with one or two simulation ticks per draw. Display-buffer comparisons are recorded below. | Repeat on a second GPU and disc revision. |
-| Generated tire, brake and meter packets | Partial | T448 emits movable VIF packets. T462 tread, faces and shadow geometry and T449 disc and caliper packets and poses match the i686 game. Vulkan executes the tread callback’s wrap state and draws textured brakes from queued pose snapshots. | Integrate drivetrain tire profiles and wheel clearance, then compare shadows, brake glow, blur and distance levels in a race. Port the meter packet callers. |
+| Generated tire, brake and meter packets | Verified for the US v1.10 S-8 replay on RADV | Four wheels produced 44 matching packets from the drivetrain profiles. Brake clearance, shadows, glow, tread and wheel-face blur, and all four distance levels matched i686. The HUD scale packets and their rendered marks also matched. | Repeat on a second GPU and disc revision, and with an aftermarket wheel fitted in the garage. |
 | Textures, palettes and fonts | Verified for US v1.10 disc assets and sampled replacement fonts | All 2,858 named pack images and 7,318 kanji cells matched i686. The game drew nine faces in both palettes, Latin and Japanese replacements, and animated Laguna Seca and Route 5 textures. | Repeat with a PAL or Japanese disc and a second GPU. |
 | Vulkan rendering and KMS presentation | Verified in an Arcade race | Live 3840×2160 KMS captures show the track, rival cars, rear-view mirror, minimap, rank and instruments on RADV. | Check split-screen race presentation and another GPU. The wet replay comparison is recorded below. |
 | EE scheduling | Verified through race startup and driving | Loader, pad, audio, render and physics workers ran together. The Linux scheduler suite passes with the x64 game stack allocator. | Repeat race changes and exercise memory pressure. |
@@ -287,3 +287,36 @@ The Linux build retired the DXVK renderer and its vkd3d shader compiler. Both ar
 Installed each build into a separate prefix. On the RX 9070 XT, the installed `gt3pc --renderer-test` passed GPU readback on x64 and i686. The installed `gt3launcher --disc … --play` mounted US disc PBPX-95503 v1.10, entered the game and exited normally on both. The loader resolved SDL3 and the FFmpeg libraries from the corresponding install prefix.
 
 The installed executables also matched all 21 texture, palette and font framebuffer pairs described above. Installing over an existing `bin/gt3pc` executable replaced it with the relative symlink.
+
+### 2026-12-02 — generated wheel, brake and HUD packets in the S-8 replay
+
+The US v1.10 S-8 race built its four wheels from the drivetrain's tire width, radius and sidewall height. The front tires were 255 mm wide and the rears 355 mm. All 44 generated VIF packets agreed with i686 across three packet detail levels, including every part's shader, quadword count and payload. The coarse wheel face had differed in its UV coordinates because Clang folded the six corner calculations using round-to-nearest. The builder now evaluates them with the game's active rounding mode. [Wheel packet builder](src/game/car/model/T449_race_tire_model.cpp)
+
+The x64 wheel-clearance calculation previously skipped every triangle. The model walker now uses the same VIF view as the renderer. On the S-8 front wheel, both builds measured the backs of 55 radial bins at full detail and 58 at medium detail. The stock brake cleared the wheel by 72.3 mm. Moving its starting plane 100 mm toward the spokes in the debugger made both builds apply a 31.63 mm correction. Restoring the stock offset restored the original fit before drawing. [Wheel mesh walk](src/engine/gfx/pc_model_walk.cpp)
+
+On a Radeon RX 9070 XT, the runner read the 640×448 RGBA race target immediately before and after the wheel draw at ticks 180, 245 and 420. The replay selected medium detail at tick 180 and full detail on the later views. The game submitted spinning wheels with 16 blur passes. Replaying the same frames with one draw setting changed isolated each effect. The table counts RGB pixels changed relative to the full-detail draw on the same frame.
+
+| Wheel draw | Tick 180 | Tick 245 | Tick 420 |
+| --- | ---: | ---: | ---: |
+| Suppress ground shadow | 9 | 310 | 502 |
+| Suppress recorded brake heat | 0 | 0 | 865 |
+| Set brake heat to full | 0 | 761 | 951 |
+| Disable tread blur | 44 | 2,066 | 3,046 |
+| Disable both tread and wheel-face blur | 201 | 9,156 | 12,478 |
+| Select medium detail | 295 | 12,256 | 17,681 |
+| Select the textured hexagon | 363 | 12,985 | 20,132 |
+| Select the distant cylinder | 360 | 13,115 | 21,269 |
+
+All 60 wheel framebuffer pairs matched byte for byte across architectures, including alpha. With tread blur disabled on both sides of the comparison, wheel-face blur changed 9,432 RGB pixels at tick 420.
+
+The round meter used to truncate the address of its embedded buffers on x64. The dial now aligns native pointers. When generated blocks live above 4 GiB, the writer retains the packet-local offsets and the decoder checks that each payload fits between the first block and the model header. A disc-free CTest rebuilds a native-stack meter through both slots, checks each triangle's color on both sides of the red zone and checks payload bounds. [Meter regression](tools/linux_host/meter_packet.cpp)
+
+The replay built nine dial packets across its HUD objects. Seven HUD framebuffer pairs matched across architectures. Recoloring the RPM and speed marks changed 2,210 RGB pixels. Switching from the 200 mph scale to the 320 km/h scale changed 490 pixels on the speedometer. Switching back restored the original image. Vulkan drew the same image from separate buffers mapped above 4 GiB on x64 and again after the dials returned to their embedded buffers.
+
+Both game builds passed all thirteen CTests, and the x64 component build passed nine. Replaying wet Route 5 at normal reflection resolution after these changes produced 21 matching scene buffers, including the frames immediately before and after camera cuts 302 and 663.
+
+Build the two full game presets. Run the live comparison on a KMS console with GDB, Pillow and the US v1.10 disc installation. The optional output directory keeps the RGBA buffers, normalized packet fingerprints and debugger logs. [Replay comparison](tools/verify_x64_wheels.py)
+
+```sh
+python3 tools/verify_x64_wheels.py /path/to/installed-game --output /tmp/gt3-s8-wheels
+```
