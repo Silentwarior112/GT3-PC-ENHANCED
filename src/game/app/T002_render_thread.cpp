@@ -61,6 +61,14 @@ int g_00350B24 = -1;                        /* 0x00350B24 gp-0x6ECC the boot-fad
 /* .bss: the render thread's stack (file-local). */
 static u8 g_00493700[RENDER_THREAD_STACK];  /* 0x00493700 */
 
+static void wait_for_next_frame(int ticks)
+{
+    ChangeThreadPriority(g_00350B18, RENDER_THREAD_PRIO_VSYNC);
+    gfx_sync_pipeline();
+    pc_frame_wait();
+    ChangeThreadPriority(g_00350B18, pc_frame_prio(ticks));
+}
+
 // FUNC 0x001012E0 render_thread_main
 void render_thread_main(void *arg)
 {
@@ -136,21 +144,35 @@ void render_thread_main(void *arg)
                 pc_frame_tick_end();
             }
         }
-        /* Up for the vsync wait, back to 7 for the next frame. */
-        ChangeThreadPriority(g_00350B18, RENDER_THREAD_PRIO_VSYNC);
-        gfx_sync_pipeline();
-        pc_frame_wait();                    /* PC: was gfx_vsync(-1) */
-        /* PC: a frame between ticks is presented, executed and drawn at the
-         * lowest priority: it takes only the time the game's threads leave
-         * (at 7 it kept the main thread from setting up the race) */
-        ChangeThreadPriority(g_00350B18, pc_frame_prio(ticks));
+        int displayIndex = 1 - frame->cur;
+#if defined(__linux__)
+        /* On Vulkan, execute the finished list before selecting its draw
+         * target for display. With no new picture, use the regular flip. */
+        if (g_00350B10 != NULL && g_00350B1C == -1) {
+            gfx_kick_frame_lists(NULL);
+            displayIndex = frame->cur;
+        }
+        /* The interpolated frame clock uses the return time of Present,
+         * so its frame cap must run before Present. At the normal tick
+         * rate, submit immediately and wait just before the next tick. */
+        const bool waitBeforePresent = pc_frame_interpolating() != 0;
+#else
+        const bool waitBeforePresent = true;
+#endif
+        if (waitBeforePresent)
+            wait_for_next_frame(ticks);
         frame->cur = 1 - frame->cur;
-        frame->buf[frame->cur].setDisplay();
+        frame->buf[displayIndex].setDisplay();
         other->cur = 1 - other->cur;
         if (g_00350B1C != -1)
             break;
+#if defined(__linux__)
+        if (!waitBeforePresent)
+            wait_for_next_frame(ticks);
+#else
         if (g_00350B10 != NULL)
             gfx_kick_frame_lists(NULL);
+#endif
         ticks = pc_frame_ticks();           /* PC: the next frame's ticks, by its clock */
         ChangeThreadPriority(g_00350B18, pc_frame_prio(ticks));
     }

@@ -501,6 +501,8 @@ int clock_sync_get() { return settings::game_clock_variable() ? 0 : 1; }
 void clock_sync_set(int v) { settings::set_game_clock_variable(v == 0); }
 const char *clock_sync_value(int v) { return v ? N_("STATIC NTSC") : N_("VARIABLE"); }
 
+int low_latency_driving_get() { return settings::low_latency_driving() ? 1 : 0; }
+void low_latency_driving_set(int v) { settings::set_low_latency_driving(v != 0); }
 int vsync_get() { return settings::vsync(); }
 void vsync_set(int v) { settings::set_vsync(v); }
 const char *vsync_value(int v)
@@ -1367,6 +1369,8 @@ const Item kItems[] = {
      2, movie_aspect_get, movie_aspect_set, movie_aspect_value},
     {1, N_("VERTICAL SYNC"), N_("OFF: NO VSYNC.\n1-3: VSYNC ON, NUMBER OF BUFFERED FRAMES.\n1 FRAME PROVIDES THE BEST FRAME PACING\nIF YOUR MACHINE CAN MAINTAIN FRAME RATE."), 4,
      vsync_get, vsync_set, vsync_value},
+    {1, N_("LOW LATENCY DRIVING"), N_("DRAW LIVE RACES ON SIMULATION TICKS TO REDUCE INPUT DELAY.\nTHIS CAN LOWER THE FRAME RATE ON HIGH-REFRESH DISPLAYS."),
+     2, low_latency_driving_get, low_latency_driving_set, on_off_value},
     /* PC (2026-11-19): settings::game_clock_variable */
     {1, N_("GAME CLOCK SYNC"), N_("VARIABLE: GAME SPEED CHANGES BY A TINY AMOUNT TO IMPROVE FRAME PACING \n WHILE FPS IS CLOSE TO THE TICK RATE: \n59.90-60.10 / 119.80-120.20 / 179.70-180.30 / 239.60-240.40\n\nSTATIC NTSC: STATIC 59.94 HZ TICK RATE (ACCURATE GAME SPEED)"),
      2, clock_sync_get, clock_sync_set, clock_sync_value},

@@ -581,6 +581,9 @@ void set_render_distance(int percent);
 constexpr double kFrameCapMin = 1.0, kFrameCapMax = 100.0;
 double frame_cap_ms();
 void set_frame_cap_ms(double ms);
+/* [Graphics] LowLatencyDriving draws live races on simulation ticks. */
+bool low_latency_driving();
+void set_low_latency_driving(bool on);
 /* [Graphics] VSync: 0 off, else vertical sync with at most 1 .. 3 frames
  * queued. */
 int vsync();

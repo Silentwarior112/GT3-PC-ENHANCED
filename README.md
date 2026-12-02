@@ -85,6 +85,11 @@ Set `GT3PC_VULKAN_VALIDATION=1` for diagnostic validation; leave it unset for
 performance measurements. Set `GT3PC_METRICS_FILE=/tmp/gt3pc-metrics.json` to
 enable performance collection. The [monitoring setup](tools/metrics/README.md)
 includes the dedicated **Open Tourist 3** Grafana dashboard and exporter.
+For lower driving latency on high-refresh displays, enable **F2 → Display → Low Latency Driving**
+or set `LowLatencyDriving=on` under `[Graphics]`. Live races then draw on simulation ticks,
+usually 59.94 Hz on the US disc. Replay interpolation is available in either setting.
+[Latency measurements](x64_port.md#controller-latency)
+
 For remote KMS diagnostics, sending `SIGUSR1` to the running game requests a
 normal game screenshot; `SIGTERM` closes it through the SDL event loop.
 

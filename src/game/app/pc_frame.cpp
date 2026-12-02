@@ -182,7 +182,8 @@ void pc_frame_tick_end(void)
      * vblank there), or in a replay's slow motion on any display (one frame
      * a tick would be 7.5 frames a second at 1/8) */
     const double cap = cap_period();
-    int on = s_request != 0 && (cap > 0.0 || pacing::high_refresh() || settings::vsync() == 0 || replay_speed() < 1.0);
+    const bool interpolateRace = s_request != 0 && (s_replayRun || !settings::low_latency_driving());
+    int on = interpolateRace && (cap > 0.0 || pacing::high_refresh() || settings::vsync() == 0 || replay_speed() < 1.0);
 
     if (on == s_interpolating && (!on || cap == s_loggedCap))
         return;
@@ -401,8 +402,7 @@ int pc_frame_ticks(void)
     double clock = now;
     if (s_interpolating || present_paced()) {   /* (PC 2026-11-19: paced by Present: its return too) */
         /* The frame clock: when the last Present returned (in the frame
-         * just ended).  The frame drawn next is presented the same way one
-         * frame later (T002 flips to it after drawing the following one),
+         * just ended). Each draw follows the same presentation schedule,
          * so whatever paces the frames - GT3PC_FRAME_RATE's wait, a limiter
          * stalling Present (RTSS), the GPU, a variable refresh display - the
          * shown time keeps the same distance to the display.  (Sampled when

@@ -4,7 +4,7 @@ The project ships a standalone game. Linux x64 is the working reference. The fir
 
 | Order | Standalone target | Status | Acceptance on the target |
 | --- | --- | --- | --- |
-| 1 | Linux x64 | Playable and verified in Arcade on US v1.10 | Finish a multi-lap event, save, return to the menus and start another race. Validate controller input and sustained frame pacing. |
+| 1 | Linux x64 | Playable and verified in Arcade on US v1.10 | Finish a multi-lap event, save, return to the menus and start another race. Measure physical steering-to-display latency and sustained frame pacing. [Arcade latency results](x64_port.md#controller-latency) |
 | 2 | MacBook with M4 Pro | Planned, first ARM64 target | Launch a native arm64 macOS executable. Mount the same disc, navigate the menus, drive a race with sound and play the wet Route 5 replay through its camera cuts. Reopen a save after relaunch. |
 | 3 | Retroid Pocket Nova | Planned, after the MacBook | Install and run a native ARM64 build on the handheld. Repeat the race and replay with built-in controls, verify suspend/resume and save persistence, and measure sustained frame times and audio underruns. |
 

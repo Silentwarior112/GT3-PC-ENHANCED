@@ -49,6 +49,7 @@ std::atomic<int>  g_menuWheelsSpeed{20};        /* PC (2026-11-12): [Graphics] M
 std::atomic<bool> g_menuTires{false};           /* PC (2026-11-13): [Graphics] MenuTires */
 std::atomic<int> g_renderDistance{100};
 std::atomic<double> g_frameCap{0.0};
+std::atomic<bool> g_lowLatencyDriving{false};
 std::atomic<int> g_vsync{0};
 std::atomic<int> g_fov{100};
 std::atomic<int> g_replayFov{100};
@@ -537,6 +538,11 @@ void load()
         char cap[32] = "", vs[16] = "";
         GetPrivateProfileStringA(kGraphics, "FrameCap", "0", cap, sizeof(cap), ini_path().c_str());
         g_frameCap = clamp_cap(atof(cap));
+        char driving[16] = "";
+        GetPrivateProfileStringA(kGraphics, "LowLatencyDriving", "off", driving, sizeof(driving), ini_path().c_str());
+        g_lowLatencyDriving = _stricmp(driving, "on") == 0 || strcmp(driving, "1") == 0;
+        if (g_lowLatencyDriving)
+            pclog::write("settings: low latency driving, one draw per simulation tick");
         GetPrivateProfileStringA(kGraphics, "VSync", "off", vs, sizeof(vs), ini_path().c_str());
         const int n = atoi(vs);
         g_vsync = n >= 1 && n <= 3 ? n : 0;
@@ -1541,6 +1547,19 @@ void set_debug_camera_ground(bool on)
 int physics_threads()
 {
     return g_physicsThreads;
+}
+
+bool low_latency_driving()
+{
+    return g_lowLatencyDriving.load(std::memory_order_relaxed);
+}
+
+void set_low_latency_driving(bool on)
+{
+    if (on == g_lowLatencyDriving.load())
+        return;
+    g_lowLatencyDriving = on;
+    WritePrivateProfileStringA(kGraphics, "LowLatencyDriving", on ? "on" : "off", ini_path().c_str());
 }
 
 double frame_cap_ms()

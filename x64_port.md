@@ -33,6 +33,7 @@ The standalone executable links the game, Linux scheduler, media libraries and V
 | Heap, startup and runtime ABI | Verified on the tested route | A 768 MiB low-address arena, guarded game-thread stacks, fixed-size disc records and native callback arguments support a playable race. | Audit remaining pointer casts in less-used game modes and save paths. |
 | Disc, volume and databases | Partial | The standalone game mounted PBPX-95503 v1.10, enumerated 5,333 disc files, initialized English text and listed 80 courses. | Verify CHD and another release. |
 | Menus and input | Verified for Arcade selection and driving | Keyboard Start skipped the intro. Confirm selected an Arcade race, and repeated accelerator input moved the player car from the grid. | Verify controller and steering-wheel input, GT Mode and returning from a finished event. |
+| Controller latency | Verified lower than PCSX2 in the tested 1080p120 Arcade configuration | A virtual gamepad drove both the menu highlight and the live tachometer in standalone x64 and retail PCSX2. [Results and settings](#controller-latency) | Measure a physical steering input through panel scanout and repeat on another GPU. |
 | Simulation and race state | Verified in a six-car race | The local player (input ID 256) accelerated from rest past 30 m/s, crossed the start line and moved from sixth to fifth. | Compare fixed-tick trajectories with i686 and complete a multi-lap event. |
 | Sound and movies | Verified for disc sound and PSS playback on Linux | The engine, sequencer, streamed race music and opening movie produced byte-identical PCM on x64 and i686. Every opening frame and two passes of the menu movie matched on presentation time, PTS and decoded audio position. A native KMS run opened SDL audio and reached the race. | Measure physical A/V latency on another output device and repeat with a PAL disc. |
 | Saves and replays | Verified for x64-written Arcade replay playback on i686 and x64 | Both games loaded the same four-car recording from the native x64 replay serializer. The stock S-5 and Grand Valley recordings also play on x64. | Save and load through the memory-card UI. Reopen an i686-created replay on x64 and round-trip a career save. |
@@ -58,6 +59,30 @@ The production loaders rewrite 32-bit EE address words in game-owned memory. The
 1. Compare tracking between the forward S-5 cuts and isolate the wet-road reflection contribution against PCSX2 software. Follow with reverse Route 5 Wet and an S-8 retail capture for brake glow, wheel blur and the instrument scales.
 2. Complete an event, return to the menus and enter another race in the same process. Check memory-card saves and reopen an existing replay on x64.
 3. Repeat the standalone tests with another supported disc, a physical controller and a second GPU.
+
+## Controller latency
+
+The Linux Vulkan render loop now executes the current game draw list and presents its buffer. Previously it showed the previous buffer and then executed the new list. At the normal tick rate the game now submits the picture before waiting for the next input sample. Interpolated frames still apply their frame cap before presentation. Game ticks drive simulation and controller reads. [Render loop](src/game/app/T002_render_thread.cpp)
+
+On 2026-12-02 the US v1.10 disc ran on a Ryzen 7 9800X3D and Radeon RX 9070 XT with RADV 26.3.1. The matched 1080p comparison uses the same HDMI output, 120 Hz physical video timing and enabled variable refresh. Standalone uses direct KMS, 100% render scale and a static NTSC simulation clock. PCSX2 2.8.2 uses 100% emulation speed, 1× internal resolution, original 4:3 and automatic deinterlacing. Gamescope directly scans out the emulator’s 1440×1080 image on the 1920×1080 output. Both emulator renderers use Vulkan presentation and optimal frame pacing (`VsyncQueueSize=0`). [PCSX2 GS options](https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/Pcsx2Config.cpp#L921-L934)
+
+The menu test alternates between Single Race and Time Trial. The race test measures accelerator input until the tachometer needle moves in the six-car Super Speedway Arcade race, with the brake held at idle. Each cell gives median / p95 in milliseconds over 32 menu presses or 24 accelerator presses. The endpoint is the first observed response in the Linux KMS primary framebuffer. Physical controller transport and panel delay are outside the measurement. [Benchmark and reproduction](tools/latency/README.md)
+
+| Build | Arcade menu (ms) | Accelerator to tachometer (ms) |
+| --- | ---: | ---: |
+| Standalone before | 56.0 / 64.4 | 67.6 / 85.0 |
+| Standalone updated | 33.0 / 38.3 | 69.4 / 84.5 |
+| Standalone, Low Latency Driving | — | 59.9 / 69.1 |
+| PCSX2 software | 94.2 / 100.6 | 91.5 / 99.7 |
+| PCSX2 Vulkan | 91.8 / 100.5 | 91.2 / 100.0 |
+
+All configurations used application VSync. Standalone used a three-image FIFO swapchain and PCSX2 used mailbox presentation. The before build was `fefbc6c`. A separate two-image experiment worsened the native race p95 to 100 ms. [Per-press measurements](tools/latency/results/2026-12-02-1080p120.csv)
+
+**Low Latency Driving** is available under **F2 → Display** or as `LowLatencyDriving=on` in the `[Graphics]` section of `gt3pc.ini`. It draws live races on game ticks, giving up intermediate frames on high-refresh displays. With the default off, the render-loop change cut menu latency by 23 ms and the driving medians were within 2 ms of each other. Enabling the option reduced driving latency by a further 9.6 ms at the median and 15.3 ms at p95. An S-5 replay with Low Latency Driving enabled still entered its 90 Hz capped interpolation path.
+
+**Fixed-refresh output remains open on this display.** The bundled SDL selects the first Vulkan mode with matching dimensions. A 1080p60 request selected a 120 Hz mode on this monitor. In a diagnostic build that selected the actual 60 Hz mode, native presentation ran at about 30 frames per second with VRR enabled. Menu and accelerator medians were 107.8 and 109.6 ms, respectively. PCSX2 software on a fixed 60 Hz output measured 103.0 and 104.4 ms. Repeating the PCSX2 test with its internal VSync disabled gave 102.2 and 104.1 ms. Gamescope still used mailbox presentation. [SDL KMS Vulkan mode selection](https://github.com/libsdl-org/SDL/blob/release-3.2.26/src/video/kmsdrm/SDL_kmsdrmvulkan.c#L348-L356)
+
+At 640×480 the KMS vblank counter advanced at 14 Hz in the 60 Hz video mode. The median native menu response was 239.7 ms. On the game’s active CRTC, temporarily disabling and restoring VRR returned the counter to 60 Hz. The same menu in the same process then measured 49.6 ms. This isolates the slowdown to display timing on the tested setup. Correct fixed-mode selection and VRR handling across a modeset still need a production fix and a second display. [SDL KMS VRR initialization](https://github.com/libsdl-org/SDL/blob/release-3.2.26/src/video/kmsdrm/SDL_kmsdrmvideo.c#L964-L970)
 
 ## Using PCSX2 as a reference
 
