@@ -1,15 +1,37 @@
 // Host operations used by the shared Windows platform sources. These names
 // are implemented by Linux syscalls/C++/SDL in host.cpp, with no Windows
-// runtime. Graphics types come from DXVK Native's public headers.
+// runtime. Keep ABI-sized fields independent of the native pointer width.
 #pragma once
-#include <windows_base.h>
-#include <unknwn.h>
 #include <pthread.h>
 #include <cstddef>
 #include <cstdint>
 #include <cwchar>
 #include <shared_mutex>
 #include <condition_variable>
+
+using BYTE = uint8_t;
+using WORD = uint16_t;
+using USHORT = uint16_t;
+using INT = int32_t;
+using UINT = uint32_t;
+using LONG = int32_t;
+using ULONG = uint32_t;
+using DWORD = uint32_t;
+using BOOL = int32_t;
+using HRESULT = int32_t;
+using LONGLONG = int64_t;
+using ULONGLONG = uint64_t;
+using HANDLE = void *;
+using HWND = HANDLE;
+using HMODULE = HANDLE;
+using LPVOID = void *;
+struct RECT { LONG left, top, right, bottom; };
+union LARGE_INTEGER { struct { DWORD LowPart; LONG HighPart; }; LONGLONG QuadPart; };
+#define WINAPI
+#define INVALID_HANDLE_VALUE ((HANDLE)(intptr_t)-1)
+constexpr BOOL TRUE = 1, FALSE = 0;
+constexpr DWORD WAIT_OBJECT_0 = 0, WAIT_TIMEOUT = 258, WAIT_FAILED = ~0u;
+constexpr HRESULT S_OK = 0, E_FAIL = (HRESULT)0x80004005u;
 
 using LPTHREAD_START_ROUTINE = DWORD (*)(void *);
 using ULONG64 = uint64_t;

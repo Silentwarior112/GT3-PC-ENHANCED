@@ -1,5 +1,3 @@
-# The new renderer uses Vulkan directly. Keep its dependency graph separate
-# from the existing D3D11 backend during the migration.
 if(CMAKE_SIZEOF_VOID_P EQUAL 4)
     find_library(GT3PC_VULKAN_LIBRARY vulkan HINTS ${CMAKE_C_IMPLICIT_LINK_DIRECTORIES} /usr/lib32 /usr/lib/i386-linux-gnu REQUIRED)
     set(Vulkan_LIBRARY "${GT3PC_VULKAN_LIBRARY}" CACHE FILEPATH "Vulkan loader for the target architecture" FORCE)

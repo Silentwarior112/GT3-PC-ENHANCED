@@ -177,10 +177,12 @@ struct State {
     } pcmBgm;
 };
 
+// The standalone game keeps its music worker until process exit. Initialize
+// its queue before main installs the Linux exit guard, alongside the scheduler.
+State soundState;
 State &st()
 {
-    static State s;
-    return s;
+    return soundState;
 }
 
 Spu2 &spu()

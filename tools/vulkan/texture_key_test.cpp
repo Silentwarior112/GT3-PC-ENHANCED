@@ -30,6 +30,38 @@ int main()
     texture.psm=gstex::PSMT4;texture.csa=1;
     auto bank1=gt3vk::texture_key(memory,texture,clamp,texa,clut);texture.csa=2;
     check(bank1!=gt3vk::texture_key(memory,texture,clamp,texa,clut),"palette banks remain distinct");
+    // Latin and kanji bind independent GS contexts that share one physical CLUT.
+    gstex::Tex0 latin = texture;
+    latin.cpsm = gstex::PSMCT16;
+    latin.csa = 0;
+    memory.write(latin.cpsm, latin.cbp, 1, 0, 0, 0xfc1f);
+    clut.load(memory, latin);
+    auto latinKey = gt3vk::texture_key(memory, latin, clamp, texa, clut);
+    gstex::Tex0 kanji = latin;
+    kanji.cpsm = gstex::PSMCT32;
+    kanji.csa = 1;
+    kanji.cbp = 1024;
+    memory.write(kanji.cpsm, kanji.cbp, 1, 0, 0, 0x80402010);
+    clut.load(memory, kanji);
+    check(clut.lookup(latin, 0, texa) == gstex::expand_ct16(0xfc1f, texa) &&
+          latinKey == gt3vk::texture_key(memory, latin, clamp, texa, clut),
+          "loading a CT32 kanji palette preserves the CT16 Latin palette and cache identity");
+    auto half = latin;
+    half.csa = 1;
+    check(clut.lookup_raw(half, 0) == 0x2010, "CT16 reads the low plane of a CT32 load");
+    half.csa += 16;
+    check(clut.lookup_raw(half, 0) == 0x8040, "CT16 reads the high plane of a CT32 load");
+    clut.load(memory, half);
+    check(clut.lookup_raw(kanji, 0) == 0xfc1f2010, "CT16 writes affect the overlapping half of CT32");
+    gstex::TexClut line;
+    line.cbw = 2;
+    line.cou = 1;
+    line.cov = 5;
+    kanji.csm = 1;
+    kanji.cpsm = gstex::PSMCT24;
+    memory.write(gstex::PSMCT32, kanji.cbp, line.cbw, 17, 5, 0x87654321);
+    clut.load(memory, kanji, &line);
+    check(clut.lookup(kanji, 1, texa) == 0x87654321, "linear CT24 CLUT uses the full CT32 entry");
     gstex::Tex0 direct;direct.tbp0=16380;direct.tbw=1;direct.psm=gstex::PSMCT32;direct.tw=4;direct.th=4;
     memory.write(direct.psm,direct.tbp0,direct.tbw,15,15,0x80705030);
     auto wrapped=gt3vk::texture_key(memory,direct,clamp,texa,clut);

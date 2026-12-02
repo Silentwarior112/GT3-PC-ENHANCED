@@ -322,8 +322,8 @@ bool tex1_decode(const Tex1Set &set, const TexSpace &space, size_t texIndex, uin
     out.rect = r;
     out.level = level;
     out.rgba.assign((size_t)r.w * r.h, 0);
-    decode_rect(space, t.psm, ml.tbp, ml.tbw, r.x, r.y, r.w, r.h,
-                psm_indexed(t.psm) ? &clut : nullptr, t.csa, texa, out.rgba.data(), r.w);
+    decode_rect(space, t, ml.tbp, ml.tbw, r.x, r.y, r.w, r.h,
+                psm_indexed(t.psm) ? &clut : nullptr, texa, out.rgba.data(), r.w);
     return true;
 }
 

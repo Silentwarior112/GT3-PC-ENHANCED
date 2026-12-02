@@ -138,7 +138,7 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
             auto found=textures_.find(key);
             ++textureRequests_;if(found==textures_.end())++textureMisses_;else ++textureHits_;
             if(found==textures_.end()){
-                auto pal=palette(t.psm,t.csa,gstex::Texa::decode(regs.gen[gs::GEN_TEXA]));RenderTarget decoded;
+                auto pal=palette(t,gstex::Texa::decode(regs.gen[gs::GEN_TEXA]));RenderTarget decoded;
                 try{
                     decoded.image=context_.create_image(target->image.extent,VK_FORMAT_R8G8B8A8_UNORM,
                         VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_TRANSFER_DST_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);

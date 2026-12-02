@@ -50,49 +50,48 @@ void ClutBuffer::load(const TexSpace &space, const Tex0 &t, const TexClut *texcl
     uint32_t n = psm_t8_family(t.psm) ? 256 : 16;
     uint32_t base = t.csa * 16;
 
-    bool changed=!loaded_ || cpsm_!=(ct32?PSMCT32:t.cpsm);
-    cpsm_ = ct32 ? PSMCT32 : t.cpsm;
+    bool changed = !loaded_;
     loaded_ = true;
     for (uint32_t i = 0; i < n; i++) {
-        uint32_t x, y, bw, psm;
+        uint32_t x, y, bw;
         if (t.csm == 0) {
             /* CSM1: 16 x 16 swizzled (T8) or 8 x 2 (T4), buffer width 64 */
             uint32_t p = (n == 256) ? clut_csm1_position(i) : i;
             x = (n == 256) ? (p & 15) : (p & 7);
             y = (n == 256) ? (p >> 4) : (p >> 3);
             bw = 1;
-            psm = ct32 ? PSMCT32 : t.cpsm;
         } else {
-            /* CSM2: a line of CT16 entries */
+            /* CSM2: a line in the palette image */
             x = (texclut ? texclut->cou * 16 : 0) + i;
             y = texclut ? texclut->cov : 0;
             bw = texclut ? texclut->cbw : 1;
-            psm = PSMCT16;
         }
-        uint32_t v = space.read(psm, t.cbp, bw, x, y);
+        uint32_t v = space.read(ct32 ? PSMCT32 : t.cpsm, t.cbp, bw, x, y);
+        uint32_t entry = (base + i) & (ct32 ? 255 : 511);
+        changed |= words_[entry] != (uint16_t)v;
+        words_[entry] = (uint16_t)v;
         if (ct32) {
-            changed |= e32_[(base+i)&255]!=v;
-            e32_[(base + i) & 255] = v;
-        } else {
-            changed |= e16_[(base+i)&511]!=(uint16_t)v;
-            e16_[(base + i) & 511] = (uint16_t)v;
+            changed |= words_[256 + entry] != (v >> 16);
+            words_[256 + entry] = (uint16_t)(v >> 16);
         }
     }
-    if(changed)++revision_;
+    if (changed) ++revision_;
 }
 
-uint32_t ClutBuffer::lookup_raw(uint32_t psm, uint32_t csa, uint32_t i) const
+uint32_t ClutBuffer::lookup_raw(const Tex0 &t, uint32_t i) const
 {
-    uint32_t e = csa * 16 + (psm_t8_family(psm) ? (i & 255) : (i & 15));
-    if (cpsm_ == PSMCT32)
-        return e32_[e & 255];
-    return e16_[e & 511];
+    uint32_t e = t.csa * 16 + (psm_t8_family(t.psm) ? (i & 255) : (i & 15));
+    if (t.cpsm == PSMCT32 || t.cpsm == PSMCT24) {
+        e &= 255;
+        return words_[e] | ((uint32_t)words_[256 + e] << 16);
+    }
+    return words_[e & 511];
 }
 
-uint32_t ClutBuffer::lookup(uint32_t psm, uint32_t csa, uint32_t i, const Texa &texa) const
+uint32_t ClutBuffer::lookup(const Tex0 &t, uint32_t i, const Texa &texa) const
 {
-    uint32_t raw = lookup_raw(psm, csa, i);
-    if (cpsm_ == PSMCT32)
+    uint32_t raw = lookup_raw(t, i);
+    if (t.cpsm == PSMCT32 || t.cpsm == PSMCT24)
         return raw;
     return expand_ct16(raw, texa);
 }
@@ -109,20 +108,20 @@ Tex0 pgl_clut_load(const Tex0 &tex0)
 
 /* ------------------------------------------------------------------------ */
 
-void decode_rect(const TexSpace &space, uint32_t psm, uint32_t tbp, uint32_t tbw,
+void decode_rect(const TexSpace &space, const Tex0 &t, uint32_t tbp, uint32_t tbw,
                  uint32_t x0, uint32_t y0, uint32_t w, uint32_t h,
-                 const ClutBuffer *clut, uint32_t csa, const Texa &texa,
+                 const ClutBuffer *clut, const Texa &texa,
                  uint32_t *out, size_t stride)
 {
-    bool indexed = psm_indexed(psm);
+    bool indexed = psm_indexed(t.psm);
     for (uint32_t y = 0; y < h; y++) {
         uint32_t *row = out + (size_t)y * stride;
         for (uint32_t x = 0; x < w; x++) {
-            uint32_t raw = space.read(psm, tbp, tbw, x0 + x, y0 + y);
+            uint32_t raw = space.read(t.psm, tbp, tbw, x0 + x, y0 + y);
             if (indexed)
-                row[x] = clut ? clut->lookup(psm, csa, raw, texa) : (raw * 0x01010101u);
+                row[x] = clut ? clut->lookup(t, raw, texa) : (raw * 0x01010101u);
             else
-                row[x] = expand_direct(psm, raw, texa);
+                row[x] = expand_direct(t.psm, raw, texa);
         }
     }
 }

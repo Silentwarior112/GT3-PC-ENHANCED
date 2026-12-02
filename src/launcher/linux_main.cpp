@@ -65,10 +65,10 @@ int main(int argc,char **argv)
         printf("Ready: %s\n",data.c_str());
     }
     if(play) {
-        auto binary=linux_host::exe_folder()+"gt3pc";
+        auto binary=linux_host::exe_folder()+"gt3pc_vk";
         if(data.empty())execl(binary.c_str(),binary.c_str(),(char *)nullptr);
         else execl(binary.c_str(),binary.c_str(),"--data",data.c_str(),(char *)nullptr);
-        perror("Cannot start gt3pc");return 1;
+        perror("Cannot start gt3pc_vk");return 1;
     }
     return 0;
 }

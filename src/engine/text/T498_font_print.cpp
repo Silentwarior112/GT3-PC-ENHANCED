@@ -26,21 +26,21 @@ void Font::begin()
     g_002F4250.loadTex1(face->tex);
     font_set(face, &face->tex->tex[palette]);
     font_set_palette(palette);              /* PC: the vector glyphs' (ROADMAP 36) */
-    font_set_kanji(kanjiFont, kanjiCluts + palette * 0x10, g_002F4230.unkB70);
+    font_set_kanji(kanjiFont, kanjiCluts ? kanjiCluts + palette * 0x10 : 0, g_002F4230.unkB70);
     font_begin();
     active = 1;
 }
 
-/* setStyle(style); an open batch is closed and reopened if the face
- * changed; a batch is opened if none was. */
+/* Rebind an open batch when either the bitmap or its palette changes. */
 // FUNC 0x0023D510 Font::select
 void Font::select(const char *style)
 {
     PglFont *oldFace = face;
+    int oldPalette = palette;
 
     setStyle(style);
     if (active != 0) {
-        if (oldFace == face)
+        if (oldFace == face && oldPalette == palette)
             return;
         flush();
     }

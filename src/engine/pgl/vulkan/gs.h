@@ -78,7 +78,7 @@ private:
     void half_blend(const pglr::CmdHalfBlend &command);
     void flare_query(const PglrFlareQuery &command);
     void post_aa(const pglr::CmdPostAa &command);
-    Image palette(uint32_t psm,uint32_t csa,const gstex::Texa &texa);
+    Image palette(const gstex::Tex0 &texture,const gstex::Texa &texa);
     void effect(RenderTarget &target,Effect effect,const void *constants,size_t bytes,const Image &source,
                 const Image *auxiliary=nullptr,uint8_t mask=15,bool half=false);
     void primitives(const pglr::CmdPrim &command);

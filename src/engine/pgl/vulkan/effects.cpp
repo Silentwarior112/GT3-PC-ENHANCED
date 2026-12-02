@@ -36,10 +36,10 @@ void GsRenderer::effect(RenderTarget &target,Effect shader,const void *constants
     draw_.draw_effect(context_.commands(),shader,pipeline,constants,bytes,source,auxiliary,{true,false,false});
     written(target,mask);
 }
-Image GsRenderer::palette(uint32_t psm,uint32_t csa,const gstex::Texa &texa)
+Image GsRenderer::palette(const gstex::Tex0 &texture,const gstex::Texa &texa)
 {
     targets_.end_rendering();uint32_t pixels[256];
-    for(unsigned i=0;i<256;i++)pixels[i]=clut_.lookup(psm,csa,i,texa);
+    for(unsigned i=0;i<256;i++)pixels[i]=clut_.lookup(texture,i,texa);
     auto image=context_.create_image({256,1},VK_FORMAT_R8G8B8A8_UNORM,VK_IMAGE_USAGE_TRANSFER_DST_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
     try{draw_.upload_rgba(context_.commands(),image,(const uint8_t *)pixels);}catch(...){targets_.defer(image);throw;}
     return image;

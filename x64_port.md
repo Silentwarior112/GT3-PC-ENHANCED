@@ -1,6 +1,6 @@
 # Native x64 port tracker
 
-The `linux-x64-game` preset builds the full Linux Vulkan game as an x86-64 process. The US v1.10 disc boots, the Arcade menus accept keyboard input, and a six-car race runs with player input and native rendering. The `linux` preset provides the i686 comparison build. The `linux-x64` preset provides asset tools and component tests. The roadmap also calls for a native libretro core. [Project roadmap](ROADMAP.md)
+The `linux-x64-game` preset builds the full Linux Vulkan game as an x86-64 process. The US v1.10 disc boots, the Arcade menus accept keyboard input, and a six-car race runs with player input and native rendering. The `linux` preset provides the i686 comparison build. The `linux-x64` preset provides asset tools and component tests. The standalone ARM64 targets are the M4 Pro MacBook first and the Retroid Pocket Nova second. [Project roadmap](ROADMAP.md)
 
 ## Standalone x64 game
 
@@ -22,12 +22,12 @@ The standalone executable links the game, Linux scheduler, media libraries and V
 | Subsystem | Status | Current evidence | Next acceptance check |
 | --- | --- | --- | --- |
 | Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. The full i686 and x64 builds each pass twelve tests. The x64 component build passes nine. | Repeat on a second Linux installation. |
-| File addresses and fixed layouts | Verified for the sampled US v1.10 disc layouts | The i686 and x64 game loaders produced matching fingerprints for 245 files at each of two load addresses. The independent byte fixtures check record sizes, high saved bases, compact menu variants and repeated relocation. | Extend the corpus to another disc revision, standalone image packs and localized text. |
+| File addresses and fixed layouts | Verified for the sampled US v1.10 disc layouts | The i686 and x64 game loaders produced matching fingerprints for 259 files at each of two load addresses. The independent byte fixtures check record sizes, high saved bases, compact menu variants and repeated relocation. | Extend the corpus to another disc revision and realtime-language tables. |
 | VIF model inspection | Verified for sampled formats | `mdldump` traverses GTM1, wheel, car, course, sprite and bare VIF data without rewriting the file. Real-data comparisons are recorded below. | Add other regions and runtime-generated model packets to the comparisons. |
 | Game model loading and drawing | Verified for sampled US v1.10 cars and Arcade | The game’s GTM1 interpreter drew 45 byte-identical i686 and x64 captures covering paint, brake lamps, reflections, animation, camera angle and three detail levels. Live Arcade draws reached the same car-body packet on both architectures. Six cars also passed the separate body and axle comparison. | Compare wheel shadows, brake glow and motion blur at speed. Repeat the model corpus on another disc revision. |
 | Wet-road reflections and replay camera cuts | Verified for both directions of US v1.10 Route 5 Wet | On the forward S-5 replay, 63 scene buffers matched i686 across seven frames and three reflection settings. On the reverse course, all 270 scene buffers matched across the same settings. Four-car target changes retained their fades with one or two simulation ticks per draw. Display-buffer comparisons are recorded below. | Repeat on a second GPU and disc revision. |
 | Generated tire, brake and meter packets | Partial | T448 emits movable VIF packets. T462 tread, faces and shadow geometry and T449 disc and caliper packets and poses match the i686 game. Vulkan executes the tread callback’s wrap state and draws textured brakes from queued pose snapshots. | Integrate drivetrain tire profiles and wheel clearance, then compare shadows, brake glow, blur and distance levels in a race. Port the meter packet callers. |
-| Textures, palettes and fonts | Partial | Live menus, car and track textures, font alignment and animated Tex1 palette records work on the tested Arcade and rally demo routes. Disc fixtures also cover reloads, car paint and wheel-face texture selection. | Check additional animated palettes and fonts from other regions. |
+| Textures, palettes and fonts | Verified for US v1.10 disc assets and sampled replacement fonts | All 2,858 named pack images and 7,318 kanji cells matched i686. The game drew nine faces in both palettes, Latin and Japanese replacements, and animated Laguna Seca and Route 5 textures. | Repeat with a PAL or Japanese disc and a second GPU. |
 | Vulkan rendering and KMS presentation | Verified in an Arcade race | Live 3840×2160 KMS captures show the track, rival cars, rear-view mirror, minimap, rank and instruments on RADV. | Check split-screen race presentation and another GPU. The wet replay comparison is recorded below. |
 | EE scheduling | Verified through race startup and driving | Loader, pad, audio, render and physics workers ran together. The Linux scheduler suite passes with the x64 game stack allocator. | Repeat race changes and exercise memory pressure. |
 | Heap, startup and runtime ABI | Verified on the tested route | A 768 MiB low-address arena, guarded game-thread stacks, fixed-size disc records and native callback arguments support a playable race. | Audit remaining pointer casts in less-used game modes and save paths. |
@@ -36,7 +36,7 @@ The standalone executable links the game, Linux scheduler, media libraries and V
 | Simulation and race state | Verified in a six-car race | The local player (input ID 256) accelerated from rest past 30 m/s, crossed the start line and moved from sixth to fifth. | Compare fixed-tick trajectories with i686 and complete a multi-lap event. |
 | Sound and movies | Verified for disc sound and PSS playback on Linux | The engine, sequencer, streamed race music and opening movie produced byte-identical PCM on x64 and i686. Every opening frame and two passes of the menu movie matched on presentation time, PTS and decoded audio position. A native KMS run opened SDL audio and reached the race. | Measure physical A/V latency on another output device and repeat with a PAL disc. |
 | Saves and replays | Verified for x64-written Arcade replay playback on i686 and x64 | Both games loaded the same four-car recording from the native x64 replay serializer. The stock S-5 and Grand Valley recordings also play on x64. | Save and load through the memory-card UI. Reopen an i686-created replay on x64 and round-trip a career save. |
-| Standalone game and libretro | Standalone verified in Arcade | The full ELF64 Vulkan game opens the mounted disc, accepts input, drives and exits normally after bounded runs. | Verify additional modes, then port and exercise the core lifecycle. |
+| Standalone game | Verified in Arcade | The full ELF64 Vulkan game opens the mounted disc, accepts input, drives and exits normally after bounded runs. | Complete an event, relaunch and reopen the saved game. |
 
 ## Disc relocation inventory
 
@@ -48,7 +48,7 @@ The production loaders rewrite 32-bit EE address words in game-owned memory. The
 | Courses | T179 dispatches to camera and replay paths, minimap, flares, vision, GTM1, sprites, runway, enemy lines and course sound. Child formats use their own bases. | Complete relocated images of US Route 5 Dry and Tahiti Maze, including the child tables present in each file. |
 | Trophy models and data-logger maps | T459 reads a 0x40-byte prize header. T088 reads a 0x34-byte logger header followed by Tex1. Both headers now keep their saved addresses in four-byte fields. | All 98 PRZ0/PRM0 files and 81 LGM0 maps. Synthetic files independently check null references, adjacent scalar bytes, a saved base of 0x81000000 and a second relocation at the same address. |
 | Menu layouts and links | T243 relocates PMB pages, items and textures. T241/T242 load MBL pages and nested buttons. Compact MBL strings occupy 32 bytes and current strings occupy 64. | Two Arcade PMB archives and all 51 MBL files. The latter include 32 current files, 15 with 0x8c-byte page headers and four with 0x6c-byte headers. Both compact forms expand before relocation. AddressSanitizer and UndefinedBehaviorSanitizer also passed all 51 files and truncated inputs. |
-| Fonts, images and text | PGL relocates bitmap font faces, Kanji glyphs and Tex1 transfer/CLUT tables. T506 resolves image-pack entries. T517 resolves names and language tables in realtime text. | Both FT01 fonts, the KNJI system font and nested Tex1 records. Standalone image packs and realtime-language tables still need a whole-file comparison. |
+| Fonts, images and text | PGL relocates bitmap font faces, Kanji glyphs and Tex1 transfer/CLUT tables. T506 resolves image-pack entries. T517 resolves names and language tables in realtime text. | Both FT01 fonts, the KNJI system font and nested Tex1 records. All 14 current-layout standalone image packs match at two load addresses, including lookup of every named entry. The texture decoder also covers all nine older packs. Realtime-language tables still need a whole-file comparison. |
 | Game configuration | T436 relocates GCF section references. T435 dispatches section contents to T437–T445. | The section table and target addresses match for all three GCF files. Section contents have separate readers and were outside this comparison. |
 | Sound banks and metadata | T463, T466, T467 and T469 relocate MSEQ, MADS and GTSE tables. The sound driver relocates INST programs and zones, ENGN segments and SEQG tracks. SPU RAM addresses use the sound processor’s units. | All three metadata files compared in full. Instrument, engine and sequence banks also passed the PCM comparison. |
 | Saves, replays and memory-card icons | T077 reads icon words and animation records. Save and replay serializers have separate versioning and runtime state. | See the save and replay tracker row for interchange testing. |
@@ -252,4 +252,30 @@ Run on a KMS console with the two game builds, GDB, Pillow and Vulkan validation
 ```sh
 python3 tools/verify_x64_reverse.py /path/to/installed-game --output /tmp/gt3-reverse
 python3 tools/verify_x64_reverse.py /path/to/installed-game --detail full --recording /tmp/gt3-reverse/live/recording.bin
+```
+
+### 2026-12-02 — textures, palettes and fonts
+
+The US PBPX-95503 v1.10 disc supplied 23 menu and HUD image packs, including the BR, FR, GR, IT, JP, SP and US directories. The two texture tools produced byte-identical PNGs for all 2,858 named images. Nine packs use 32-byte directory entries and 14 use 64-byte entries. The game's T506 loader found all 2,079 names in those 14 packs at both load addresses. For the KNJI font, an independent unpack of both raw disc palettes and every 22×22 glyph matched all 7,318 cells from both tools. [Texture comparison](tools/verify_x64_textures.py) · [Disc loader comparison](tools/verify_x64_disc.py)
+
+On a Radeon RX 9070 XT with RADV, GDB drove the font and Tex1 entry points inside the S-5 replay. The i686 and x64 games produced 21 byte-identical 640×448 RGBA framebuffer pairs. Each run used an isolated installation marker, settings and saves.
+
+| Capture | Frame pairs | What the runner checks |
+| --- | ---: | --- |
+| Disc bitmap text | 4 | Four system faces and five HUD faces, accented Latin, three distinct Japanese characters, a repeated kanji cell and a Latin digit before and after Japanese text. Switching palettes within a line matched explicit flushes and switching back restored the original pixels. |
+| FreeType replacement text | 4 | DejaVu Sans for the nine Latin faces and Noto Sans CJK Regular for Japanese. Both palettes matched across builds and the replacement glyphs differed from the disc glyphs. |
+| Laguna Seca | 8 | Two 16-color channels and a 256-color channel across 47 texture bindings. The interpolated palette bytes matched the midpoint of the disc keys. A fractional draw pose matched the simulation step, and reset restored the initial framebuffer. |
+| Route 5 | 5 | A 48-binding texture set with five channels. Stepping past a hold left the picture fixed, release changed visible lighting and reset restored the original image. |
+
+Two fixes affect the rendered text. Selecting another palette on an open face now rebinds its texture. The GS decoder now keeps 16-bit and 32-bit palette entries in shared storage and reads them using the sampling texture's format. This preserves the original Latin colors across a Japanese glyph upload. PCSX2's GS implementation supplied an independent reference for the two halfwords of a 32-bit palette entry. [GS decoder](src/engine/pgl/native/gs_tex_decode.cpp) · [PCSX2 CLUT layout](https://github.com/PCSX2/pcsx2/blob/3428caf4004baaba2563d28d4e48b17d87877d3a/pcsx2/GS/GSClut.cpp#L246-L275)
+
+The extended capture also exposed an exit race. The music worker could append to a sound queue while the main thread destroyed it. The queue now has the same process lifetime as the Linux game workers. Both architectures closed normally after the bitmap and replacement runs. The S-5 regression at normal reflection resolution matched all 21 scene buffers around both camera cuts.
+
+Build the two game presets and the x64 component preset. To repeat the comparisons on a KMS console with GDB and Pillow, build the i686 texture tool and supply the disc installation and its extracted volume. The two optional font arguments enable the replacement pass.
+
+```sh
+cmake -S tools/texdump -B build/texdump-i686 -G Ninja -DCMAKE_CXX_FLAGS=-m32 -DCMAKE_BUILD_TYPE=Release
+cmake --build build/texdump-i686
+python3 tools/verify_x64_textures.py /path/to/installed-game /path/to/GT3.VOL \
+  --latin-font /path/to/DejaVuSans.ttf --kanji-font /path/to/NotoSansCJK-Regular.ttc
 ```

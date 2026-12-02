@@ -180,7 +180,7 @@ int dump_set(Tex1Set set, const std::string &outPrefix, const Options &o)
             /* the block space as PSMCT32, 64 pixels wide (a page per 32 rows) */
             uint32_t rows = space.blockCount() * 2;    /* 32 blocks = 64x32: 2 rows a block */
             std::vector<uint32_t> px((size_t)64 * rows);
-            decode_rect(space, PSMCT32, space.firstBlock(), 1, 0, 0, 64, rows, nullptr, 0, texa,
+            decode_rect(space, Tex0{}, space.firstBlock(), 1, 0, 0, 64, rows, nullptr, texa,
                         px.data(), 64);
             write_png(outPrefix + "_vram.png", px, 64, rows, o, true);
         }
@@ -237,7 +237,7 @@ int cmd_tex1(const std::string &path, const std::string &out, const Options &o)
 }
 
 /* .imgs: "IMGS", 4 bytes, count, the first image's offset, then count
- * entries {name[0x3C], index} sorted by name; the images follow each other
+ * entries with a 0x3C- or 0x1C-byte name and a 32-bit index. Images follow each other
  * by their size field (T506 image_pack_*). */
 int cmd_imgs(const std::string &path, const std::string &out, const Options &o)
 {
@@ -249,19 +249,21 @@ int cmd_imgs(const std::string &path, const std::string &out, const Options &o)
     MKDIR(out.c_str());
     uint32_t count = rd32(&f[8]);
     uint32_t first = rd32(&f[12]);
+    const size_t stride = imgs_entry_size(f.size(), count, first);
+    if (!stride) return 1;
     std::vector<size_t> starts;
-    for (size_t off = first; off + 0x30 <= f.size();) {
+    for (size_t off = first; off <= f.size() && f.size() - off >= 0x30;) {
         starts.push_back(off);
         uint32_t size = rd32(&f[off + 0xC]);
-        if (size == 0)
+        if (size < 0x30 || size > f.size() - off)
             break;
         off += size;
     }
     int n = 0;
-    for (uint32_t i = 0; i < count && 16 + (size_t)(i + 1) * 0x40 <= f.size(); i++) {
-        const uint8_t *e = &f[16 + (size_t)i * 0x40];
-        std::string name((const char *)e, strnlen((const char *)e, 0x3C));
-        uint32_t index = rd32(e + 0x3C);
+    for (uint32_t i = 0; i < count; i++) {
+        const uint8_t *e = &f[16 + (size_t)i * stride];
+        std::string name((const char *)e, strnlen((const char *)e, stride - 4));
+        uint32_t index = rd32(e + stride - 4);
         if (index >= starts.size())
             continue;
         Tex1Set s;
@@ -484,7 +486,10 @@ int cmd_ico(const std::string &path, const std::string &out, const Options &o)
     up.w = up.h = 128;
     space.upload(up, tex.data(), tex.size() * 2);
     std::vector<uint32_t> px(128 * 128);
-    decode_rect(space, PSMCT16, 0, 2, 0, 0, 128, 128, nullptr, 0, Texa(), px.data(), 128);
+    Tex0 texture;
+    texture.psm = PSMCT16;
+    texture.tbw = 2;
+    decode_tex0(space, texture, nullptr, Texa(), 0, 0, 128, 128, px.data(), 128);
     write_png(out + "/" + base_name(path) + ".png", px, 128, 128, o, false);
     return 0;
 }

@@ -92,20 +92,24 @@ int imgs_name_compare(const std::string &a, const std::string &b)
     return a.size() < b.size() ? -1 : a.size() > b.size() ? 1 : 0;
 }
 
+size_t imgs_entry_size(size_t size, uint32_t count, uint32_t first)
+{
+    if (first < kPackHeader || first > size)
+        return 0;
+    const size_t table = first - kPackHeader;
+    if (count && table % 0x20 == 0 && table / 0x20 == count)
+        return 0x20;
+    return count <= table / kEntrySize ? kEntrySize : 0;
+}
+
 bool imgs_read(const uint8_t *f, size_t size, std::vector<ImgsImage> &out, std::string *why)
 {
     out.clear();
     if (f == nullptr || size < kPackHeader || std::memcmp(f, "IMGS", 4) != 0)
         return fail(why, "not an image pack");
     const uint32_t count = rd32(f + 8), first = rd32(f + 12);
-    /* the entries: the game's 0x40 bytes (name[0x3C], index), or an older
-     * layout's 0x20 (name[0x1C], index: menu/disp*.imgs, menu/opening.imgs,
-     * the arcade.imgs, race/disp.imgs, test.imgs - which the game never
-     * loads); the table ends at the first image */
-    size_t entrySize = kEntrySize;
-    if (count != 0 && first >= kPackHeader && (first - kPackHeader) == (size_t)count * 0x20)
-        entrySize = 0x20;
-    if (first > size || count > (size - kPackHeader) / entrySize || kPackHeader + (size_t)count * entrySize > first)
+    const size_t entrySize = imgs_entry_size(size, count, first);
+    if (entrySize == 0)
         return fail(why, "its table does not fit the file");
     /* the images, each its size field to the next */
     std::vector<size_t> starts;

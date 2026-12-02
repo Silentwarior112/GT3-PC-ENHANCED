@@ -1684,7 +1684,7 @@ void TexJob::run()
             cb.load(space, gstex::pgl_clut_load(t));
             const bool ct16 = clut_16bit(t.cpsm);
             for (uint32_t i = 0; i < palN; i++) {
-                const uint32_t raw = cb.lookup_raw(t.psm, t.csa, i);
+                const uint32_t raw = cb.lookup_raw(t, i);
                 pal[i] = ct16 ? gstex::expand_ct16(raw & 0xFFFF, texa) : raw;
             }
             palHash = hash_bytes(pal, palN * 4);
@@ -1700,7 +1700,7 @@ void TexJob::run()
         if (dup)
             continue;
         std::vector<uint32_t> px((size_t)rect.w * rect.h, 0);
-        gstex::decode_rect(space, t.psm, tbp, t.tbw, rect.x, rect.y, rect.w, rect.h, nullptr, t.csa, texa,
+        gstex::decode_rect(space, t, tbp, t.tbw, rect.x, rect.y, rect.w, rect.h, nullptr, texa,
                            px.data(), rect.w);
         if (indexed)
             apply_palette(px, pal, palN);
@@ -2398,11 +2398,11 @@ void registry_clut_load(uint64_t tex0v)
     auto add_load = [&](uint64_t key, const gstex::ClutBuffer &cb) -> const ClutLoad & {
         ClutLoad l;
         l.key = key;
-        l.cpsm = cb.cpsm();
+        l.cpsm = t.cpsm == gstex::PSMCT24 ? gstex::PSMCT32 : t.cpsm;
         l.base = t.csa * 16;
         l.n = t8 ? 256 : 16;
         for (uint32_t i = 0; i < l.n; i++)
-            l.raw[i] = cb.lookup_raw(t.psm, t.csa, i);
+            l.raw[i] = cb.lookup_raw(t, i);
         clut_rows_init(l);
         if (g_clutMemo.size() > g_stress.clutMemoMax) {
             clut_materialize();             /* (the rows still noted by their loads) */
@@ -3136,14 +3136,14 @@ bool texture_bind(uint64_t tex0v, uint64_t tex1v, uint64_t clampv, uint64_t texa
                             const uint32_t x0 = std::max(cx, rect.x), y0 = std::max(cy, rect.y);
                             const uint32_t x1 = std::min(cx + g.blockW, rect.x + rect.w);
                             const uint32_t y1 = std::min(cy + g.blockH, rect.y + rect.h);
-                            gstex::decode_rect(o->space, t.psm, tbpLayout, t.tbw, x0, y0, x1 - x0, y1 - y0, nullptr,
-                                               t.csa, ta, px.data() + (size_t)(y0 - rect.y) * rect.w + (x0 - rect.x),
+                            gstex::decode_rect(o->space, t, tbpLayout, t.tbw, x0, y0, x1 - x0, y1 - y0, nullptr,
+                                               ta, px.data() + (size_t)(y0 - rect.y) * rect.w + (x0 - rect.x),
                                                rect.w);
                         }
                 }
             } else {
-                gstex::decode_rect(o->space, t.psm, tbpLayout, t.tbw, rect.x, rect.y, rect.w, rect.h, nullptr,
-                                   t.csa, ta, px.data(), rect.w);
+                gstex::decode_rect(o->space, t, tbpLayout, t.tbw, rect.x, rect.y, rect.w, rect.h, nullptr,
+                                   ta, px.data(), rect.w);
                 if (indexed && g_indexSeen[idxKey]++ != 0) {
                     if (g_indexBytes + px.size() * 4 > (16u << 20)) {
                         g_indexImages.clear();
@@ -3173,7 +3173,7 @@ bool texture_bind(uint64_t tex0v, uint64_t tex1v, uint64_t clampv, uint64_t texa
                 }
             }
         } else {
-            gstex::decode_rect(composed, t.psm, tbp, t.tbw, rect.x, rect.y, rect.w, rect.h, nullptr, t.csa, ta,
+            gstex::decode_rect(composed, t, tbp, t.tbw, rect.x, rect.y, rect.w, rect.h, nullptr, ta,
                                px.data(), rect.w);
             if (indexed)
                 apply_palette(px, palette, palN);

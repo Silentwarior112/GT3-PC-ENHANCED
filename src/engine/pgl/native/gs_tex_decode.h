@@ -51,7 +51,7 @@ inline uint32_t alpha_to_unorm(uint32_t rgba)
  *   - CSM1, T8 / T8H: 256 entries from the 16 x 16 CPSM image at CBP
  *     (buffer width 64), entry i at clut_csm1_position(i);
  *   - CSM1, T4 / T4HL / T4HH: 16 entries from the 8 x 2 image at CBP;
- *   - CSM2: 256 or 16 CT16 entries from the line (COU * 16, COV) of the
+ *   - CSM2: 256 or 16 entries from the line (COU * 16, COV) of the
  *     buffer at CBP, width TEXCLUT.CBW.
  * lookup(): T8-family index i -> entry (CSA * 16 + i), T4-family index i ->
  * entry (CSA * 16 + i).
@@ -66,19 +66,17 @@ inline uint32_t alpha_to_unorm(uint32_t rgba)
 class ClutBuffer {
 public:
     void load(const TexSpace &space, const Tex0 &t, const TexClut *texclut = nullptr);
-    /* Raw entry for index i of a texture of psm with CLUT offset csa. */
-    uint32_t lookup_raw(uint32_t psm, uint32_t csa, uint32_t i) const;
+    /* Read index i using the sampling texture's PSM, CPSM and CSA. */
+    uint32_t lookup_raw(const Tex0 &t, uint32_t i) const;
     /* RGBA8 of index i (the entry expanded with TEXA when CT16). */
-    uint32_t lookup(uint32_t psm, uint32_t csa, uint32_t i, const Texa &texa) const;
-    uint32_t cpsm() const { return cpsm_; }
+    uint32_t lookup(const Tex0 &t, uint32_t i, const Texa &texa) const;
     bool loaded() const { return loaded_; }
     uint64_t revision() const { return revision_; }
 
 private:
-    uint32_t cpsm_ = PSMCT32;
     bool loaded_ = false;
-    uint32_t e32_[256] = {};
-    uint16_t e16_[512] = {};
+    // The low and high halves of each CT32 entry occupy the two 256-word planes.
+    uint16_t words_[512] = {};
     uint64_t revision_ = 0;
 };
 
@@ -87,10 +85,10 @@ Tex0 pgl_clut_load(const Tex0 &tex0);
 
 /* Decodes the w x h rectangle at (x0, y0) of the texture (psm, tbp, tbw)
  * of the space into out (rows of `stride' pixels).  Indexed formats read
- * clut (must be loaded) with offset csa. */
-void decode_rect(const TexSpace &space, uint32_t psm, uint32_t tbp, uint32_t tbw,
+ * clut (must be loaded) using the sampling texture's CSA and CPSM. */
+void decode_rect(const TexSpace &space, const Tex0 &t, uint32_t tbp, uint32_t tbw,
                  uint32_t x0, uint32_t y0, uint32_t w, uint32_t h,
-                 const ClutBuffer *clut, uint32_t csa, const Texa &texa,
+                 const ClutBuffer *clut, const Texa &texa,
                  uint32_t *out, size_t stride);
 
 /* The same for TEX0's level 0 (psm, TBP0, TBW, CSA). */
@@ -98,7 +96,7 @@ inline void decode_tex0(const TexSpace &space, const Tex0 &t, const ClutBuffer *
                         const Texa &texa, uint32_t x0, uint32_t y0, uint32_t w, uint32_t h,
                         uint32_t *out, size_t stride)
 {
-    decode_rect(space, t.psm, t.tbp0, t.tbw, x0, y0, w, h, clut, t.csa, texa, out, stride);
+    decode_rect(space, t, t.tbp0, t.tbw, x0, y0, w, h, clut, texa, out, stride);
 }
 
 /* The rectangle of the 2^TW x 2^TH texture space worth decoding: the clamp

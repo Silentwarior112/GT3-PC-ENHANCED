@@ -56,6 +56,9 @@ def verify(vol_path, bins, work):
         return dest
 
     groups = {
+        # The game loads the full-size directory. The texture checker also decodes
+        # the older, 32-byte directory in the disc's unused image packs.
+        'imgs': [n for n in names if n.endswith(('/display.imgs', '/arcade_menu.imgs'))],
         'prize': [n for n in names if n.endswith('.prm')],
         'logger': [n for n in names if n.startswith('logger/')],
         'mbl': [n for n in names if n.endswith('.mbl')],

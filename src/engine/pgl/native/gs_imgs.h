@@ -82,6 +82,9 @@ inline uint32_t imgs_alpha_from_png(uint32_t a) { return (a * 128u + 127u) / 255
 /* The order of the pack's entries: image_pack_bsearch's (signed chars). */
 int imgs_name_compare(const std::string &a, const std::string &b);
 
+/* Directory stride of a disc image pack, or zero if its table does not fit. */
+size_t imgs_entry_size(size_t size, uint32_t count, uint32_t first);
+
 /* The images of the pack file `file' in its entries' order: each texture's
  * clamp region decoded as the renderer reads it.  The entries may be the
  * game's (0x40 bytes) or an older layout's (0x20 bytes, a 0x1C-byte name: the

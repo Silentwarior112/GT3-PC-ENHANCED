@@ -20,11 +20,11 @@ The Linux port is under development. The standalone Vulkan game runs on x86-64 a
 Both builds use **KMS/DRM only** for display output. X11, Wayland, offscreen and dummy
 video backends are disabled. Run the game from an active text console with
 access to the DRM card and input devices. SDL3 handles the console, input and
-audio. **`gt3pc_vk` runs the game through direct Vulkan 1.4**, with no DXVK
-runtime linkage. The older `gt3pc` executable retains DXVK Native for comparison
-during bring-up. Fonts use FreeType; mod movie/image decoding uses FFmpeg.
-See the [roadmap](ROADMAP.md) for the required libretro core, ARM64 compatibility
-through FEX, and native ARM64. Build the native x86-64 game with Clang and the native development libraries.
+audio. **`gt3pc_vk` runs the game through direct Vulkan 1.4.** The `gt3pc`
+command also starts this renderer. Fonts use FreeType and mod media uses FFmpeg.
+The standalone ARM64 port targets the M4 Pro MacBook first and the Retroid Pocket Nova second. [Port roadmap](ROADMAP.md)
+
+Build the native x86-64 game with Clang and the native development libraries.
 
 ```sh
 cmake --preset linux-x64-game
@@ -36,7 +36,7 @@ build/linux-x64-game/bin/gt3pc_vk --data /path/to/installed-game
 The tested disc, race results and remaining compatibility checks are in the [x64 port tracker](x64_port.md).
 
 The i686 build requires CMake 3.25+, Ninja, GCC/G++ with 32-bit multilib support,
-Make, Flex, Bison, patch, EGL headers, Vulkan 1.4 headers, glslc, DXC (the
+Make, EGL headers, Vulkan 1.4 headers, glslc, DXC (the
 `directx-shader-compiler` package on Arch), spirv-val, and 32-bit libdrm, GBM,
 zlib and C/C++ runtime development libraries. Runtime needs a 32-bit Vulkan loader/driver,
 DRM/GBM, and an SDL-supported audio backend. CMake downloads the remaining
@@ -49,8 +49,7 @@ ctest --test-dir build/linux --output-on-failure
 build/linux/bin/gt3pc --video-info
 ```
 
-The direct Vulkan backend has a separate KMS test executable with no DXVK or
-D3D runtime linkage. Run it from the text console:
+The direct Vulkan backend has a separate KMS test executable. Run it from the text console:
 
 ```sh
 build/linux/bin/vulkan_test --game-shaders
@@ -111,12 +110,12 @@ Settings are in `$XDG_CONFIG_HOME/gt3pc/gt3pc.ini` (normally
 `$XDG_DATA_HOME/gt3pc/` (normally `~/.local/share/gt3pc/`). `--data` selects an
 existing installed data folder and `--shared` selects a settings folder.
 
-`cmake --install build/linux --prefix /your/prefix` installs the executables,
-bundled native libraries, language catalogues, demo overrides and licence
-notices. Keep that tree together when moving it. The system's 32-bit Vulkan
-driver and DRM/audio libraries remain runtime requirements.
+`cmake --install build/linux-x64-game --prefix /your/prefix` installs the x64 game,
+launcher, compiled SPIR-V shaders, native libraries, language catalogues, demo
+overrides and licence notices. Use `build/linux` for an i686 package. Each needs
+the system Vulkan driver and DRM/audio libraries for its architecture.
 
-For diagnostics, `gt3pc --renderer-test --run-for 10` compiles the renderer's
+For diagnostics, `gt3pc --renderer-test --run-for 10` loads the packaged
 shaders, verifies an overlay pixel through GPU readback, presents a KMS frame,
 and writes `screenshots/renderer-test.png`. `gt3pc --run-for 30 --capture-on-exit` bounds
 a real-disc boot and requests a screenshot before closing. During a bounded

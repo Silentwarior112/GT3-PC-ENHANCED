@@ -14,9 +14,9 @@ constexpr uint64_t seed=0x9e3779b185ebca87ull;
 uint64_t palette_hash(const gstex::Tex0 &texture,const gstex::ClutBuffer &clut)
 {
     if(!gstex::psm_indexed(texture.psm))return 0;
-    auto hash=mix(seed,clut.cpsm()|(clut.loaded()?0x100:0));
+    auto hash=mix(seed,texture.cpsm|(clut.loaded()?0x100:0));
     unsigned entries=texture.psm==gstex::PSMT8 || texture.psm==gstex::PSMT8H?256:16;
-    for(unsigned i=0;i<entries;i++)hash=mix(hash,clut.lookup_raw(texture.psm,texture.csa,i));
+    for(unsigned i=0;i<entries;i++)hash=mix(hash,clut.lookup_raw(texture,i));
     return hash;
 }
 gstex::Rect texture_region(const gstex::Tex0 &texture,const gstex::Clamp &clamp)
