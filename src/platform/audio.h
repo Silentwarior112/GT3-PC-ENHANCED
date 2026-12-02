@@ -1,4 +1,4 @@
-/* audio.h - the sound output of GT3 PC (docs/sound.md 3.5).
+/* audio.h - the sound output of Open Tourist 3 (docs/sound.md 3.5).
  *
  * On the PS2 the SPU2 mixed 48 voices at 48 kHz and sent the result to the
  * DAC on its own.  In the port the SPU2 is the native model of

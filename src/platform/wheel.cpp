@@ -1,4 +1,4 @@
-/* wheel.cpp - the USB steering wheels of GT3 PC (wheel.h). */
+/* wheel.cpp - the USB steering wheels of Open Tourist 3 (wheel.h). */
 #include "platform/wheel.h"
 #include "platform/cockpit_osd.h"              /* PC (2026-11-08): the cockpit camera's calibration */
 #include "platform/debug_camera.h"

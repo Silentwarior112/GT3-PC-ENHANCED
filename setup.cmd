@@ -1,5 +1,5 @@
 @echo off
-rem Gets this machine ready to build GT3 PC (tools\setup.ps1): the x86 MSVC
+rem Gets this machine ready to build Open Tourist 3 (tools\setup.ps1): the x86 MSVC
 rem tools, CMake + Ninja and a Windows SDK (from Visual Studio 2022 / 2026,
 rem added or installed when missing), then configures build\.
 rem   setup.cmd          get what is missing, configure build\

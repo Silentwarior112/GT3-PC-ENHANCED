@@ -1,4 +1,4 @@
-/* input_map.cpp - the control mappings of GT3 PC (input_map.h). */
+/* input_map.cpp - the control mappings of Open Tourist 3 (input_map.h). */
 #include "platform/input_map.h"
 #include "platform/ui_text.h"                  /* PC (2026-11-16): the interface's languages */
 

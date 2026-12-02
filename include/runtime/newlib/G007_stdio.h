@@ -1,4 +1,4 @@
-/* G007_stdio.h - the PS2 runtime's C library and kernel stubs (GT3 PC).
+/* G007_stdio.h - the PS2 runtime's C library and kernel stubs (Open Tourist 3).
  *
  * The decomp's header declared newlib (as linked into CORE.GT3), the libgcc
  * helpers and every libkernl syscall stub of the no-FDE runtime region.  In

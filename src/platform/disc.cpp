@@ -1,4 +1,4 @@
-/* disc.cpp - the game's "disc" in GT3 PC (disc.h). */
+/* disc.cpp - the game's "disc" in Open Tourist 3 (disc.h). */
 #include "platform/disc.h"
 #include "platform/log.h"
 

@@ -581,7 +581,7 @@ void po_refs(std::vector<std::string> &out, const std::vector<std::string> &refs
 std::string po_text(const std::string &code, const std::vector<Entry> &entries)
 {
     std::vector<std::string> out = {
-        "# GT3 PC's interface text (src/platform/ui_text.h): " + code + ".",
+        "# Open Tourist 3's interface text (src/platform/ui_text.h): " + code + ".",
         "# Brought up to date by every build (tools/lang_sync); the translations are edited here (msgstr).",
         "msgid \"\"",
         "msgstr \"\"",
@@ -617,7 +617,7 @@ std::string po_text(const std::string &code, const std::vector<Entry> &entries)
 
 std::string template_text(const Template &tpl)
 {
-    std::vector<std::string> out = {"# GT3 PC's interface text: the English strings (tools/lang_sync; not built in).",
+    std::vector<std::string> out = {"# Open Tourist 3's interface text: the English strings (tools/lang_sync; not built in).",
                                     "msgid \"\"", "msgstr \"\"", "\"Content-Type: text/plain; charset=UTF-8\\n\"", ""};
     for (const std::string &s : tpl.order) {
         std::vector<std::string> files;
@@ -1223,7 +1223,7 @@ void export_and_read(const fs::path &file, const Template &tpl, const std::vecto
 {
     /* the file */
     std::string text = "\xEF\xBB\xBF"
-                       "# GT3 PC - the interface's translations to write (tools/lang_sync, build.cmd).\r\n"
+                       "# Open Tourist 3 - the interface's translations to write (tools/lang_sync, build.cmd).\r\n"
                        "# After each \" = \", write the translation of the English before it; leave it empty to skip it.\r\n"
                        "# \\n is a new line.  Keep the English's %s / %d / %.1f ... values, in the same order (a percent\r\n"
                        "# sign in such a string: %%).  An in-game menu's text is put in upper case.  # lines are notes.\r\n"
@@ -1533,7 +1533,7 @@ int main(int argc, char **argv)
     }
     const fs::path root = find_root(rootArg);
     if (!fs::exists(root / "src" / "platform" / "ui_text.cpp")) {
-        printf("lang_sync: %s is not the GT3 PC tree (no src/platform/ui_text.cpp)\n", root.u8string().c_str());
+        printf("lang_sync: %s is not the Open Tourist 3 tree (no src/platform/ui_text.cpp)\n", root.u8string().c_str());
         return buildDir != nullptr ? 0 : 2;
     }
     const Template tpl = extract(root);
@@ -1784,7 +1784,7 @@ int main(int argc, char **argv)
         todoText += "\n";
     }
     const bool attention = open > 0 || !issues.empty() || !notes.empty();
-    std::string report = "GT3 PC - the interface's languages (lang\\*.po), as this build left them\n\n" + summary + "\n";
+    std::string report = "Open Tourist 3 - the interface's languages (lang\\*.po), as this build left them\n\n" + summary + "\n";
     if (!attention) {
         report += "Nothing to do: every string has its translation in every language.\n";
     } else {

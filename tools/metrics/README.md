@@ -1,4 +1,4 @@
-# Gran Turismo 3 performance monitoring
+# Open Tourist 3 performance monitoring
 
 The game can write an atomic JSON snapshot once a second. The separate Python
 exporter serves Prometheus text on **127.0.0.1:9470/metrics**; Grafana reads
@@ -10,9 +10,9 @@ python3 tools/metrics/gt3-exporter.py --snapshot /tmp/gt3pc-metrics.json
 ```
 
 Add a Prometheus job named `gt3` targeting `127.0.0.1:9470`, with a one-second
-scrape interval. Import `gran-turismo-3.json` into Grafana and select the
-Prometheus datasource. The dashboard is titled **Gran Turismo 3**, UID
-`gran-turismo-3`. It has its own panels and does not modify another project's
+scrape interval. Import `open-tourist-3.json` into Grafana and select the
+Prometheus datasource. The dashboard is titled **Open Tourist 3**, with the existing UID
+`gran-turismo-3` so saved links continue to work. It has its own panels and does not modify another project's
 dashboard. The included user service uses the snapshot path above.
 
 `install-local.py --metrics-root ~/.local/share/hakux-metrics` integrates with

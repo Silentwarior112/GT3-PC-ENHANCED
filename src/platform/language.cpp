@@ -1,4 +1,4 @@
-/* language.cpp - the game's language in GT3 PC (language.h). */
+/* language.cpp - the game's language in Open Tourist 3 (language.h). */
 #include "platform/language.h"
 #include "platform/host_file.h"
 #include "platform/log.h"

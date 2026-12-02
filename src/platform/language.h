@@ -1,4 +1,4 @@
-/* language.h - the game's language in GT3 PC ([Game] Language: the
+/* language.h - the game's language in Open Tourist 3 ([Game] Language: the
  * settings menu, F2, and the launcher's Game tab; docs/languages.md).
  *
  * The US build already speaks the PAL build's languages: its country

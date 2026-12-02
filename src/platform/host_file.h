@@ -1,4 +1,4 @@
-/* host_file.h - "host:" files of GT3 PC.
+/* host_file.h - "host:" files of Open Tourist 3.
  *
  * On the PS2 "host:" was the development PC's file system, reached through
  * the debugger (and HostFS patches).  In the port a host path names a file

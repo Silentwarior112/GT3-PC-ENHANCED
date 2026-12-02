@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Connect GT3 to this machine's existing user Prometheus/Grafana services."""
+"""Connect Open Tourist 3 to this machine's existing user Prometheus/Grafana services."""
 import argparse
 from pathlib import Path
 import shutil
@@ -38,7 +38,8 @@ def main():
     units = Path.home() / ".config/systemd/user"
     units.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source / "gt3-exporter.service", units / "gt3-exporter.service")
-    shutil.copyfile(source / "gran-turismo-3.json", dashboards / "gran-turismo-3.json")
+    # Reuse the provisioned path and dashboard UID on upgrade.
+    shutil.copyfile(source / "open-tourist-3.json", dashboards / "gran-turismo-3.json")
     if updated != current:
         backup = prometheus.with_suffix(".yml.before-gt3")
         if not backup.exists():
@@ -49,7 +50,7 @@ def main():
     run("systemctl", "--user", "restart", "gt3-exporter.service")
     # Recreate the existing container to guarantee it sees the config bind mount.
     run("systemctl", "--user", "restart", "hakux-prometheus.service")
-    print("GT3 exporter installed on 127.0.0.1:9470; dedicated dashboard provisioned.")
+    print("Open Tourist 3 exporter installed on 127.0.0.1:9470; dedicated dashboard provisioned.")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-/* gamepad.h - game controllers and wheels of GT3 PC, through SDL3.
+/* gamepad.h - game controllers and wheels of Open Tourist 3, through SDL3.
  *
  * A DualShock 4 (or any controller SDL3 knows as a gamepad: DualSense,
  * Xbox, Switch Pro...) stands for a DualShock 2: the first one connected

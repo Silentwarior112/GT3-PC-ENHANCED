@@ -1,4 +1,4 @@
-/* ui_text.cpp - GT3 PC's own interface in other languages (ui_text.h).
+/* ui_text.cpp - Open Tourist 3's own interface in other languages (ui_text.h).
  * PC (2026-11-16). */
 #include "platform/ui_text.h"
 #include "platform/log.h"

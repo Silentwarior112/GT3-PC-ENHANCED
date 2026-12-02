@@ -1,4 +1,4 @@
-/* screenshot.h - screenshots of GT3 PC (PC 2026-11-15, user request: "Screenshot
+/* screenshot.h - screenshots of Open Tourist 3 (PC 2026-11-15, user request: "Screenshot
  * hotkey that takes a snapshot of the internal resolution and saves it to a
  * screenshots folder.  Also an option to take a screenshot in the F2 menu";
  * docs/renderer.md "Screenshots").

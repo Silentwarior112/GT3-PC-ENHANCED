@@ -1,4 +1,4 @@
-/* main.cpp - the entry point of GT3 PC.
+/* main.cpp - the entry point of Open Tourist 3.
  *
  * On the PS2 the bootstrap loaded CORE.GT3 and crt0 ran its main on the
  * main thread.  Here WinMain opens the log, finds the game files, opens the
@@ -158,7 +158,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
         MoveFileExA(exe, prev, MOVEFILE_REPLACE_EXISTING);
     }
     pclog::open(exe);
-    pclog::write("Gran Turismo 3 A-Spec (PC)");
+    pclog::write("Open Tourist 3 (PC)");
     for (int i = 1; i < argc; i++)
         if (strcmp(argv[i], kNewGame) == 0) {
             system_menu::set_new_game_run();
@@ -178,13 +178,13 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
             std::wstring w((size_t)MultiByteToWideChar(CP_UTF8, 0, e.c_str(), (int)e.size(), nullptr, 0), L'\0');
             if (!w.empty())
                 MultiByteToWideChar(CP_UTF8, 0, e.c_str(), (int)e.size(), &w[0], (int)w.size());
-            MessageBoxW(nullptr, w.c_str(), L"Gran Turismo 3", MB_OK | MB_ICONERROR);
+            MessageBoxW(nullptr, w.c_str(), L"Open Tourist 3", MB_OK | MB_ICONERROR);
             return 1;
         }
         MessageBoxA(nullptr,
                     "The game files were not found (the data folder next to gt3pc.exe).\n\n"
-                    "Run the GT3 launcher to install them from your Gran Turismo 3 A-Spec disc image.",
-                    "Gran Turismo 3", MB_OK | MB_ICONERROR);
+                    "Run the Open Tourist 3 launcher to install them from your Gran Turismo 3 A-Spec disc image.",
+                    "Open Tourist 3", MB_OK | MB_ICONERROR);
         return 1;
     }
 
@@ -193,7 +193,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
     if (settings::debug_console())
         pclog::open_console();  /* (before the window: the game window takes the focus after it) */
     gt3media::still_cache_prepare();    /* the arcade menus' stills: no disk or decoder in the menus */
-    if (!window::create("Gran Turismo 3 A-Spec"))
+    if (!window::create("Open Tourist 3"))
         pclog::fatal("could not create the window");
     if (!gpu::init(window::handle()))
         pclog::fatal("Direct3D 11 could not start on this PC");

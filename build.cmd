@@ -1,5 +1,5 @@
 @echo off
-rem Builds GT3 PC (32-bit, MSVC + Ninja) into build\.  Extra arguments go to
+rem Builds Open Tourist 3 (32-bit, MSVC + Ninja) into build\.  Extra arguments go to
 rem "cmake --build", e.g.  build.cmd --target gt3pc
 rem The interface's translations (lang\*.po, docs\languages.md): first
 rem brought up to date with the code's strings (tools\lang_sync); then, when

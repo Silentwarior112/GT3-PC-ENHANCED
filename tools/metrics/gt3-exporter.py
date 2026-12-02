@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Expose atomic GT3 performance snapshots to Prometheus on loopback."""
+"""Expose atomic Open Tourist 3 performance snapshots to Prometheus on loopback."""
 import argparse
 import json
 import math

@@ -1,10 +1,10 @@
-# Gran Turismo 3 decompiled, ported to Windows, and enhanced.
+# Open Tourist 3
 
 <p align="center">
-  <img src="https://github.com/Silentwarior112/GT3-PC-ENHANCED/blob/main/logo.png">
+  <img src="logo.png" alt="Open Tourist 3" width="360">
 </p>
 
-Based on the `GT3 Enhanced engine` from the [Gran Turismo 3 Decompilation](https://github.com/Silentwarior112/gt3-decomp).
+[Open Tourist 3](https://github.com/portare-ch/OpenTourist3) is a standalone port for Linux and Windows. It uses the `GT3 Enhanced engine` from the [Gran Turismo 3 Decompilation](https://github.com/Silentwarior112/gt3-decomp).
 
 Thank you @MisukaM @Hatersbby for testing
 
@@ -84,7 +84,7 @@ at the output scale, and decoded textures persist in a bounded content cache.
 Set `GT3PC_VULKAN_VALIDATION=1` for diagnostic validation; leave it unset for
 performance measurements. Set `GT3PC_METRICS_FILE=/tmp/gt3pc-metrics.json` to
 enable performance collection. The [monitoring setup](tools/metrics/README.md)
-includes the dedicated **Gran Turismo 3** Grafana dashboard and exporter.
+includes the dedicated **Open Tourist 3** Grafana dashboard and exporter.
 For remote KMS diagnostics, sending `SIGUSR1` to the running game requests a
 normal game screenshot; `SIGTERM` closes it through the SDL event loop.
 
@@ -137,7 +137,7 @@ development tools are outside the default Linux build.
 # Perfect 1:1 parity with the PlayStation 2 original, only better:
 
 <p align="center">
-  <img src="https://github.com/Silentwarior112/GT3-PC-ENHANCED/blob/main/ss1.PNG">
+  <img src="ss1.PNG">
 </p>
 
 
@@ -152,7 +152,7 @@ development tools are outside the default Linux build.
 - All original graphics, reproduced more accurately and with better clarity than emulation.
 - Fully dynamic aspect ratio control: HUD and Field of view re-calibrate automatically.
 <p align="center">
-  <img src="https://github.com/Silentwarior112/GT3-PC-ENHANCED/blob/main/ss3.PNG">
+  <img src="ss3.PNG">
 </p>
 
 
@@ -161,14 +161,14 @@ development tools are outside the default Linux build.
 - True High Frame Rate support
 
 <p align="center">
-  <img src="https://github.com/Silentwarior112/GT3-PC-ENHANCED/blob/main/ss2.PNG">
+  <img src="ss2.PNG">
 </p>
 
 ### Launcher
 - The launcher is a lightweight 640x360 window that holds the settings and access to managers
 (Mods, Textures, Saves, etc.)
 <p align="center">
-  <img src="https://github.com/Silentwarior112/GT3-PC-ENHANCED/blob/main/ss6.PNG">
+  <img src="ss6.PNG">
 </p>
 
 ```
@@ -235,7 +235,7 @@ The significant features used are:
 ```
 - Options menu via the Hotkey (Default is F2 or the controller's Home Button)
 <p align="center">
-  <img src="https://github.com/Silentwarior112/GT3-PC-ENHANCED/blob/main/ss5.PNG">
+  <img src="ss5.PNG">
 </p>
 
 ```
@@ -259,7 +259,7 @@ The significant features used are:
 ```
 - Debug Camera and Look-around support with the Right Stick during racing and menus
 <p align="center">
-  <img src="https://github.com/Silentwarior112/GT3-PC-ENHANCED/blob/main/ss4.PNG">
+  <img src="ss4.PNG">
 </p>
 
 ```
@@ -353,7 +353,7 @@ text\
 ```
 - External Texture replacement system (Default hotkey is F10)
 <p align="center">
-  <img src="https://github.com/Silentwarior112/GT3-PC-ENHANCED/blob/main/ss8.PNG">
+  <img src="ss8.PNG">
 </p>
 
 ```
@@ -388,13 +388,13 @@ If you want to make an online version of this, see the plugin system below
 ```
 - Game Engine Plugins
 <p align="center">
-  <img src="https://github.com/Silentwarior112/GT3-PC-ENHANCED/blob/main/ss7.PNG">
+  <img src="ss7.PNG">
 </p>
 
 ```
-GT3 PC Enhanced supports overrides of the launcher and game executable with its engine plugin system.
+Open Tourist 3 supports overrides of the launcher and game executable with its engine plugin system.
 A custom launcher and executable can be created and integrated into the base launcher as a selectable game engine
-in it's own folder separate from the base Gran Turismo 3: A-Spec engine this project provides.
+in its own folder alongside the Open Tourist 3 engine.
 
 This allows easy support for mods that make engine changes without over-complicating the installation process.
 Because custom engines fully override the default launcher and executable, mods can have fully custom launchers

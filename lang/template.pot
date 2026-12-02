@@ -1,4 +1,4 @@
-# GT3 PC's interface text: the English strings (tools/lang_sync; not built in).
+# Open Tourist 3's interface text: the English strings (tools/lang_sync; not built in).
 msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -820,7 +820,7 @@ msgid "Not converted: %s."
 msgstr ""
 
 #: src/launcher/engines.cpp
-msgid "Gran Turismo 3 PC Enhanced - Engine Selector"
+msgid "Open Tourist 3 - Engine Selector"
 msgstr ""
 
 #: src/launcher/engines.cpp
@@ -2222,7 +2222,7 @@ msgid "Open dum&ps folder"
 msgstr ""
 
 #: src/launcher/ui.cpp
-msgid "Gran Turismo 3 A-Spec - Launcher"
+msgid "Open Tourist 3 - Launcher"
 msgstr ""
 
 #: src/launcher/ui.cpp
@@ -6065,7 +6065,7 @@ msgid "CLOSE"
 msgstr ""
 
 #: src/platform/settings_menu.cpp
-msgid "GT3 PC SETTINGS"
+msgid "OPEN TOURIST 3 SETTINGS"
 msgstr ""
 
 #: src/platform/settings_menu.cpp

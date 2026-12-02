@@ -19,7 +19,7 @@ struct Progress:install::Listener {
 };
 void help()
 {
-    puts("GT3 native Linux launcher\n"
+    puts("Open Tourist 3 Linux launcher\n"
          "  gt3launcher --install <disc.iso|disc.chd> [--data-root <folder>] [--play]\n"
          "  gt3launcher --disc <disc.iso|disc.chd> [--data-root <folder>] [--play]\n"
          "  gt3launcher --play [--data <installed data folder>]\n\n"

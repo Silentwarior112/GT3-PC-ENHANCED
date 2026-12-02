@@ -1,5 +1,5 @@
 /* pc_prelude.h - force-included (/FI) into every game and engine translation
- * unit of GT3 PC.
+ * unit of Open Tourist 3.
  *
  * The decompiled code is GNU C++ (egcs / GCC 14).  MSVC reads it with these
  * few spellings mapped; everything with a meaning (alignment, packing, VU0 /

@@ -89,7 +89,7 @@ std::string to_ansi(const std::wstring &s)
     return a;
 }
 
-std::wstring engine_name(const std::wstring &engineFolder, bool shared)
+std::wstring engine_name(const std::wstring &engineFolder, bool shared, const wchar_t *defaultName)
 {
     /* (engines.cpp name_of's reading: UTF-8, a BOM skipped, the first line
      * without its trailing spaces, at most 80 characters) */
@@ -114,7 +114,7 @@ std::wstring engine_name(const std::wstring &engineFolder, bool shared)
         }
     }
     if (!shared)
-        return kOwnName;
+        return defaultName;
     const size_t slash = folder.find_last_of(L"\\/");
     return slash == std::wstring::npos ? folder : folder.substr(slash + 1);
 }
@@ -122,7 +122,8 @@ std::wstring engine_name(const std::wstring &engineFolder, bool shared)
 std::wstring saves_dir(const std::wstring &sharedFolder, const std::wstring &engineFolder)
 {
     const bool shared = _wcsicmp(with_slash(sharedFolder).c_str(), with_slash(engineFolder).c_str()) != 0;
-    std::wstring name = engine_name(engineFolder, shared), folder;
+    // The original directory name identifies existing memory cards across upgrades.
+    std::wstring name = engine_name(engineFolder, shared, L"Gran Turismo 3 A-Spec"), folder;
     for (wchar_t c : name) {
         const std::wstring one(1, c);
         folder += bad_char(c) || !ansi_keeps(one) ? L'_' : c;

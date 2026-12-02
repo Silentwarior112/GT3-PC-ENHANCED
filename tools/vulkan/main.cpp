@@ -85,7 +85,7 @@ int main(int argc,char **argv)
         if(!SDL_Init(SDL_INIT_VIDEO))throw std::runtime_error(SDL_GetError());
         auto display=SDL_GetPrimaryDisplay();SDL_DisplayMode mode;
         if(!SDL_GetClosestFullscreenDisplayMode(display,1920,1080,60,false,&mode))throw std::runtime_error(SDL_GetError());
-        window=SDL_CreateWindow("GT3 native Vulkan 1.4",mode.w,mode.h,SDL_WINDOW_VULKAN);
+        window=SDL_CreateWindow("Open Tourist 3 Vulkan 1.4",mode.w,mode.h,SDL_WINDOW_VULKAN);
         if(!window || !SDL_SetWindowFullscreenMode(window,&mode) || !SDL_SetWindowFullscreen(window,true))throw std::runtime_error(SDL_GetError());
         SDL_HideCursor();
         gt3vk::Context context;context.init(window,validation);

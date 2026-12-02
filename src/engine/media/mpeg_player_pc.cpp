@@ -1,5 +1,5 @@
 /* mpeg_player_pc.cpp - the G002 MPEG player's interface on the native
- * decoder (GT3 PC; replaces mpeg_player.c, ipu.c, ipu_image.c and
+ * decoder (Open Tourist 3; replaces mpeg_player.c, ipu.c, ipu_image.c and
  * dma_util.c, 0x0025F390..0x00265530).
  *
  * mpegif (T529) drives the player through the functions of

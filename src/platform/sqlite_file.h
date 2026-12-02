@@ -1,4 +1,4 @@
-/* sqlite_file.h - an SQLite database file read through SQLite itself (GT3 PC;
+/* sqlite_file.h - an SQLite database file read through SQLite itself (Open Tourist 3;
  * game/app/pc_data_file.h, docs/database.md "While an editor has it open").
  *
  * The game builds its tables from a database's bytes in memory

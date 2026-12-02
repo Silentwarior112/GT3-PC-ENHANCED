@@ -1,4 +1,4 @@
-/* pad_pc.cpp - the controller library of GT3 PC (Sony's libpad API).
+/* pad_pc.cpp - the controller library of Open Tourist 3 (Sony's libpad API).
  *
  * On the PS2, libpad talked to the padman IOP module, which polled the
  * controllers over SIO2 and DMA'd their answers to the EE; the engine's pad

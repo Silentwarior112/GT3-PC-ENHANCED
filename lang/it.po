@@ -1,4 +1,4 @@
-# GT3 PC's interface text (src/platform/ui_text.h): it.
+# Open Tourist 3's interface text (src/platform/ui_text.h): it.
 # Brought up to date by every build (tools/lang_sync); the translations are edited here (msgstr).
 msgid ""
 msgstr ""
@@ -833,8 +833,8 @@ msgid "Not converted: %s."
 msgstr "Non convertiti: %s."
 
 #: src/launcher/engines.cpp
-msgid "Gran Turismo 3 PC Enhanced - Engine Selector"
-msgstr "Gran Turismo 3 PC Enhanced - Selezione motore"
+msgid "Open Tourist 3 - Engine Selector"
+msgstr "Open Tourist 3 - Selezione motore"
 
 #: src/launcher/engines.cpp
 msgid "Not found (%s, %s): %s"
@@ -2268,8 +2268,8 @@ msgid "Open dum&ps folder"
 msgstr "Apri cartella &dump"
 
 #: src/launcher/ui.cpp
-msgid "Gran Turismo 3 A-Spec - Launcher"
-msgstr "Gran Turismo 3 A-Spec - Launcher"
+msgid "Open Tourist 3 - Launcher"
+msgstr "Open Tourist 3 - Launcher"
 
 #: src/launcher/ui.cpp
 msgid "Play"
@@ -6437,8 +6437,8 @@ msgid "CLOSE"
 msgstr "CHIUDI"
 
 #: src/platform/settings_menu.cpp
-msgid "GT3 PC SETTINGS"
-msgstr "IMPOSTAZIONI GT3 PC"
+msgid "OPEN TOURIST 3 SETTINGS"
+msgstr "IMPOSTAZIONI OPEN TOURIST 3"
 
 #: src/platform/settings_menu.cpp
 msgid "CHANGES APPLY AT ONCE, SAVED IN GT3PC.INI."

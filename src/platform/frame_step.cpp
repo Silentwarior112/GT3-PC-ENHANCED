@@ -1,4 +1,4 @@
-/* frame_step.cpp - the tick step of GT3 PC (frame_step.h). */
+/* frame_step.cpp - the tick step of Open Tourist 3 (frame_step.h). */
 #include "platform/frame_step.h"
 #include "platform/input_map.h"
 #include "platform/log.h"

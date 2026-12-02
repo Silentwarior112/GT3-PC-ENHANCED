@@ -1,4 +1,4 @@
-/* paths.h - where GT3 PC finds its files.
+/* paths.h - where Open Tourist 3 finds its files.
  *
  * The game folder is the folder of the executable.  The game files are
  * loose in a data folder of it, one per version - data_US (the USA disc and

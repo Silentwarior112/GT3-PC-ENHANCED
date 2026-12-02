@@ -1,4 +1,4 @@
-/* audio.cpp - the sound output of GT3 PC (audio.h): kernel streaming, WASAPI
+/* audio.cpp - the sound output of Open Tourist 3 (audio.h): kernel streaming, WASAPI
  * as the fallback. */
 #include "platform/audio.h"
 

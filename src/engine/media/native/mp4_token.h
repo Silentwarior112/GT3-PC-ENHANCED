@@ -1,4 +1,4 @@
-/* mp4_token.h - an MP4 movie's units on the PSS path (GT3 PC; docs/movies.md
+/* mp4_token.h - an MP4 movie's units on the PSS path (Open Tourist 3; docs/movies.md
  * "MP4 movies").
  *
  * mpegif (T529) feeds the player 4 KB units, each one video PES packet; an

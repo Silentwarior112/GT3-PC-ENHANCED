@@ -1,4 +1,4 @@
-/* overlay.cpp - drawing over the picture for GT3 PC's own panels
+/* overlay.cpp - drawing over the picture for Open Tourist 3's own panels
  * (overlay.h).  The frame time monitor's drawing, shared. */
 #include "platform/overlay.h"
 #include "platform/overlay_font.h"                /* PC (2026-11-16): the font's tables */

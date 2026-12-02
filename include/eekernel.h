@@ -1,4 +1,4 @@
-/* eekernel.h - the EE kernel calls the game and the engine make (GT3 PC).
+/* eekernel.h - the EE kernel calls the game and the engine make (Open Tourist 3).
  *
  * On the PS2 these were syscalls of Sony's libkernl.  The port implements
  * them natively in src/platform/ee_kernel.cpp on top of its scheduler, with

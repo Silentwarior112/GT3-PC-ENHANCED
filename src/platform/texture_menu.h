@@ -1,5 +1,5 @@
 /* texture_menu.h - PC (2026-11-13, no original): the texture interface of
- * GT3 PC, a small panel in the picture's top left corner for the texture
+ * Open Tourist 3, a small panel in the picture's top left corner for the texture
  * replacements (engine/pgl/native/pgl_texrepl.h; gt3pc.ini [Textures],
  * platform/settings.h).
  *

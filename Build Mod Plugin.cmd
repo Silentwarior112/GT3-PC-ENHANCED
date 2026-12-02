@@ -1,5 +1,5 @@
 @echo off
-rem Builds GT3 PC as build.cmd does, then packages the build as an engine plugin:
+rem Builds Open Tourist 3 as build.cmd does, then packages the build as an engine plugin:
 rem ONE folder holding what swaps the game's engine - this tree's launcher and
 rem game (gt3launcher.exe, gt3pc.exe, and SDL3.dll, which both load) and
 rem engine.txt, the name the launcher's engine selector lists it by.
@@ -7,7 +7,7 @@ rem
 rem     "Build Mod Plugin.cmd" [name]
 rem
 rem name: the engine's name and its folder's, build\plugins\<name> (default
-rem "GT3 PC Mod").  The folder is what a user adds in the launcher's engine
+rem "Open Tourist 3 Mod").  The folder is what a user adds in the launcher's engine
 rem selector (Add engine...).  The same programs run as an engine there - the
 rem selector starts the folder's launcher with --engine --shared <its own
 rem folder>, so the settings (gt3pc.ini) are the user's one file - and by
@@ -26,7 +26,7 @@ setlocal
 set "ROOT=%~dp0"
 set "NAME=%~1"
 set "NAMED=1"
-if "%NAME%"=="" set "NAMED=" & set "NAME=GT3 PC Mod"
+if "%NAME%"=="" set "NAMED=" & set "NAME=Open Tourist 3 Mod"
 call "%ROOT%build.cmd"
 if errorlevel 1 set "RESULT=1" & goto end
 set "OUT=%ROOT%build\plugins\%NAME%"

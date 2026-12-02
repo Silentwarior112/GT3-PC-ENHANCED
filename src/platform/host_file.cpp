@@ -1,4 +1,4 @@
-/* host_file.cpp - "host:" files of GT3 PC (host_file.h). */
+/* host_file.cpp - "host:" files of Open Tourist 3 (host_file.h). */
 #include "platform/host_file.h"
 #include "platform/disc_image.h"                /* PC (2026-11-14): a disc image's volume under the data folder */
 #include "platform/log.h"

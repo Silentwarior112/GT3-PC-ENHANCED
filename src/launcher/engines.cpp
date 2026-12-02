@@ -18,9 +18,9 @@ namespace {
 const wchar_t kSection[] = L"Engines";
 const wchar_t kIni[] = L"gt3pc.ini";
 const wchar_t kClassName[] = L"GT3EngineSelector";
-const wchar_t kTitle[] = N_(L"Gran Turismo 3 PC Enhanced - Engine Selector");
-const wchar_t kAppName[] = L"Gran Turismo 3 A-Spec";
-const wchar_t kOwnName[] = L"Gran Turismo 3 A-Spec";
+const wchar_t kTitle[] = N_(L"Open Tourist 3 - Engine Selector");
+const wchar_t kAppName[] = L"Open Tourist 3";
+const wchar_t kOwnName[] = L"Open Tourist 3";
 
 /* Layout, in 96-DPI units. */
 constexpr int kClientW = 560, kClientH = 300, kMargin = 14;

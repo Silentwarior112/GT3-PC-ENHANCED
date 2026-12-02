@@ -1,4 +1,4 @@
-﻿# GT3 PC: the game, the engine, the platform layer and the executable.
+﻿# Open Tourist 3: the game, the engine, the platform layer and the executable.
 
 # Options shared by the decompiled code (game and kept engine files):
 # /FI: MSVC spellings of the decomp's GNU C++ and the C library mapping

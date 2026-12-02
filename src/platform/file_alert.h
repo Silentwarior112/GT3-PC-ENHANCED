@@ -1,4 +1,4 @@
-/* file_alert.h - the pop-up of files in use by another program (GT3 PC;
+/* file_alert.h - the pop-up of files in use by another program (Open Tourist 3;
  * game/app/pc_data_file.h).
  *
  * A Windows message box on a thread of its own: the game goes on waiting for

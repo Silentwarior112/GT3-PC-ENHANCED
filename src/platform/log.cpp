@@ -1,4 +1,4 @@
-/* log.cpp - the GT3 PC log (log.h). */
+/* log.cpp - the Open Tourist 3 log (log.h). */
 #include "platform/log.h"
 
 #include <windows.h>
@@ -58,7 +58,7 @@ void open_console()
     std::lock_guard<std::mutex> lock(g_mutex);
     if (g_console || !AllocConsole())
         return;
-    SetConsoleTitleW(L"Gran Turismo 3 A-Spec - debug output");
+    SetConsoleTitleW(L"Open Tourist 3 - debug output");
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCtrlHandler(console_ctrl, TRUE);
     /* a long scrollback; no close button, no mouse selection (above) */
@@ -134,7 +134,7 @@ void fatal(const char *fmt, ...)
     vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
     write("FATAL: %s", buf);
-    MessageBoxA(nullptr, buf, "Gran Turismo 3", MB_OK | MB_ICONERROR);
+    MessageBoxA(nullptr, buf, "Open Tourist 3", MB_OK | MB_ICONERROR);
     ExitProcess(1);
 }
 

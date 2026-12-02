@@ -1,4 +1,4 @@
-/* system_menu.cpp - the Esc menu of GT3 PC (system_menu.h). */
+/* system_menu.cpp - the Esc menu of Open Tourist 3 (system_menu.h). */
 #include "platform/system_menu.h"
 #include "platform/gamepad.h"
 #include "platform/input_map.h"
@@ -203,7 +203,7 @@ void build(int bw, int bh)
 
     const float x0 = px + pad, x1 = px + pw - pad;
     float y = py + pad;
-    overlay::text(x0, y, s, "GT3 PC", kTitle);
+    overlay::text(x0, y, s, "Open Tourist 3", kTitle);
     char key[32];
     input_map::hotkey_text(input_map::kHotSystemMenu, key, sizeof(key));
     overlay::text(x1 - overlay::text_width(key, s), y, s, key, kHint);

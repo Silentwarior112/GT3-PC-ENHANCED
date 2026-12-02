@@ -1,4 +1,4 @@
-/* scheduler.cpp - the game threads of GT3 PC (scheduler.h).
+/* scheduler.cpp - the game threads of Open Tourist 3 (scheduler.h).
  *
  * One mutex guards everything.  g_running is the game thread that holds the
  * CPU; every other game thread waits on its own condition variable until

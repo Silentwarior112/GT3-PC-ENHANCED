@@ -1,4 +1,4 @@
-/* paths.cpp - where GT3 PC finds its files (paths.h). */
+/* paths.cpp - where Open Tourist 3 finds its files (paths.h). */
 #include "platform/paths.h"
 #include "platform/disc_image.h"
 #include "platform/log.h"

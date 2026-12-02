@@ -1,4 +1,4 @@
-/* pc_static_init.h - the static initialisers of the PS2 build (GT3 PC).
+/* pc_static_init.h - the static initialisers of the PS2 build (Open Tourist 3).
  *
  * The PS2 program ran its static initialisers from collect2's
  * __CTOR_LIST__: the compiler's own (objects with constructors, which the

@@ -1,5 +1,5 @@
 @echo off
-rem GT3 PC diagnosis on:
+rem Open Tourist 3 diagnosis on:
 set GT3PC_PGL_ALPHA_LOG=1
 start "" /wait "%~dp0build\bin\gt3pc.exe"
 if not exist "%~dp0diag" mkdir "%~dp0diag"

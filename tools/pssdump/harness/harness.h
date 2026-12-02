@@ -1,4 +1,4 @@
-/* harness.h - pssgame, the movie path of GT3 PC driven as the game drives
+/* harness.h - pssgame, the movie path of Open Tourist 3 driven as the game drives
  * it, without the renderer: the decompiled side (movie_game.cpp: what
  * MenuBgMovie / play_movie do with mpegif, compiled like the game) and the
  * native side (pssgame.cpp: the platform, the volume, frame dumps) talk

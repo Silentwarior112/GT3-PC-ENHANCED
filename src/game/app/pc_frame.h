@@ -1,4 +1,4 @@
-/* pc_frame.h - the dynamic frame rate of GT3 PC (no original; docs/ROADMAP.md
+/* pc_frame.h - the dynamic frame rate of Open Tourist 3 (no original; docs/ROADMAP.md
  * item 9, docs/renderer.md "Frame rate").
  *
  * The game keeps its fixed 59.94 Hz tick: the render thread (T002) runs the

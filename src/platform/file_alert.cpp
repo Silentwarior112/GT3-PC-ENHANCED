@@ -36,7 +36,7 @@ std::string text_of(const std::vector<std::string> &files)
 unsigned __stdcall box_thread(void *)
 {
     g_threadId = GetCurrentThreadId();
-    MessageBoxA(nullptr, g_text.c_str(), "Gran Turismo 3", MB_OK | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND);
+    MessageBoxA(nullptr, g_text.c_str(), "Open Tourist 3", MB_OK | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND);
     return 0;
 }
 

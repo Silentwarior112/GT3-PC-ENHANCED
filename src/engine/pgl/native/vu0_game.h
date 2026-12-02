@@ -1,5 +1,5 @@
 /* vu0_game.h - the VU0 macro-mode, EE FPU and MMI operations of the game's
- * inline assembly, as plain C++ (GT3 PC).
+ * inline assembly, as plain C++ (Open Tourist 3).
  *
  * Outside pgl, the game and two engine files reached into VU0 themselves
  * with macro-mode asm: the rigid bodies (T167) keep the body matrix in

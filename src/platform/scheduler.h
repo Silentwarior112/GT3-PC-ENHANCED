@@ -1,4 +1,4 @@
-/* scheduler.h - the game threads of GT3 PC.
+/* scheduler.h - the game threads of Open Tourist 3.
  *
  * The game was written for the EE kernel: one CPU, threads with priorities
  * 0..127 (lower runs first), a running thread keeps the CPU until it blocks

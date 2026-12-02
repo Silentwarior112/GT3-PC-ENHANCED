@@ -1,4 +1,4 @@
-/* frame_step.h - the tick step of GT3 PC: the game paused, advanced one
+/* frame_step.h - the tick step of Open Tourist 3: the game paused, advanced one
  * 59.94 Hz tick at a time (docs/renderer.md "Tick step").
  *
  *   F5   running: pause; paused: one tick more (held: its autorepeat steps)

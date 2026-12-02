@@ -1,4 +1,4 @@
-/* main.cpp - gt3launcher.exe: the GT3 PC launcher.
+/* main.cpp - gt3launcher.exe: the Open Tourist 3 launcher.
  *
  * Without arguments it shows the launcher window (ui.cpp).  With --install
  * it installs the game files (the data folder) from a disc image without a
@@ -46,7 +46,7 @@ namespace {
 enum ExitCode { kOk = 0, kFailed = 1, kWrongDisc = 2, kCancelled = 3, kUsage = 4 };
 
 const wchar_t kUsageText[] =
-    L"Gran Turismo 3 A-Spec launcher\n"
+    L"Open Tourist 3 launcher\n"
     L"\n"
     L"  gt3launcher.exe\n"
     L"      the launcher window\n"
@@ -204,7 +204,7 @@ int run_install(const std::wstring &source, bool from_volume, const std::wstring
     if (out.available())
         out.write(message + L"\n");
     else
-        MessageBoxW(nullptr, message.c_str(), L"Gran Turismo 3 A-Spec", MB_OK | (code == kOk ? MB_ICONINFORMATION : MB_ICONERROR));
+        MessageBoxW(nullptr, message.c_str(), L"Open Tourist 3", MB_OK | (code == kOk ? MB_ICONINFORMATION : MB_ICONERROR));
     return code;
 }
 
@@ -226,7 +226,7 @@ int usage(const std::wstring &error)
     if (out.available())
         out.write(text);
     else
-        MessageBoxW(nullptr, text.c_str(), L"Gran Turismo 3 A-Spec", MB_OK | (error.empty() ? MB_ICONINFORMATION : MB_ICONERROR));
+        MessageBoxW(nullptr, text.c_str(), L"Open Tourist 3", MB_OK | (error.empty() ? MB_ICONINFORMATION : MB_ICONERROR));
     return error.empty() ? kOk : kUsage;
 }
 
@@ -283,7 +283,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int show)
                 MessageBoxW(nullptr,
                             (trf(L"The engine's launcher could not be started: %s.", error.c_str()) + L"\n\n" + launcher)
                                 .c_str(),
-                            L"Gran Turismo 3 A-Spec", MB_OK | MB_ICONERROR);
+                            L"Open Tourist 3", MB_OK | MB_ICONERROR);
             }
             shared.clear();
         }

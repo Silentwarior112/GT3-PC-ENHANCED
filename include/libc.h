@@ -1,4 +1,4 @@
-/* libc.h - the C library as the game and the engine use it (GT3 PC).
+/* libc.h - the C library as the game and the engine use it (Open Tourist 3).
  *
  * On the PS2, malloc / free / realloc / calloc / memalign were Polyphony's
  * pdistd allocator (engine/pdistd T532: one heap, 16-byte aligned blocks, a

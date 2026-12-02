@@ -1,6 +1,6 @@
 {
   "uid": "gran-turismo-3",
-  "title": "Gran Turismo 3",
+  "title": "Open Tourist 3",
   "tags": [
     "gt3",
     "linux",
@@ -16,7 +16,7 @@
     "from": "now-15m",
     "to": "now"
   },
-  "description": "Native Linux GT3 renderer and runtime performance. CPU wall times, not GPU timestamps.",
+  "description": "Open Tourist 3 Linux renderer and runtime performance. CPU wall times, not GPU timestamps.",
   "templating": {
     "list": [
       {

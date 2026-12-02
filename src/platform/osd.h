@@ -1,4 +1,4 @@
-/* osd.h - a short message over the picture of GT3 PC (docs/renderer.md "Replay
+/* osd.h - a short message over the picture of Open Tourist 3 (docs/renderer.md "Replay
  * speed"): at the top centre, for 2 s of real time, the latest in place of the
  * last.  Drawn with the panels (platform/overlay.h), over whatever the game
  * shows.  No Windows headers: game code can include it. */

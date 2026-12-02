@@ -1,4 +1,4 @@
-# Gets a machine ready to build GT3 PC (run by setup.cmd).  The build needs
+# Gets a machine ready to build Open Tourist 3 (run by setup.cmd).  The build needs
 # the 32-bit (x86) MSVC tools, CMake + Ninja (Visual Studio's "C++ CMake
 # tools for Windows") and a Windows SDK with Direct3D 11.  They come from an
 # installed Visual Studio 2022 / 2026 (any edition, Build Tools included; the

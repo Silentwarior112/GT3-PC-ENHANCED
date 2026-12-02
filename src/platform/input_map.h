@@ -1,4 +1,4 @@
-/* input_map.h - the control mappings of GT3 PC (gt3pc.ini [Controller1],
+/* input_map.h - the control mappings of Open Tourist 3 (gt3pc.ini [Controller1],
  * [Controller2], [Wheel1], [Wheel2], [DebugCamera]).
  *
  * Shared by the game and the launcher (no SDL, no game headers): the

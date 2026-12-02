@@ -1,4 +1,4 @@
-/* frame_monitor.cpp - the frame time monitor of GT3 PC (frame_monitor.h). */
+/* frame_monitor.cpp - the frame time monitor of Open Tourist 3 (frame_monitor.h). */
 #include "platform/frame_monitor.h"
 #include "platform/gpu.h"
 #include "platform/overlay.h"

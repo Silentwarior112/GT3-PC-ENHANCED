@@ -1,4 +1,4 @@
-/* pc_units.h - the units the game shows in GT3 PC (the settings [Game]
+/* pc_units.h - the units the game shows in Open Tourist 3 (the settings [Game]
  * SpeedUnit / PowerUnit / TorqueUnit: platform/settings.h; the settings
  * menu, the launcher's Game tab).  No original: new PC code
  * (docs/units.md).

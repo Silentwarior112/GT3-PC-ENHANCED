@@ -1,4 +1,4 @@
-/* overlay.h - drawing over the picture for GT3 PC's own panels (the frame
+/* overlay.h - drawing over the picture for Open Tourist 3's own panels (the frame
  * time monitor, the settings menu): coloured rectangles and a 5 x 7 pixel
  * font, in back buffer pixels, drawn on the back buffer just before Present
  * with its own D3D objects (the renderer forgets its bindings after).  No

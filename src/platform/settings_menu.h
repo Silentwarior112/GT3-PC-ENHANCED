@@ -1,4 +1,4 @@
-/* settings_menu.h - the in-game settings menu of GT3 PC.
+/* settings_menu.h - the in-game settings menu of Open Tourist 3.
  *
  * F2 (the SettingsMenu hotkey, platform/input_map.h; or a tap of a
  * controller's Guide button, platform/gamepad.h) shows or hides it in the

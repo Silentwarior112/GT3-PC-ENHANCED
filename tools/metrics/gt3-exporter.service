@@ -1,5 +1,5 @@
 [Unit]
-Description=Gran Turismo 3 performance metrics exporter (loopback)
+Description=Open Tourist 3 performance metrics exporter (loopback)
 
 [Service]
 ExecStart=/usr/bin/python3 %h/.local/share/gt3pc-metrics/gt3-exporter.py --snapshot /tmp/gt3pc-metrics.json --listen 127.0.0.1:9470

@@ -38,7 +38,7 @@ std::atomic<int> replay_status{0};
 int video_info()
 {
     bool kms=false,other=false;
-    puts("GT3 PC native Linux video backends:");
+    puts("Open Tourist 3 native Linux video backends:");
     for(int i=0;i<SDL_GetNumVideoDrivers();i++){
         auto driver=SDL_GetVideoDriver(i);printf("  %s\n",driver);
         if(strcmp(driver,"kmsdrm")==0)kms=true;else other=true;
@@ -106,7 +106,7 @@ void renderer_test()
     gpu::clear(clear);
     if(!overlay::begin())pclog::fatal("renderer test: overlay initialization failed");
     overlay::rect(32,32,440,100,overlay::rgba(20,40,70,255));
-    overlay::text(48,55,3,"GT3 PC / NATIVE LINUX",overlay::rgba(240,245,255,255));
+    overlay::text(48,55,3,"OPEN TOURIST 3 / NATIVE LINUX",overlay::rgba(240,245,255,255));
     overlay::end(backbuffer);
     unsigned width,height;
     int outputWidth,outputHeight;gpu::backbuffer_size(&outputWidth,&outputHeight);
@@ -128,7 +128,7 @@ int main(int argc,char **argv)
     bool test=false;
     char *replay=nullptr;
     for(int i=1;i<argc;i++){
-        if(strcmp(argv[i],"--help")==0){puts("GT3 PC (native Linux, KMS/DRM only)\nRun from an active text console with DRM master and input-device access.\n  --data <folder>       installed game data\n  --shared <folder>     settings directory\n  --new-game            skip save autoload\n  --video-info          list built video backends and DRM devices\n  --renderer-test       draw and present a KMS test frame\n  --test-replay <file>  play a recorded replay from the disc\n  --run-for <seconds>   close after a bounded test run\n  --capture-on-exit     request a screenshot before the test ends");return 0;}
+        if(strcmp(argv[i],"--help")==0){puts("Open Tourist 3 (native Linux, KMS/DRM only)\nRun from an active text console with DRM master and input-device access.\n  --data <folder>       installed game data\n  --shared <folder>     settings directory\n  --new-game            skip save autoload\n  --video-info          list built video backends and DRM devices\n  --renderer-test       draw and present a KMS test frame\n  --test-replay <file>  play a recorded replay from the disc\n  --run-for <seconds>   close after a bounded test run\n  --capture-on-exit     request a screenshot before the test ends");return 0;}
         if(strcmp(argv[i],"--test-replay")==0){
             if(i+1==argc || !argv[i+1][0] || argv[i+1][0]=='-'){fputs("--test-replay requires a disc file\n",stderr);return 2;}
             replay=argv[++i];
@@ -148,12 +148,12 @@ int main(int argc,char **argv)
     bool data=paths::init(argc,argv);
     if(!data && !test){fprintf(stderr,"%s\n",paths::init_error().c_str());return 1;}
     std::error_code ec;std::filesystem::rename(paths::game_dir()+"gt3pc.log",paths::game_dir()+"gt3pc.prev.log",ec);
-    pclog::open((paths::game_dir()+"gt3pc.log").c_str());pclog::write("Gran Turismo 3 A-Spec (native Linux)");
+    pclog::open((paths::game_dir()+"gt3pc.log").c_str());pclog::write("Open Tourist 3 (native Linux)");
     uint32_t heapSize;heap_arena(&heapSize);
     for(int i=1;i<argc;i++)if(strcmp(argv[i],"--new-game")==0)system_menu::set_new_game_run();
     settings::load();sched::init();
     if(!test){play_time::start();gt3media::still_cache_prepare();}
-    if(!window::create("Gran Turismo 3 A-Spec"))pclog::fatal("Could not open the KMS/DRM display: %s. Run from an active text console with DRM master and input-device access.",SDL_GetError());
+    if(!window::create("Open Tourist 3"))pclog::fatal("Could not open the KMS/DRM display: %s. Run from an active text console with DRM master and input-device access.",SDL_GetError());
     if(!gpu::init(window::handle()))pclog::fatal("could not initialize the native Vulkan renderer");
     std::thread diagnostic;
     if(test)diagnostic=std::thread(renderer_test);

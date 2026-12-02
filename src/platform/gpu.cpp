@@ -1,4 +1,4 @@
-/* gpu.cpp - the Direct3D 11 device of GT3 PC (gpu.h). */
+/* gpu.cpp - the Direct3D 11 device of Open Tourist 3 (gpu.h). */
 #include "platform/gpu.h"
 #include "platform/frame_monitor.h"
 #include "platform/frame_pacing.h"

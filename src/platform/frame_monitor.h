@@ -1,4 +1,4 @@
-/* frame_monitor.h - the frame time monitor of GT3 PC.
+/* frame_monitor.h - the frame time monitor of Open Tourist 3.
  *
  * F3 cycles it off, simple, detailed, verbose (the settings menu sets it
  * too), over the top left corner of the picture.  Simple: the frame rate, the mean

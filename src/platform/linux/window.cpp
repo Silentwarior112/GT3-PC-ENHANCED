@@ -241,7 +241,7 @@ HWND create_screen(int x,int y,int w,int h)
     SDL_Window *screen=nullptr;
     on_main([&] {
         auto props=SDL_CreateProperties();
-        SDL_SetStringProperty(props,SDL_PROP_WINDOW_CREATE_TITLE_STRING,"Gran Turismo 3 A-Spec");
+        SDL_SetStringProperty(props,SDL_PROP_WINDOW_CREATE_TITLE_STRING,"Open Tourist 3");
         SDL_SetNumberProperty(props,SDL_PROP_WINDOW_CREATE_X_NUMBER,x);
         SDL_SetNumberProperty(props,SDL_PROP_WINDOW_CREATE_Y_NUMBER,y);
         SDL_SetNumberProperty(props,SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER,w);

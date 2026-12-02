@@ -1,4 +1,4 @@
-/* log.h - the GT3 PC log: gt3pc.log next to the program, the debugger's
+/* log.h - the Open Tourist 3 log: gt3pc.log next to the program, the debugger's
  * output window, and the console when there is one.  The game's printf
  * (the PS2 debug TTY) goes here too. */
 #pragma once

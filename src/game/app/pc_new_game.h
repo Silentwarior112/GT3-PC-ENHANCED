@@ -1,4 +1,4 @@
-/* pc_new_game.h - what a new game and a loaded one get in GT3 PC (the
+/* pc_new_game.h - what a new game and a loaded one get in Open Tourist 3 (the
  * settings: platform/settings.h [Game] StartingCredits, the launcher's
  * Debug tab's [Debug] FillGarage / FillMoney / UnlockArcade /
  * UnlockLicenses).  No original: new PC code (docs/game_start.md).

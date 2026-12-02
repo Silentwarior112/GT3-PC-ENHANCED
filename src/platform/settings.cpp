@@ -1,4 +1,4 @@
-/* settings.cpp - the settings of GT3 PC (settings.h). */
+/* settings.cpp - the settings of Open Tourist 3 (settings.h). */
 #include "platform/settings.h"
 #include "platform/hud_colors.h"
 #include "platform/input_map.h"
@@ -438,7 +438,7 @@ void load()
         pclog::write("settings: language %s", language_name(v));
     }
     {
-        /* PC (2026-11-16): GT3 PC's own text (platform/ui_text.h) */
+        /* PC (2026-11-16): Open Tourist 3's own text (platform/ui_text.h) */
         char lang[32] = "";
         GetPrivateProfileStringA("Interface", "Language", "auto", lang, sizeof(lang), ini_path().c_str());
         const int v = ui_text::from_value(lang);

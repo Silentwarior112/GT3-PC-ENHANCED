@@ -1,5 +1,5 @@
 /* G000_collect2_ctors.h - the PS2 start-up code (crt0, collect2's lists)
- * (GT3 PC).
+ * (Open Tourist 3).
  *
  * On the PS2, crt0 cleared .bss, set $gp, made the main thread and ran
  * main; collect2's lists ran the static constructors.  In the port the C++

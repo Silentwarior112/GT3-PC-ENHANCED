@@ -641,7 +641,7 @@ struct Emitter {
 
     void layout(const Layout &l, const std::string &name, uint32_t textures)
     {
-        out += "// Gran Turismo 3 menu layout " + name + " (written from " + name +
+        out += "// Open Tourist 3 menu layout " + name + " (written from " + name +
                ".pmb by tools/menulayout); its\n// textures are in the .tex file of its name (" +
                std::to_string(textures) +
                (textures == 1 ? " texture" : " textures") +

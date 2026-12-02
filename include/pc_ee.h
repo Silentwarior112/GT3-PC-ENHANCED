@@ -1,4 +1,4 @@
-/* pc_ee.h - EE conversions that MSVC does differently (GT3 PC).
+/* pc_ee.h - EE conversions that MSVC does differently (Open Tourist 3).
  *
  * egcs compiled a float -> unsigned conversion for the R5900 as a call of
  * libgcc's fptoui (0x0027AEA0, fp-bit's float_to_usi = __fixunssfsi,

@@ -1,4 +1,4 @@
-/* resource.h - resource ids of the GT3 PC executables. */
+/* resource.h - resource ids of the Open Tourist 3 executables. */
 #pragma once
 
 #define IDI_GT3PC 101

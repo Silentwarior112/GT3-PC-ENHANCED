@@ -1,4 +1,4 @@
-/* media_services.h - the native movie / IPU services of GT3 PC, as plain C
+/* media_services.h - the native movie / IPU services of Open Tourist 3, as plain C
  * functions for the decompiled side (docs/movies.md).
  *
  * The decompiled engine keeps the game-facing movie code: mpegif (T529,

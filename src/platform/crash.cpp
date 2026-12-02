@@ -1,4 +1,4 @@
-/* crash.cpp - the crash report of GT3 PC (crash.h). */
+/* crash.cpp - the crash report of Open Tourist 3 (crash.h). */
 #include "platform/crash.h"
 #include "platform/log.h"
 #include "platform/memstat.h"               /* PC (2026-11-07): the memory line */

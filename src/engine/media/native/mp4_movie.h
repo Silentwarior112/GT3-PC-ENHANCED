@@ -1,4 +1,4 @@
-/* mp4_movie.h - H.264 / AAC movies (.mp4) for GT3 PC's modded movies
+/* mp4_movie.h - H.264 / AAC movies (.mp4) for Open Tourist 3's modded movies
  * (docs/movies.md "MP4 movies"), decoded by Windows Media Foundation (its
  * MPEG-4 source, H.264 and AAC decoders and video processor: no third-party
  * code).  The PSS movies stay the native decoder's (movie.h).

@@ -65,7 +65,7 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
         debugInfo.pNext=&validationFeatures;
     }
     VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
-    app.pApplicationName="GT3 PC";app.applicationVersion=1;app.pEngineName="GT3 native Vulkan";app.apiVersion=VK_API_VERSION_1_4;
+    app.pApplicationName="Open Tourist 3";app.applicationVersion=1;app.pEngineName="Open Tourist 3 Vulkan";app.apiVersion=VK_API_VERSION_1_4;
     VkInstanceCreateInfo instanceInfo{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
     instanceInfo.pApplicationInfo=&app;instanceInfo.enabledExtensionCount=(uint32_t)extensions.size();instanceInfo.ppEnabledExtensionNames=extensions.data();
     instanceInfo.enabledLayerCount=(uint32_t)layers.size();instanceInfo.ppEnabledLayerNames=layers.data();

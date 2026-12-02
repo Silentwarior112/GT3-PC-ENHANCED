@@ -1,4 +1,4 @@
-/* gpu.h - the Direct3D 11 device of GT3 PC.
+/* gpu.h - the Direct3D 11 device of Open Tourist 3.
  *
  * One device and immediate context, a flip-model swap chain on the game
  * window.  Only game threads draw, and only one of them runs at a time

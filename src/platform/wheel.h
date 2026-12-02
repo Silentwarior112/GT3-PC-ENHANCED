@@ -1,4 +1,4 @@
-/* wheel.h - the USB steering wheels of GT3 PC (no Windows headers: the
+/* wheel.h - the USB steering wheels of Open Tourist 3 (no Windows headers: the
  * engine's USB wheel driver, engine/input/usb_pc.cpp, includes it).
  *
  * Wheel 1 / 2 (the game's USB wheel ports 1 / 2, players 1 / 2) is a

@@ -1,4 +1,4 @@
-/* types.h - the common types of the game and the engine (GT3 PC).
+/* types.h - the common types of the game and the engine (Open Tourist 3).
  *
  * The PS2 EE uses 32-bit addresses, 64-bit general registers and 128-bit
  * packet loads and stores. The x86-64 game keeps compact EE address fields

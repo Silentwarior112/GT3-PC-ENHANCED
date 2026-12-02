@@ -1,4 +1,4 @@
-/* memcard.cpp - the PS2 memory cards of GT3 PC (memcard.h). */
+/* memcard.cpp - the PS2 memory cards of Open Tourist 3 (memcard.h). */
 #include "platform/memcard.h"
 #include "platform/log.h"
 #include "platform/paths.h"

@@ -1,4 +1,4 @@
-/* crash.h - the crash report of GT3 PC: on an unhandled exception in any
+/* crash.h - the crash report of Open Tourist 3: on an unhandled exception in any
  * thread, the exception, the registers and the code addresses found on the
  * stack (with their functions and lines from gt3pc.pdb) go to the log, and
  * a minidump to gt3pc_crash.dmp next to the program. */

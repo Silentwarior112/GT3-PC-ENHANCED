@@ -704,7 +704,7 @@ bool ads_inf_read(const uint8_t *data, size_t size, AdsList *out, std::string *e
 namespace {
 
 const char *const kTextHead =
-    "# bgm/ads.txt - the streamed music.  GT3 PC reads this list instead of\n"
+    "# bgm/ads.txt - the streamed music.  Open Tourist 3 reads this list instead of\n"
     "# bgm/ads.inf (the launcher wrote it from ads.inf, which stays as the\n"
     "# fallback: without this file the game reads ads.inf again).\n"
     "#\n"

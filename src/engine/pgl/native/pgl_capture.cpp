@@ -370,7 +370,7 @@ void write_summary(const Frame &f, const std::vector<const Draw *> &ord)
         if (d->kind == K_VU1 || d->kind == K_VU1_MERGED || d->kind == K_GS)
             drawn.add(*d);
     }
-    fprintf(o, "GT3 PC frame capture - frame %llu\n", (unsigned long long)f.frame);
+    fprintf(o, "Open Tourist 3 frame capture - frame %llu\n", (unsigned long long)f.frame);
     fprintf(o, "%u Direct3D calls recorded: %u draws of %u parts, %u mirror passes, %u other (passes, copies, clears,"
                " the present); %u commands executed, %u runs replayed\n\n", n, drawn.n, drawn.parts,
             (unsigned)std::count_if(ord.begin(), ord.end(), [](const Draw *d) { return d->kind == K_MIRROR; }),

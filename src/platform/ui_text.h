@@ -1,4 +1,4 @@
-/* ui_text.h - GT3 PC's own interface in other languages: the launcher and
+/* ui_text.h - Open Tourist 3's own interface in other languages: the launcher and
  * the game's PC panels (the F2 settings menu, the Esc menu, F10, the panels
  * and notices drawn over the picture) - not the game itself, whose language
  * is [Game] Language (platform/language.h).  PC (2026-11-16), user request:

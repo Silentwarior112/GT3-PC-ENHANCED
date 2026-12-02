@@ -1,4 +1,4 @@
-/* window.h - the game window of GT3 PC.
+/* window.h - the game window of Open Tourist 3.
  *
  * One Win32 window, created and pumped by the program's first thread (the
  * game itself runs on its own threads).  It shows the game at 4:3 in its

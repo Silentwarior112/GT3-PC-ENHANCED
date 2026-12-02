@@ -1,4 +1,4 @@
-/* mp4_gpu.h - an MP4 movie decoded by the GPU, drawn at its own size (GT3 PC;
+/* mp4_gpu.h - an MP4 movie decoded by the GPU, drawn at its own size (Open Tourist 3;
  * docs/movies.md "MP4 movies").
  *
  * Mp4FrameWorker (mp4_frames.h) brings a movie down to the PS2's slot on the

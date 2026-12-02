@@ -1,4 +1,4 @@
-/* settings_menu.cpp - the in-game settings menu of GT3 PC (settings_menu.h). */
+/* settings_menu.cpp - the in-game settings menu of Open Tourist 3 (settings_menu.h). */
 #include "platform/settings_menu.h"
 #include "platform/audio.h"
 #include "platform/clutch_input.h"             /* PC (2026-11-09): the clutch mode's notice */
@@ -1667,7 +1667,7 @@ const Item kItems[] = {
      2, menu_race_model_get, menu_race_model_set, on_off_value},
     {2, N_("LEVEL OF DETAIL"), N_("THE RACE MODEL'S LEVEL OF DETAIL, FORCED. 0: THE FINEST.\nAUTO: AS THE GAME PICKS (GRAPHICS > LEVELS OF DETAIL)."),
      settings::kMenuRaceModelLodMax + 2, menu_race_lod_get, menu_race_lod_set, menu_race_lod_value},
-    /* PC (2026-11-16): GT3 PC's own text's language (platform/ui_text.h), the
+    /* PC (2026-11-16): Open Tourist 3's own text's language (platform/ui_text.h), the
      * values in their own languages (never translated) */
     {0, N_("INTERFACE LANGUAGE"), N_("THE LANGUAGE OF THIS MENU, THE ESC MENU, THE PANELS AND THE LAUNCHER,\nNOT THE GAME'S (GAME > LANGUAGE). AUTO: WINDOWS' DISPLAY LANGUAGE.\nTHE LAUNCHER TAKES IT AT ITS NEXT START."),
      0, nullptr, nullptr, nullptr, ui_lang_text, ui_lang_step, ui_lang_edges},
@@ -1935,7 +1935,7 @@ void build(int bw, int bh)
     const gamepad::ButtonNames names = gamepad::button_names();   /* PC (2026-11-07) */
     snprintf(hint3, sizeof(hint3), tr(kHint3), tr(names.south), tr(names.east), tr(names.guide),
              key[0] != '\0' ? key : tr("CLOSE"));
-    const char *const title = tr("GT3 PC SETTINGS");
+    const char *const title = tr("OPEN TOURIST 3 SETTINGS");
     const char *const hint0 = tr("CHANGES APPLY AT ONCE, SAVED IN GT3PC.INI.");
     const char *const hint2 = tr(kHint2);
     int helpRows, helpCols;

@@ -1,4 +1,4 @@
-/* window.cpp - the game window of GT3 PC (window.h). */
+/* window.cpp - the game window of Open Tourist 3 (window.h). */
 #include "platform/window.h"
 #include "platform/cockpit_osd.h"              /* PC (2026-11-08): the cockpit camera's calibration */
 #include "platform/debug_camera.h"
@@ -364,7 +364,7 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     case kMsgScreen:
         if (wp == kScreenCreate) {
             ScreenArgs *a = (ScreenArgs *)lp;
-            a->hwnd = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, kScreenClass, L"Gran Turismo 3 A-Spec",
+            a->hwnd = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, kScreenClass, L"Open Tourist 3",
                                       WS_POPUP, a->x, a->y, a->w, a->h, hwnd, nullptr, GetModuleHandleW(nullptr),
                                       nullptr);
             if (a->hwnd != nullptr)

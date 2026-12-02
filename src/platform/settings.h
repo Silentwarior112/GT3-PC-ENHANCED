@@ -1,4 +1,4 @@
-/* settings.h - the settings of GT3 PC (gt3pc.ini).
+/* settings.h - the settings of Open Tourist 3 (gt3pc.ini).
  *
  * gt3pc.ini lives in the game folder (paths::game_dir()); the launcher
  * writes it (docs/launcher.md, "Settings"), the game reads it at start and
@@ -140,7 +140,7 @@
  *                           game's own level)
  *
  *   [Interface]             (PC 2026-11-16; the settings menu writes it too)
- *   Language=auto           GT3 PC's own text - the launcher, the settings
+ *   Language=auto           Open Tourist 3's own text - the launcher, the settings
  *                           menu and the panels over the picture, not the
  *                           game: auto (Windows' display language when it is
  *                           one of these, else English), english, french,

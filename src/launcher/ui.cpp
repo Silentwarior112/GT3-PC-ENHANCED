@@ -62,8 +62,8 @@ namespace ui {
 namespace {
 
 const wchar_t kClassName[] = L"GT3LauncherWindow";
-const wchar_t kTitle[] = N_(L"Gran Turismo 3 A-Spec - Launcher");
-const wchar_t kAppName[] = L"Gran Turismo 3 A-Spec";   /* message box captions */
+const wchar_t kTitle[] = N_(L"Open Tourist 3 - Launcher");
+const wchar_t kAppName[] = L"Open Tourist 3";   /* message box captions */
 const wchar_t kGameExe[] = L"gt3pc.exe";
 
 /* Layout, in 96-DPI units. */
@@ -1688,7 +1688,7 @@ std::vector<Choice> language_choices()
     return c;
 }
 
-/* PC (2026-11-16): GT3 PC's own text's languages (platform/ui_text.h), each in
+/* PC (2026-11-16): Open Tourist 3's own text's languages (platform/ui_text.h), each in
  * its own words; Automatic with the one it stands for. */
 std::vector<Choice> interface_language_choices()
 {

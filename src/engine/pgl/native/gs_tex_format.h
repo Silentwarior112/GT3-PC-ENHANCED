@@ -1,5 +1,5 @@
 /* gs_tex_format.h - GS texture formats and texture registers, for the native
- * texture decoder (GT3 PC).
+ * texture decoder (Open Tourist 3).
  *
  * The PS2 game describes every texture with GS registers (TEX0, TEX1, CLAMP,
  * TEXA, MIPTBP1/2, TEXCLUT) and moves pixels with host -> local transfers

@@ -1,4 +1,4 @@
-/* pc_frame.cpp - the dynamic frame rate of GT3 PC (pc_frame.h).  No
+/* pc_frame.cpp - the dynamic frame rate of Open Tourist 3 (pc_frame.h).  No
  * original: new PC code. */
 #include "game/app/pc_frame.h"
 #include "game/app/pc_aspect.h"                 /* pc_aspect_frame_begin */

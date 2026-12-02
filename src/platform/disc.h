@@ -1,4 +1,4 @@
-/* disc.h - the game's "disc" in GT3 PC.
+/* disc.h - the game's "disc" in Open Tourist 3.
  *
  * On the PS2 the IOP read 2048-byte sectors of the DVD.  Everything the game
  * reads from the disc lives in gt3.vol, so in the port the disc is gt3.vol

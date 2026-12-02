@@ -1,4 +1,4 @@
-/* system_menu.h - the Esc menu of GT3 PC: Back, Restart, Restart as new game,
+/* system_menu.h - the Esc menu of Open Tourist 3: Back, Restart, Restart as new game,
  * Exit.
  *
  * Esc shows or hides it in the middle of the picture (over the game, which

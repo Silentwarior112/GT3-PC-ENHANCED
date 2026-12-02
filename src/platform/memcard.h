@@ -1,4 +1,4 @@
-/* memcard.h - the PS2 memory cards of GT3 PC.
+/* memcard.h - the PS2 memory cards of Open Tourist 3.
  *
  * Each memory card is a folder: until 2026-11-15 memcard1\ and memcard2\ of
  * the game folder; now (PC 2026-11-15, the save manager) a save folder of

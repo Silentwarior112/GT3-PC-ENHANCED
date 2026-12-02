@@ -1,4 +1,4 @@
-"""crashdump.py - a GT3 PC crash read off the game (PC, 2026-11-07).
+"""crashdump.py - a Open Tourist 3 crash read off the game (PC, 2026-11-07).
 
     python -I -X utf8 tools\\crashdump.py [dump] [gt3pc+offset ...]
 
