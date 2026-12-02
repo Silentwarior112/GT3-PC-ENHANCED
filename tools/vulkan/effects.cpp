@@ -126,8 +126,27 @@ std::vector<uint8_t> effects_test(gt3vk::Context &context,bool &correct)
         sprite(reuse,64,64,0x80808080,0,pgl::prim::PRIM_TME|pgl::prim::PRIM_FST);
         renderer.execute(reuse);verify("uploaded indexed texture replaces an overlapping framebuffer",pixel(renderer,0x2000),0x80010101);
 
-        ir::CmdList aa;add<ir::CmdPostAa>(aa,ir::CMD_POST_AA)={0x2000,64,64};renderer.execute(aa);
-        verify("FXAA on a constant image",pixel(renderer,0x2000),0x80010101);
+        ir::CmdList repeat;uint32_t stripes[]={0x800000ff,0x8000ff00,0x80ff0000,0x80ffffff};
+        add<ir::CmdUpload>(repeat,ir::CMD_UPLOAD)={0x3a00,1,0,0,0,4,1,stripes};
+        gstex::Tex0 repeated;repeated.tbp0=0x3a00;repeated.tbw=1;repeated.tw=1;repeated.tcc=1;repeated.tfx=1;
+        reg(repeat,gs::REG_TEX0,repeated.encode());reg(repeat,gs::REG_TEX1,0);
+        // Read columns 2 / 3 although TEX0 declares a width of two: U =
+        // (floor(U) & 1) | 2. The region overrides the power-of-two wrap.
+        reg(repeat,gs::REG_CLAMP,3ull|(1ull<<2)|(1ull<<4)|(2ull<<14));
+        sprite(repeat,64,64,0x80808080,0,pgl::prim::PRIM_TME|pgl::prim::PRIM_FST);
+        renderer.execute(repeat);verify("GS region-repeat point addressing",pixel(renderer,0x2000),0x80ff0000);
+
+        ir::CmdList linear;reg(linear,gs::REG_TEX1,1ull<<5);
+        sprite(linear,64,64,0x80808080,0,pgl::prim::PRIM_TME|pgl::prim::PRIM_FST);
+        renderer.execute(linear);
+        // At GS U=16 the two addressed taps are 3 (white) and 2 (blue).
+        if(frame==0)verify("GS region-repeat bilinear boundary",pixel(renderer,0x2000),0x80ff8080);
+
+        ir::CmdList aa;add<ir::CmdPostAa>(aa,ir::CMD_POST_AA)={0x2000,64,64};
+        // Restore a constant image before checking FXAA (the repeat fixture
+        // deliberately varies every texel).
+        ir::CmdList constant;sprite(constant,64,64,0x80010101);renderer.execute(constant);
+        renderer.execute(aa);verify("FXAA on a constant image",pixel(renderer,0x2000),0x80010101);
         renderer.display(0x2000);capture=context.end_frame(frame==2);
     }
     context.wait_idle();renderer.shutdown();return capture;

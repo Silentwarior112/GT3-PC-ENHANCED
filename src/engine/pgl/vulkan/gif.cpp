@@ -52,7 +52,7 @@ void GsRenderer::raw_vertex(uint16_t x,uint16_t y,uint32_t z,uint8_t fog,bool ki
             const auto &state=draw->state;std::vector<pglr::GsVtx> vertices;
             for(const auto &v:queue_){
                 pglr::GsVtx out;out.x=pgl::prim::windowX(v.x,state.offset.ofx)+0.5f/draw->scaleX;
-                out.y=pgl::prim::windowY(v.y,state.offset.ofy)*((primitiveFlags_&PGLR_HALF_HEIGHT)?2.0f:1.0f)+0.5f/draw->scaleY;
+                out.y=pgl::prim::windowY(v.y,state.offset.ofy)+0.5f/draw->scaleY;
                 out.z=pgl::prim::depthOf(v.z,state.zpsm);out.rgba=state.prim.iip?v.rgba:queue_.back().rgba;out.fog=v.fog;
                 out.q=state.prim.fst || !state.prim.tme?1:v.q;out.u=state.prim.fst?v.u/16.0f:v.s*draw->texW;
                 out.v=state.prim.fst?v.v/16.0f:v.t*draw->texH;

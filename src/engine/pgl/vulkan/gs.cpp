@@ -93,6 +93,8 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
     auto filter=gstex::Tex1::decode(regs.reg[gs::REG_TEX1]);
     width=(float)t.width();height=(float)t.height();
     sampler={filter.mmag!=0 || filter.mmin==1,clamp.wms==0,clamp.wmt==0};
+    if(clamp.wms==3)sampler.regionU=(1u<<20)|clamp.minu|(clamp.maxu<<10);
+    if(clamp.wmt==3)sampler.regionV=(1u<<20)|clamp.minv|(clamp.maxv<<10);
     ps.flags|=pglr::PSF_TME|(t.tfx<<pglr::PSF_TFX_SHIFT)|(t.tcc?pglr::PSF_TCC:0);
     if(t.tbw==0 && t.psm==gstex::PSMCT32 && hostLookup_){
         if(auto host=hostLookup_(t.tbp0);host && host->tex0==(regs.reg[gs::REG_TEX0]&((1ull<<37)-1))){
@@ -112,8 +114,6 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
             ps.texInvW=1.0f/source.gsW;ps.texInvH=1.0f/source.gsH;sampler={true,false,false};return cached.image;
         }
     }
-    if(clamp.wms==3 || clamp.wmt==3)
-        throw std::runtime_error("Vulkan GS region-repeat sampling is not connected yet");
     auto target=texture_owner(t.tbp0,t.psm);
     if(!target && gstex::psm_depth(t.psm) && !memory_.written(t.tbp0))target=&targets_.get(t.tbp0,{t.width(),t.height()},true);
     if(sourceSpace_ && (regs.reg[gs::REG_TEX0]&~(7ull<<61))==sourceTex0_)target=nullptr;
@@ -158,7 +158,7 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
     ++textureRequests_;if(found==textures_.end())++textureMisses_;else ++textureHits_;
     if(found==textures_.end()){
         targets_.end_rendering();
-        Texture decoded;decoded.rect=gstex::decode_region(t,clamp);
+        Texture decoded;decoded.rect=texture_region(t,clamp);
         const auto &r=decoded.rect;
         if(!r.w || !r.h || r.w>1024 || r.h>1024)throw std::runtime_error("Invalid GS texture dimensions");
         std::vector<uint32_t> pixels((size_t)r.w*r.h);
@@ -266,7 +266,9 @@ void GsRenderer::primitives(const pglr::CmdPrim &command)
     for(int i=0;i<command.n;i++){
         const auto &v=input[i];pglr::GsVtx out;
         out.x=pr::windowX(v.x,state.offset.ofx)+0.5f/draw->scaleX;
-        out.y=pr::windowY(v.y,state.offset.ofy)*((command.flags&PGLR_HALF_HEIGHT)?2.0f:1.0f)+0.5f/draw->scaleY;
+        // Coordinates have already been converted to GS field rows by
+        // pgl. The target's native/GS ratio expands the field exactly once.
+        out.y=pr::windowY(v.y,state.offset.ofy)+0.5f/draw->scaleY;
         out.z=pr::depthOf(v.z,state.zpsm);out.q=1;out.u=pr::texelU(v.u);out.v=pr::texelU(v.v);
         out.rgba=v.rgba;out.fog=v.f;
         auto clamp=gs::decodeClamp(regs.reg[gs::REG_CLAMP]);

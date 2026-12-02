@@ -116,6 +116,13 @@ ir::CmdList fixture(unsigned w,unsigned h,unsigned uploadKind,Readback &readback
     reg(list,gs::REG_FRAME,(uint64_t)(w/64)<<16);reg(list,gs::REG_TEST,test);
     if(uploadKind==3)gif_sprite(list,w,h);
     else sprite(list,0,0,w,h,0x80000000,0x80808080,pr::PRIM_TME|pr::PRIM_FST);
+    // Wheel effects temporarily render at a smaller size using the same GS
+    // Z address. Returning to the main frame must retain its existing depth.
+    add<ir::CmdTarget>(list,ir::CMD_TARGET)={0x800,1,0,32,32,0,0};
+    reg(list,gs::REG_FRAME,(1ull<<16)|(0x800/32));reg(list,gs::REG_SCISSOR,(31ull<<16)|(31ull<<48));
+    reg(list,gs::REG_TEST,(1ull<<16)|(1ull<<17));sprite(list,0,0,32,32,0,0);
+    reg(list,gs::REG_FRAME,(uint64_t)(w/64)<<16);reg(list,gs::REG_SCISSOR,(uint64_t)(w-1)<<16|(uint64_t)(h-1)<<48);
+    reg(list,gs::REG_TEST,test);
     // Smaller Z is farther away. Neither this full-screen draw nor the
     // next DATE mismatch may change the texture's four quadrants.
     sprite(list,0,0,w,h,0x40000000,0x80ff00ff);
@@ -163,6 +170,8 @@ std::vector<uint8_t> command_test(gt3vk::Context &context,bool &correct)
         // attachments and descriptor-referenced texture must remain alive.
         unsigned kind=frame==3?3:frame<4?0:frame<6?1:2;Readback readback;
         auto commands=fixture(frame<5?320:640,frame>=9?224:frame<5?240:480,kind,readback);
+        if(frame==10)for(size_t i=0;i<commands.size();i++)if(commands.type(i)==ir::CMD_PRIM)
+            ((ir::CmdPrim *)const_cast<void *>(commands.payload(i)))->flags|=PGLR_HALF_HEIGHT;
         renderer.execute(commands);
         bool readbackCorrect=readback.color==0x805cff68 && readback.depth==0xc0000000 && callbacks==frame+1 &&
             readback.texture==(kind==2?0x80ff00ff:0x800000ff);

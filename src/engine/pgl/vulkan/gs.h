@@ -104,7 +104,8 @@ private:
     std::map<TextureKey,Texture> textures_;
     uint64_t textureFrame_=0,textureBytes_=0;
     uint64_t textureRequests_=0,textureHits_=0,textureMisses_=0;
-    std::map<const void *,gt3vif::Mesh> models_;
+    struct Model {gt3vif::Mesh mesh;uint64_t tableHash=0,dataHash=0,checkedFrame=~0ull;bool changing=false;};
+    std::map<const void *,Model> models_;
     struct HostTexture {Image image;uint32_t generation=0;};
     std::map<uint32_t,HostTexture> hosts_;
     HostLookup hostLookup_;

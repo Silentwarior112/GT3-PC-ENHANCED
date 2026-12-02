@@ -30,6 +30,8 @@ SDL_Window *g_window;
 std::atomic<int> g_clientW{640}, g_clientH{480};
 std::atomic<bool> g_closing{false}, g_focus{true};
 volatile std::sig_atomic_t g_stopRequested=0;
+volatile std::sig_atomic_t g_captureRequested=0;
+void capture_signal(int){g_captureRequested=1;}
 void stop_signal(int){g_stopRequested=1;}
 std::atomic<uint8_t> g_keys[256], g_keyPressed[256], g_hotPressed[input_map::kHotkeyCount];
 std::atomic<uint32_t> g_wheelUp{0}, g_wheelDown{0}, g_motionX{0}, g_motionY{0};
@@ -117,6 +119,7 @@ bool create(const char *title)
 {
     linux_host::set_close_handler([]{g_closing=true;});
     std::signal(SIGINT,stop_signal);std::signal(SIGTERM,stop_signal);
+    std::signal(SIGUSR1,capture_signal);
     SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER,"kmsdrm",SDL_HINT_OVERRIDE);
     if(!SDL_InitSubSystem(SDL_INIT_VIDEO)) {pclog::write("SDL video: %s",SDL_GetError());return false;}
     auto &d=settings::display();
@@ -155,6 +158,7 @@ int run_message_loop()
     pclog::write("window: loop started (pid %ld, limit %.1f)",(long)getpid(),limit);
     while(!g_closing) {
         if(g_stopRequested){g_closing=true;break;}
+        if(g_captureRequested){g_captureRequested=0;screenshot::request();}
         SDL_PumpEvents();
         SDL_Event e;
         // Controllers have their own consumer. Do not remove their events

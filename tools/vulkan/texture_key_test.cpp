@@ -25,8 +25,8 @@ int main()
     check(original==gt3vk::texture_key(memory,texture,clamp,texa,clut),"restored pixels reuse earlier identity");
     memory.write(gstex::PSMCT32,texture.cbp,1,0,0,0x80808080);clut.load(memory,texture);
     check(original!=gt3vk::texture_key(memory,texture,clamp,texa,clut),"palette entry changes invalidate identity");
-    texa.ta0=100;
-    check(original!=gt3vk::texture_key(memory,texture,clamp,texa,clut),"TEXA has a distinct identity");
+    auto changedPalette=gt3vk::texture_key(memory,texture,clamp,texa,clut);texa.ta0=100;
+    check(changedPalette!=gt3vk::texture_key(memory,texture,clamp,texa,clut),"TEXA has a distinct identity");
     texture.psm=gstex::PSMT4;texture.csa=1;
     auto bank1=gt3vk::texture_key(memory,texture,clamp,texa,clut);texture.csa=2;
     check(bank1!=gt3vk::texture_key(memory,texture,clamp,texa,clut),"palette banks remain distinct");
@@ -35,6 +35,12 @@ int main()
     auto wrapped=gt3vk::texture_key(memory,direct,clamp,texa,clut);
     memory.write(direct.psm,direct.tbp0,direct.tbw,15,15,0x80705031);
     check(wrapped!=gt3vk::texture_key(memory,direct,clamp,texa,clut),"wrapped GS blocks participate in identity");
+    direct.tbp0=400;direct.tw=1;direct.th=0;clamp.wms=3;clamp.minu=1;clamp.maxu=2;
+    auto region=gt3vk::texture_region(direct,clamp);
+    check(region.x==2 && region.w==2,"region-repeat source may extend beyond TEX0 width");
+    auto repeatKey=gt3vk::texture_key(memory,direct,clamp,texa,clut);
+    memory.write(direct.psm,direct.tbp0,direct.tbw,3,0,0x80ffffff);
+    check(repeatKey!=gt3vk::texture_key(memory,direct,clamp,texa,clut),"region-repeat source contributes to cache identity");
     std::printf("texture cache identity: %u checks, %u failures\n",checks,failures);
     return failures?1:0;
 }

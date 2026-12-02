@@ -20,9 +20,11 @@ The Linux port is under development. It builds native 32-bit x86 executables
 and uses **KMS/DRM only** for display output. X11, Wayland, offscreen and dummy
 video backends are disabled. Run the game from an active text console with
 access to the DRM card and input devices. SDL3 handles the console, input and
-audio. A **direct Vulkan 1.4 renderer is being implemented**. The game executable
-currently still uses DXVK Native and standalone vkd3d-shader while that migration
-is in progress. Fonts use FreeType; mod movie/image decoding uses FFmpeg.
+audio. **`gt3pc_vk` runs the game through direct Vulkan 1.4**, with no DXVK
+runtime linkage. The older `gt3pc` executable retains DXVK Native for comparison
+during bring-up. Fonts use FreeType; mod movie/image decoding uses FFmpeg.
+See the [roadmap](ROADMAP.md) for the required libretro core, ARM64 compatibility
+through FEX, and later native x64 and ARM64 builds.
 
 Build requirements are CMake 3.25+, Ninja, GCC/G++ with 32-bit multilib support,
 Make, Flex, Bison, patch, EGL headers, Vulkan 1.4 headers, glslc, DXC (the
@@ -45,6 +47,7 @@ D3D runtime linkage. Run it from the text console:
 build/linux/bin/vulkan_test --game-shaders
 build/linux/bin/vulkan_test --commands
 build/linux/bin/vulkan_test --vu1
+build/linux/bin/vulkan_test --effects
 ```
 
 The first test checks the game's shared shaders with texture sampling and
@@ -56,8 +59,26 @@ that have moved since recording. The third checks the VU1 model shaders and
 executes an original-format VIF model packet through the command executor.
 All verify GPU pixel readback and enable Vulkan synchronization validation by
 default; install the 32-bit validation layers for this 32-bit executable.
-DXC compiles HLSL to SPIR-V at build time. Post-processing, GIF packets and
-the game/platform connection remain to be ported to the new backend.
+The effects test includes palette planes, flare visibility, depth framebuffer
+copies, overlapping uploads and region-repeat point/bilinear addressing. The
+command/model checks also exercise internal resolution changes, field-height
+coordinates, depth preservation across differently sized effect targets,
+and reuse of a model address with replacement packet data.
+DXC compiles HLSL to SPIR-V at build time. The direct backend also executes GIF
+packets and post-processing and is connected to the actual game. Runtime
+correctness and performance work remains; successful fixtures do not establish
+full race/replay parity.
+
+Run `build/linux/bin/gt3pc_vk` to use the direct backend with installed content.
+It applies `[Graphics] RenderScale` to the picture's output size, including
+field-height buffers. Presentation uses linear filtering, vector fonts rasterize
+at the output scale, and decoded textures persist in a bounded content cache.
+Set `GT3PC_VULKAN_VALIDATION=1` for diagnostic validation; leave it unset for
+performance measurements. Set `GT3PC_METRICS_FILE=/tmp/gt3pc-metrics.json` to
+enable performance collection. The [monitoring setup](tools/metrics/README.md)
+includes the dedicated **Gran Turismo 3** Grafana dashboard and exporter.
+For remote KMS diagnostics, sending `SIGUSR1` to the running game requests a
+normal game screenshot; `SIGTERM` closes it through the SDL event loop.
 
 The native launcher is a command-line installer and starter. To prepare a disc
 for direct playback, or extract and convert it, use one of:

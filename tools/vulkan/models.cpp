@@ -36,12 +36,17 @@ std::vector<uint8_t> model_commands(gt3vk::Context &context,bool &correct)
     struct Model {gt3vif::VifModelHeader header;gt3vif::VifPartRecord part;} model{};
     model.header.nParts=1;model.header.nVerts=4;model.header.nPrims=2;
     model.part.data=(uint32_t)(uintptr_t)packet.data();model.part.qwc=(uint16_t)(packet.size()/4);
+    auto replaced=packet;
+    for(size_t i=0;i<replaced.size();i++)if(replaced[i]==0x6e044080)
+        for(unsigned c=1;c<=4;c++)replaced[i+c]=0x80000000;
     gt3vk::GsRenderer renderer(context);renderer.init(code("vs_gs.spv"),code("ps_main.spv"));
     renderer.init_vu1(code("vs_vu1.spv"),code("gs_vu1.spv"),code("vs_vu1_direct.spv"),code("ps_main_flat.spv"));
     const uint32_t pixels[]={0x800000ff,0x8000ff00,0x80ff0000,0x80ffffff};
     std::vector<uint8_t> result;
     for(unsigned frame=0;frame<3;frame++){
         if(frame==1)renderer.set_resolution(2.25f,1080.0f/448);
+        // Streaming assets reuse a model address with a different part table.
+        model.part.data=(uint32_t)(uintptr_t)(frame==1?replaced.data():packet.data());
         context.begin_frame();renderer.begin_frame();pglr::CmdList commands;
         auto target=(pglr::CmdTarget *)commands.add(pglr::CMD_TARGET,sizeof(pglr::CmdTarget));*target={0,5,0,320,240,0,0};
         auto upload=(pglr::CmdUpload *)commands.add(pglr::CMD_UPLOAD,sizeof(pglr::CmdUpload));*upload={0x1000,1,0,0,0,2,2,pixels};
@@ -64,7 +69,7 @@ std::vector<uint8_t> model_commands(gt3vk::Context &context,bool &correct)
         for(unsigned i=0;i<4;i++){
             unsigned x=size.width*(i%2?3:1)/4,y=size.height*(i/2?3:1)/4;
             auto pixel=result.data()+((size_t)y*size.width+x)*4;bool match=true;
-            for(unsigned c=0;c<3;c++)if(abs((int)pixel[c]-expected[i][c])>1)match=false;
+            for(unsigned c=0;c<3;c++)if(abs((int)pixel[c]-(frame==1?0:expected[i][c]))>1)match=false;
             correct&=match;
             if(frame==2 || !match)fprintf(stderr,"VIF model commands frame %u cell %u: %u,%u,%u%s\n",frame,i,pixel[0],pixel[1],pixel[2],match?"":" FAILED");
         }

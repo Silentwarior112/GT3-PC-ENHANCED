@@ -16,6 +16,12 @@ void TargetStore::begin_frame()
     std::vector<uint32_t> expired;
     for(auto &[key,target]:targets_)if(target->freedAt && frame_-target->freedAt>=4)expired.push_back(target->base);
     for(auto base:expired)erase(base);
+    for(auto entry=depthVariants_.begin();entry!=depthVariants_.end();){
+        auto &target=*entry->second;
+        if((target.freedAt && frame_-target.freedAt>=4) || frame_-target.lastUse>=120){
+            defer(target.image);defer(target.copy);entry=depthVariants_.erase(entry);++retiredCount_;
+        }else ++entry;
+    }
 }
 void TargetStore::defer(Image &image)
 {
@@ -48,8 +54,20 @@ RenderTarget &TargetStore::acquire(uint32_t base,VkExtent2D logical,VkExtent2D e
 {
     if(!extent.width || !extent.height)throw std::runtime_error("A GS target must have a nonzero size");
     auto &target=targets_[(base&0x3fff)|(depth?0x4000:0)];
+    if(depth && target && target->image.image &&
+        (target->image.extent.width!=extent.width || target->image.extent.height!=extent.height)){
+        end_rendering();
+        DepthKey previous{base&0x3fff,target->image.extent.width,target->image.extent.height};
+        DepthKey requested{base&0x3fff,extent.width,extent.height};
+        depthVariants_.emplace(previous,std::move(target));
+        auto found=depthVariants_.find(requested);
+        if(found!=depthVariants_.end()){
+            target=std::move(found->second);depthVariants_.erase(found);target->ownershipDirty=3;
+        }
+    }
     if(!target){target=std::make_unique<RenderTarget>();target->base=base&0x3fff;target->gsPsm=depth?0x30:0;}
     target->freedAt=0;
+    target->lastUse=frame_;
     target->gsExtent=logical;
     target->gsFbw=(logical.width+63)/64;
     if(target->image.extent.width!=extent.width || target->image.extent.height!=extent.height){
@@ -73,14 +91,21 @@ void TargetStore::erase(uint32_t base)
         auto found=targets_.find(key);if(found==targets_.end())continue;
         end_rendering();defer(found->second->image);defer(found->second->copy);targets_.erase(found);++retiredCount_;
     }
+    for(auto entry=depthVariants_.begin();entry!=depthVariants_.end();){
+        if(entry->second->base==(base&0x3fff)){
+            end_rendering();defer(entry->second->image);defer(entry->second->copy);
+            entry=depthVariants_.erase(entry);++retiredCount_;
+        }else ++entry;
+    }
 }
 void TargetStore::mark_freed(uint32_t base)
 {
     for(bool depth:{false,true}){auto found=targets_.find((base&0x3fff)|(depth?0x4000:0));if(found!=targets_.end())found->second->freedAt=frame_;}
+    for(auto &[key,target]:depthVariants_)if(target->base==(base&0x3fff))target->freedAt=frame_;
 }
 void TargetStore::stats(int *alive,unsigned *created,unsigned *retired)const
 {
-    if(alive)*alive=(int)targets_.size();if(created)*created=created_;if(retired)*retired=retiredCount_;
+    if(alive)*alive=(int)(targets_.size()+depthVariants_.size());if(created)*created=created_;if(retired)*retired=retiredCount_;
 }
 void TargetStore::initialize(RenderTarget &target)
 {
@@ -161,6 +186,8 @@ void TargetStore::shutdown()
     context_.wait_idle();
     for(auto &[key,target]:targets_){context_.destroy_image(target->copy);context_.destroy_image(target->image);}
     targets_.clear();
+    for(auto &[key,target]:depthVariants_){context_.destroy_image(target->copy);context_.destroy_image(target->image);}
+    depthVariants_.clear();
     for(auto &slot:retired_){for(auto &image:slot)context_.destroy_image(image);slot.clear();}
     color_=depth_=nullptr;
 }

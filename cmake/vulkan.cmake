@@ -105,3 +105,19 @@ target_sources(vulkan_test PRIVATE ${GT3PC_ROOT}/tools/vulkan/effects.cpp)
 target_link_libraries(vulkan_test PRIVATE gt3_vulkan)
 target_compile_definitions(vulkan_test PRIVATE GT3PC_VULKAN_SHADER_DIR="${vk_shader_dir}")
 add_dependencies(vulkan_test gt3_vulkan_shaders)
+
+if(BUILD_TESTING)
+    # CPU-only cache identity checks: do not acquire the display or a GPU.
+    add_executable(vulkan_texture_key_test ${GT3PC_ROOT}/tools/vulkan/texture_key_test.cpp
+        ${GT3PC_ROOT}/src/engine/pgl/vulkan/texture_key.cpp
+        ${GT3PC_ROOT}/src/engine/pgl/native/gs_tex_decode.cpp
+        ${GT3PC_ROOT}/src/engine/pgl/native/gs_tex_format.cpp
+        ${GT3PC_ROOT}/src/engine/pgl/native/gs_tex_layout.cpp
+        ${GT3PC_ROOT}/src/engine/pgl/native/gs_tex_space.cpp)
+    target_include_directories(vulkan_texture_key_test PRIVATE ${GT3PC_ROOT}/src)
+    add_test(NAME vulkan_texture_cache COMMAND vulkan_texture_key_test)
+    find_package(Python3 QUIET COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME metrics_exporter COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${GT3PC_ROOT}/tools/metrics -v)
+    endif()
+endif()

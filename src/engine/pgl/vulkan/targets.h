@@ -4,6 +4,7 @@
 #include "platform/vulkan/context.h"
 #include <map>
 #include <memory>
+#include <tuple>
 
 namespace gt3vk {
 struct RenderTarget {
@@ -15,6 +16,7 @@ struct RenderTarget {
     uint64_t generation=1,copyGeneration=0;
     bool initialized=false;
     uint64_t freedAt=0;
+    uint64_t lastUse=0;
 };
 
 class TargetStore {
@@ -47,6 +49,10 @@ private:
     void copy_into(RenderTarget &target,Image &copy);
     Context &context_;
     std::map<uint32_t,std::unique_ptr<RenderTarget>> targets_;
+    // One GS Z address is shared by full-size frames and wheel/effect work
+    // buffers. Switching attachments must not clear the other size's depth.
+    using DepthKey=std::tuple<uint32_t,uint32_t,uint32_t>;
+    std::map<DepthKey,std::unique_ptr<RenderTarget>> depthVariants_;
     std::vector<Image> retired_[2];
     RenderTarget *color_=nullptr,*depth_=nullptr;
     uint64_t frame_=0;

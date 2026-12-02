@@ -438,6 +438,9 @@ cbuffer CbPs : register(b0) {
     uint flags; float aref; float fix; float rowScale;
     float4 fogTa0;                  /* FOGCOL, TEXA.TA0 */
     float4 ta1;                     /* TEXA.TA1; y: PSF_BLEND_AD's selectors (A | B << 2 | D << 6) */
+#ifdef GT3_VULKAN
+    uint4 regionRepeat;             /* packed GS AND/OR for U/V, linear sampling, unused */
+#endif
 };
 /* PC (2026-11-04): the mirror pass (MIRROR_PS: pgl_d3d.h mirror_ps) - the
  * bit the mirror already holds where this draw wrote: a pixel whose alpha
@@ -537,6 +540,23 @@ float4 sample_slot(uint slot, float2 uv)
 float4 sample_slot_grad(uint slot, float2 uv, float2 dx, float2 dy)
 {
     return tex0.SampleGrad(samp0, uv, dx, dy);
+}
+#endif
+#ifdef GT3_VULKAN
+float4 region_tap(uint slot, int2 texel, float4 rect)
+{
+    if (regionRepeat.x != 0) texel.x = (texel.x & int(regionRepeat.x & 1023)) | int((regionRepeat.x >> 10) & 1023);
+    if (regionRepeat.y != 0) texel.y = (texel.y & int(regionRepeat.y & 1023)) | int((regionRepeat.y >> 10) & 1023);
+    return sample_slot(slot, (float2(texel) + 0.5 - rect.xy) * rect.zw);
+}
+float4 region_sample(uint slot, float2 tc, float4 rect)
+{
+    if (regionRepeat.z == 0) return region_tap(slot, int2(floor(tc)), rect);
+    // Apply the GS AND/OR addressing to each bilinear tap, including the
+    // two taps across a discontinuity in a non-contiguous region mask.
+    float2 p = tc - 0.5, f = frac(p); int2 t = int2(floor(p));
+    return lerp(lerp(region_tap(slot,t,rect),region_tap(slot,t+int2(1,0),rect),f.x),
+                lerp(region_tap(slot,t+int2(0,1),rect),region_tap(slot,t+int2(1,1),rect),f.x),f.y);
 }
 #endif
 /* PC (2026-11-10): [Graphics] AnisotropicFiltering (pgl_d3d.h PSF_ANISO): the
@@ -643,6 +663,10 @@ PsOut ps_body(float4 pos, float3 stq, float4 col, float fog, float4 tclamp, floa
          * test reads its bit 7), and a mip level's mean of 128 and 125 is
          * neither.  The game's own have one level, as ever */
         float4 t0;
+#ifdef GT3_VULKAN
+        if (any(regionRepeat.xy != 0)) t0 = region_sample(tsel.x, tc, tr);
+        else
+#endif
         [branch] if (am == 3) {
             t0 = sample_slot_grad(tsel.x, uv, gxT * tr.zw, gyT * tr.zw);
             t0.a = sample_slot(tsel.x, uv).a;

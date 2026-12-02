@@ -28,6 +28,7 @@ struct PipelineState {
 struct SamplerState {
     bool linear=false;
     bool repeatU=false,repeatV=false;
+    uint32_t regionU=0,regionV=0; // enabled bit 20, GS AND mask / OR fix, 10 bits each
 };
 class DrawRenderer {
 public:

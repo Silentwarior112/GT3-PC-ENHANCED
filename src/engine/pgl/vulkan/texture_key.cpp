@@ -19,11 +19,18 @@ uint64_t palette_hash(const gstex::Tex0 &texture,const gstex::ClutBuffer &clut)
     for(unsigned i=0;i<entries;i++)hash=mix(hash,clut.lookup_raw(texture.psm,texture.csa,i));
     return hash;
 }
+gstex::Rect texture_region(const gstex::Tex0 &texture,const gstex::Clamp &clamp)
+{
+    auto rectangle=gstex::decode_region(texture,clamp);
+    if(clamp.wms==3){rectangle.x=clamp.maxu;rectangle.w=(clamp.minu|clamp.maxu)-rectangle.x+1;}
+    if(clamp.wmt==3){rectangle.y=clamp.maxv;rectangle.h=(clamp.minv|clamp.maxv)-rectangle.y+1;}
+    return rectangle;
+}
 TextureKey texture_key(const gstex::TexSpace &space,const gstex::Tex0 &texture,
                        const gstex::Clamp &clamp,const gstex::Texa &texa,
                        const gstex::ClutBuffer &clut)
 {
-    auto rectangle=gstex::decode_region(texture,clamp);
+    auto rectangle=texture_region(texture,clamp);
     auto geometry=gstex::psm_geom(texture.psm);
     uint64_t hash=seed;
     // Include every byte of each intersecting block, in logical block order.

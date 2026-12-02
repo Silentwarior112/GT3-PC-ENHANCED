@@ -6,6 +6,19 @@
 
 namespace gt3vk {
 namespace {
+uint64_t hash_bytes(const void *data,size_t bytes,uint64_t hash=0x9e3779b185ebca87ull)
+{
+    auto source=(const uint8_t *)data;
+    while(bytes>=8){uint64_t word;memcpy(&word,source,8);hash=(hash^word)*0xff51afd7ed558ccdull;hash^=hash>>31;source+=8;bytes-=8;}
+    while(bytes--){hash=(hash^*source++)*0x100000001b3ull;}return hash;
+}
+uint64_t model_data_hash(const gt3vif::VifModelHeader &header)
+{
+    auto parts=(const gt3vif::VifPartRecord *)(&header+1);uint64_t hash=0x2545f4914f6cdd1dull;
+    for(unsigned i=0;i<header.nParts;i++)if(parts[i].data)
+        hash=hash_bytes((const void *)(uintptr_t)parts[i].data,(size_t)parts[i].qwc*16,hash);
+    return hash;
+}
 void depth_from_w(const PglrVu1 &vu,pglr::Vu1Inst &instance)
 {
     // Preserve the perspective depth reconstruction used by the Windows
@@ -133,12 +146,23 @@ void GsRenderer::model(const pglr::CmdModel &command)
         gt3vif::DecodeOptions options;options.preXyz=command.part.preXyz;options.preXyzCount=command.part.preXyzCount;
         if(!gt3vif::decodeModel(command.part.model,temporary,options))return;mesh=&temporary;
     }else{
-        auto found=models_.find(command.part.model);
-        if(found==models_.end()){
-            gt3vif::Mesh decoded;if(!gt3vif::decodeModel(command.part.model,decoded))return;
-            found=models_.emplace(command.part.model,std::move(decoded)).first;
+        auto &cached=models_[command.part.model];
+        if(cached.checkedFrame!=textureFrame_){
+            const auto &header=*(const gt3vif::VifModelHeader *)command.part.model;
+            auto tableHash=hash_bytes(&header,sizeof(header)+(size_t)header.nParts*sizeof(gt3vif::VifPartRecord));
+            bool stale=cached.mesh.vertices.empty() || tableHash!=cached.tableHash;
+            uint64_t dataHash=cached.dataHash;
+            if(stale || cached.changing || ((textureFrame_+((uintptr_t)&header>>4))&127)==0){
+                dataHash=model_data_hash(header);
+                if(dataHash!=cached.dataHash){if(!stale)cached.changing=true;stale=true;}
+            }
+            if(stale){
+                cached.mesh.clear();if(!gt3vif::decodeModel(&header,cached.mesh))return;
+                cached.tableHash=tableHash;cached.dataHash=dataHash;
+            }
+            cached.checkedFrame=textureFrame_;
         }
-        mesh=&found->second;
+        mesh=&cached.mesh;
     }
     for(const auto &batch:mesh->batches){
         if(batch.part!=command.part.part || !batch.indexCount)continue;

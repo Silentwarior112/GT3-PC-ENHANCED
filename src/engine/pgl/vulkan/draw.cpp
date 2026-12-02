@@ -275,6 +275,12 @@ void DrawRenderer::record(VkCommandBuffer commands,const PipelineState &state,co
     VkBuffer vb=vertexBytes?vertexData.buffer->buffer:VK_NULL_HANDLE;VkDeviceSize vertexOffset=vertexData.offset;
     auto vertexConstants=upload(constantBytes,alignment);memcpy(vertexConstants.data,constants,constantBytes);
     VkDescriptorBufferInfo buffers[2]={{vertexConstants.buffer->buffer,vertexConstants.offset,constantBytes},{}};
+    struct GsPixelConstants {pglr::CbPs base;uint32_t regionU,regionV,linear,pad;} gsPixel{};
+    if(state.effect==Effect::None && !state.overlay){
+        memcpy(&gsPixel.base,pixels,sizeof(gsPixel.base));
+        gsPixel.regionU=samplerState.regionU;gsPixel.regionV=samplerState.regionV;gsPixel.linear=samplerState.linear;
+        pixels=&gsPixel;pixelBytes=sizeof(gsPixel);
+    }
     auto pixelConstants=upload(pixelBytes,alignment);memcpy(pixelConstants.data,pixels,pixelBytes);
     buffers[1]={pixelConstants.buffer->buffer,pixelConstants.offset,pixelBytes};
     VkDescriptorSet set=descriptor_set();
