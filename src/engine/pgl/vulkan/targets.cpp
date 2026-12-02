@@ -1,4 +1,6 @@
 #include "engine/pgl/vulkan/targets.h"
+#include <algorithm>
+#include <cmath>
 #include <stdexcept>
 #include <utility>
 
@@ -25,12 +27,31 @@ RenderTarget *TargetStore::find(uint32_t base,bool depth)
     if(found==targets_.end())return nullptr;
     found->second->freedAt=0;return found->second.get();
 }
-RenderTarget &TargetStore::get(uint32_t base,VkExtent2D extent,bool depth)
+RenderTarget *TargetStore::peek(uint32_t base,bool depth)const
+{
+    auto found=targets_.find((base&0x3fff)|(depth?0x4000:0));return found==targets_.end()?nullptr:found->second.get();
+}
+RenderTarget &TargetStore::get(uint32_t base,VkExtent2D logical,bool depth,float detailX,float detailY)
+{
+    unsigned fieldRows=scaled_ && logical.width>=512 && logical.height<=256?2:1;
+    auto limit=context_.properties().limits.maxImageDimension2D;
+    VkExtent2D physical{
+        (uint32_t)std::clamp(std::ceil(logical.width*scaleX_*detailX-0.01f),1.0f,(float)limit),
+        (uint32_t)std::clamp(std::ceil(logical.height*fieldRows*scaleY_*detailY-0.01f),1.0f,(float)limit)};
+    return acquire(base,logical,physical,depth);
+}
+RenderTarget &TargetStore::get_native(uint32_t base,VkExtent2D extent,bool depth)
+{
+    return acquire(base,extent,extent,depth);
+}
+RenderTarget &TargetStore::acquire(uint32_t base,VkExtent2D logical,VkExtent2D extent,bool depth)
 {
     if(!extent.width || !extent.height)throw std::runtime_error("A GS target must have a nonzero size");
     auto &target=targets_[(base&0x3fff)|(depth?0x4000:0)];
-    if(!target){target=std::make_unique<RenderTarget>();target->base=base&0x3fff;}
+    if(!target){target=std::make_unique<RenderTarget>();target->base=base&0x3fff;target->gsPsm=depth?0x30:0;}
     target->freedAt=0;
+    target->gsExtent=logical;
+    target->gsFbw=(logical.width+63)/64;
     if(target->image.extent.width!=extent.width || target->image.extent.height!=extent.height){
         // End a scope before replacing any of its attachments.
         end_rendering();
@@ -40,7 +61,8 @@ RenderTarget &TargetStore::get(uint32_t base,VkExtent2D extent,bool depth)
             depth?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT);
         if(target->image.image)++retiredCount_;
         defer(target->image);defer(target->copy);target->image=replacement;++created_;
-        target->initialized=false;target->copyGeneration=0;++target->generation;
+        target->initialized=false;target->copyGeneration=0;written(*target);
+        target->ownershipDirty=3;
     }
     return *target;
 }

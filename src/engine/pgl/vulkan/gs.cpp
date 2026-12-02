@@ -28,16 +28,24 @@ void GsRenderer::init(const std::vector<uint32_t> &vertex,const std::vector<uint
 void GsRenderer::begin_frame()
 {
     targets_.begin_frame();draw_.begin_frame();lineWidth_=1;designX_=designY_=1;
+    ++textureFrame_;trim_textures();
     targets_.defer(halfSnapshot_);
     if(white_.layout==VK_IMAGE_LAYOUT_UNDEFINED){
         const uint8_t white[]={255,255,255,128};draw_.upload_rgba(context_.commands(),white_,white);
     }
 }
-void GsRenderer::invalidate_textures()
+void GsRenderer::trim_textures()
 {
-    targets_.end_rendering();
-    for(auto &[key,texture]:textures_)targets_.defer(texture.image);
-    textures_.clear();
+    constexpr uint64_t budget=128ull*1024*1024;
+    if(textureBytes_<=budget && textures_.size()<=2048)return;
+    std::vector<decltype(textures_)::iterator> oldest;
+    for(auto entry=textures_.begin();entry!=textures_.end();++entry)oldest.push_back(entry);
+    std::sort(oldest.begin(),oldest.end(),[](auto a,auto b){return a->second.lastUse<b->second.lastUse;});
+    for(auto entry:oldest){
+        if(textureBytes_<=budget && textures_.size()<=2048)break;
+        auto &image=entry->second.image;textureBytes_-=uint64_t(image.extent.width)*image.extent.height*4;
+        targets_.defer(image);textures_.erase(entry);
+    }
 }
 void GsRenderer::write_register(uint32_t address,uint64_t value)
 {
@@ -55,8 +63,7 @@ void GsRenderer::write_register(uint32_t address,uint64_t value)
                 auto tc=gstex::TexClut::decode(r.gen[gs::GEN_TEXCLUT]);
                 constexpr uint64_t paletteMask=((1ull<<19)-1)<<37; // CBP, CPSM, CSM
                 auto &space=sourceSpace_ && ((r.reg[gs::REG_TEX0]^sourceTex0_)&paletteMask)==0?*sourceSpace_:memory_;
-                auto revision=clut_.revision();clut_.load(space,t,&tc);
-                if(clut_.revision()!=revision)invalidate_textures();
+                clut_.load(space,t,&tc);
             }
         }
         return;
@@ -72,14 +79,12 @@ void GsRenderer::upload(const pglr::CmdUpload &command)
     if(command.w<=0 || command.h<=0)return;
     if(command.dx<0 || command.dy<0 || !command.data || !gstex::psm_valid(command.dpsm))
         throw std::runtime_error("Invalid GS texture upload");
-    invalidate_textures();
     sourceSpace_.reset();
     gstex::Transfer transfer;
     transfer.dbp=command.dbp;transfer.dbw=command.dbw;transfer.dpsm=command.dpsm;
     transfer.dsax=command.dx;transfer.dsay=command.dy;transfer.w=command.w;transfer.h=command.h;
     memory_.upload(transfer,command.data,gstex::image_bytes(command.dpsm,command.w,command.h));
-    // An upload at a former framebuffer address replaces its GPU ownership.
-    targets_.erase(command.dbp);
+    uploaded(transfer);
 }
 const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerState &sampler,float &width,float &height)
 {
@@ -109,18 +114,23 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
     }
     if(clamp.wms==3 || clamp.wmt==3)
         throw std::runtime_error("Vulkan GS region-repeat sampling is not connected yet");
-    auto target=targets_.find(t.tbp0,gstex::psm_depth(t.psm));
-    if(!target && gstex::psm_depth(t.psm))target=&targets_.get(t.tbp0,{t.width(),t.height()},true);
+    auto target=texture_owner(t.tbp0,t.psm);
+    if(!target && gstex::psm_depth(t.psm) && !memory_.written(t.tbp0))target=&targets_.get(t.tbp0,{t.width(),t.height()},true);
     if(sourceSpace_ && (regs.reg[gs::REG_TEX0]&~(7ull<<61))==sourceTex0_)target=nullptr;
     if(target){
         targetTexture_=true;
         const auto &copy=targets_.sample(*target);
-        ps.texInvW=1.0f/target->image.extent.width;ps.texInvH=1.0f/target->image.extent.height;
+        ps.texInvW=1.0f/target->gsExtent.width;ps.texInvH=1.0f/target->gsExtent.height;
+        // A framebuffer usually covers only part of TEX0's power-of-two
+        // address space. Its physical edge must not wrap to the other side.
+        sampler.repeatU&=target->gsExtent.width>=t.width();sampler.repeatV&=target->gsExtent.height>=t.height();
         if(gstex::psm_indexed(t.psm)){
             if(t.psm!=gstex::PSMT8H && t.psm!=gstex::PSMT4HL && t.psm!=gstex::PSMT4HH)
                 throw std::runtime_error("Indexed framebuffer layout is not connected yet");
-            auto key=std::array<uint64_t,4>{regs.reg[gs::REG_TEX0]&~(7ull<<61),regs.reg[gs::REG_CLAMP],regs.gen[gs::GEN_TEXA],target->generation};
+            TextureKey key{(regs.reg[gs::REG_TEX0]&~(7ull<<61))|(1ull<<63),regs.reg[gs::REG_CLAMP],
+                regs.gen[gs::GEN_TEXA],palette_hash(t,clut_),target->generation};
             auto found=textures_.find(key);
+            ++textureRequests_;if(found==textures_.end())++textureMisses_;else ++textureHits_;
             if(found==textures_.end()){
                 auto pal=palette(t.psm,t.csa,gstex::Texa::decode(regs.gen[gs::GEN_TEXA]));RenderTarget decoded;
                 try{
@@ -131,31 +141,35 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
                     image_barrier(context_.commands(),decoded.image,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
                     Texture entry;entry.image=std::exchange(decoded.image,{});entry.rect={0,0,entry.image.extent.width,entry.image.extent.height};
                     found=textures_.emplace(key,entry).first;
+                    textureBytes_+=uint64_t(entry.image.extent.width)*entry.image.extent.height*4;
                 }catch(...){targets_.end_rendering();targets_.defer(decoded.image);targets_.defer(pal);throw;}
                 targets_.defer(pal);
             }
-            return found->second.image;
+            found->second.lastUse=textureFrame_;return found->second.image;
         }
         if(t.psm==gstex::PSMCT24)ps.flags|=1u<<pglr::PSF_AMODE_SHIFT;
         else if(t.psm==gstex::PSMCT16 || t.psm==gstex::PSMCT16S)ps.flags|=2u<<pglr::PSF_AMODE_SHIFT;
         return copy;
     }
     if(!gstex::psm_valid(t.psm))throw std::runtime_error("Invalid GS texture format");
-    auto key=std::array<uint64_t,4>{regs.reg[gs::REG_TEX0]&~(7ull<<61),regs.reg[gs::REG_CLAMP],regs.gen[gs::GEN_TEXA],0};
+    auto &space=sourceSpace_ && (regs.reg[gs::REG_TEX0]&~(7ull<<61))==sourceTex0_?*sourceSpace_:memory_;
+    auto key=texture_key(space,t,clamp,gstex::Texa::decode(regs.gen[gs::GEN_TEXA]),clut_);
     auto found=textures_.find(key);
+    ++textureRequests_;if(found==textures_.end())++textureMisses_;else ++textureHits_;
     if(found==textures_.end()){
         targets_.end_rendering();
         Texture decoded;decoded.rect=gstex::decode_region(t,clamp);
         const auto &r=decoded.rect;
         if(!r.w || !r.h || r.w>1024 || r.h>1024)throw std::runtime_error("Invalid GS texture dimensions");
         std::vector<uint32_t> pixels((size_t)r.w*r.h);
-        auto &space=sourceSpace_ && (regs.reg[gs::REG_TEX0]&~(7ull<<61))==sourceTex0_?*sourceSpace_:memory_;
         gstex::decode_tex0(space,t,&clut_,gstex::Texa::decode(regs.gen[gs::GEN_TEXA]),r.x,r.y,r.w,r.h,pixels.data(),r.w);
         decoded.image=context_.create_image({r.w,r.h},VK_FORMAT_R8G8B8A8_UNORM,VK_IMAGE_USAGE_TRANSFER_DST_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
         try{draw_.upload_rgba(context_.commands(),decoded.image,(const uint8_t *)pixels.data());}
         catch(...){targets_.defer(decoded.image);throw;}
         found=textures_.emplace(key,decoded).first;
+        textureBytes_+=uint64_t(r.w)*r.h*4;
     }
+    found->second.lastUse=textureFrame_;
     const auto &r=found->second.rect;ps.texX0=(float)r.x;ps.texY0=(float)r.y;ps.texInvW=1.0f/r.w;ps.texInvH=1.0f/r.h;
     return found->second.image;
 }
@@ -169,15 +183,25 @@ std::optional<GsRenderer::Draw> GsRenderer::prepare(uint32_t prim)
     uint32_t base=(uint32_t)frame.fbp*32;auto hint=sizes_.find(base);
     VkExtent2D size{(uint32_t)(hint==sizes_.end()?std::max(1,(int)frame.fbw*64):hint->second.w),
         (uint32_t)(hint==sizes_.end()?state.scissor.y1+1:hint->second.h)};
-    auto &target=targets_.get(base,size,depthFrame);
+    float detailX=hint==sizes_.end()?1:hint->second.detailX,detailY=hint==sizes_.end()?1:hint->second.detailY;
+    auto &target=targets_.get(base,size,depthFrame,detailX,detailY);
+    target.gsPsm=frame.psm;target.gsFbw=frame.fbw;
+    float scaleX=(float)target.image.extent.width/size.width,scaleY=(float)target.image.extent.height/size.height;
     VkRect2D scissor;
     scissor.offset={(int32_t)std::min<unsigned>(state.scissor.x0,size.width),(int32_t)std::min<unsigned>(state.scissor.y0,size.height)};
     scissor.extent={std::min<unsigned>(state.scissor.x1+1,size.width)-(unsigned)scissor.offset.x,
         std::min<unsigned>(state.scissor.y1+1,size.height)-(unsigned)scissor.offset.y};
     if(state.scissor.x1<state.scissor.x0 || state.scissor.y1<state.scissor.y0 || !scissor.extent.width || !scissor.extent.height)return std::nullopt;
+    auto right=(uint32_t)std::ceil((scissor.offset.x+scissor.extent.width)*scaleX-0.01f);
+    auto bottom=(uint32_t)std::ceil((scissor.offset.y+scissor.extent.height)*scaleY-0.01f);
+    scissor.offset={(int32_t)std::ceil(scissor.offset.x*scaleX-0.01f),(int32_t)std::ceil(scissor.offset.y*scaleY-0.01f)};
+    scissor.extent={right-(unsigned)scissor.offset.x,bottom-(unsigned)scissor.offset.y};
     RenderTarget *depth=nullptr;
-    if(!depthFrame && (state.depthTest || state.depthWrite)){auto z=gs::decodeZbuf(regs.reg[gs::REG_ZBUF]);depth=&targets_.get((uint32_t)z.zbp*32,size,true);}
-    pglr::CbPs ps{};ps.rowScale=1;ps.aref=state.aref;ps.fix=state.blend.fix;
+    if(!depthFrame && (state.depthTest || state.depthWrite)){
+        auto z=gs::decodeZbuf(regs.reg[gs::REG_ZBUF]);depth=&targets_.get((uint32_t)z.zbp*32,size,true,detailX,detailY);
+        depth->gsPsm=0x30|z.psm;depth->gsFbw=frame.fbw;
+    }
+    pglr::CbPs ps{};ps.rowScale=scaleY;ps.aref=state.aref;ps.fix=state.blend.fix;
     auto texa=gs::decodeTexa(regs.gen[gs::GEN_TEXA]);ps.ta0=texa.ta0;ps.ta1=texa.ta1;
     if(depthFrame)ps.pad1=(frame.psm&15)==0?32:(frame.psm&15)==1?24:16;
     ps.fogR=state.fogColor.r;ps.fogG=state.fogColor.g;ps.fogB=state.fogColor.b;
@@ -196,13 +220,14 @@ std::optional<GsRenderer::Draw> GsRenderer::prepare(uint32_t prim)
     skipTexture_=targetTexture_=false;
     const Image &image=state.prim.tme?texture(regs,ps,sampler,tw,th):white_;
     if(skipTexture_)return std::nullopt;
-    return Draw{state,&target,depth,&image,destination,ps,sampler,size,scissor,tw,th,depthFrame};
+    return Draw{state,&target,depth,&image,destination,ps,sampler,size,scissor,tw,th,scaleX,scaleY,depthFrame};
 }
 void GsRenderer::passes(const Draw &draw,const std::function<void(PipelineState,const pglr::CbPs &)> &submit)
 {
     const auto &state=draw.state;
     if(draw.depthFrame)targets_.bind_depth(*draw.color);else targets_.bind(*draw.color,draw.depth);
-    viewport(context_.commands(),draw.size,draw.scissor);
+    viewport(context_.commands(),draw.color->image.extent,draw.scissor);
+    uint8_t writtenChannels=0;bool wroteDepth=false;
     for(unsigned p=0;p<state.passCount;p++){
         const auto &pass=state.pass[p];auto constants=draw.ps;
         if(pass.gate!=gs::AlphaGate::None)constants.flags|=(uint32_t)pass.gate<<pglr::PSF_GATE_SHIFT|(uint32_t)state.alphaFunc<<pglr::PSF_ATST_SHIFT;
@@ -216,8 +241,10 @@ void GsRenderer::passes(const Draw &draw,const std::function<void(PipelineState,
             pipeline.depthFrame=true;pipeline.depthColor=!state.prim.tme;pipeline.depthTest=false;pipeline.depthWrite=true;
         }
         submit(pipeline,constants);
+        writtenChannels|=pipeline.writeMask;wroteDepth|=pipeline.depthWrite;
     }
-    targets_.written(*draw.color);if(draw.depth)targets_.written(*draw.depth);
+    if(writtenChannels || (draw.depthFrame && wroteDepth))written(*draw.color,writtenChannels);
+    if(draw.depth && wroteDepth)written(*draw.depth);
 }
 void GsRenderer::primitives(const pglr::CmdPrim &command)
 {
@@ -238,8 +265,8 @@ void GsRenderer::primitives(const pglr::CmdPrim &command)
     std::vector<pglr::GsVtx> converted;converted.reserve(command.n);
     for(int i=0;i<command.n;i++){
         const auto &v=input[i];pglr::GsVtx out;
-        out.x=pr::windowX(v.x,state.offset.ofx)+0.5f;
-        out.y=pr::windowY(v.y,state.offset.ofy)*((command.flags&PGLR_HALF_HEIGHT)?2.0f:1.0f)+0.5f;
+        out.x=pr::windowX(v.x,state.offset.ofx)+0.5f/draw->scaleX;
+        out.y=pr::windowY(v.y,state.offset.ofy)*((command.flags&PGLR_HALF_HEIGHT)?2.0f:1.0f)+0.5f/draw->scaleY;
         out.z=pr::depthOf(v.z,state.zpsm);out.q=1;out.u=pr::texelU(v.u);out.v=pr::texelU(v.v);
         out.rgba=v.rgba;out.fog=v.f;
         auto clamp=gs::decodeClamp(regs.reg[gs::REG_CLAMP]);
@@ -294,7 +321,11 @@ void GsRenderer::execute(const pglr::CmdList &commands,const SubLookup &subList)
         case pglr::CMD_TARGET:{
             auto &c=*(const pglr::CmdTarget *)payload;
             if(c.w<0)targets_.mark_freed(c.base);
-            else if(c.w>0 && c.h>0)sizes_[c.base]={c.w,c.h};
+            else if(c.w>0 && c.h>0){
+                auto &hint=sizes_[c.base];
+                if(hint.w!=c.w || hint.h!=c.h)hint={c.w,c.h};
+                if(c.dx>0){hint.detailX=c.dx;hint.detailY=c.dy;}
+            }
             break;}
         case pglr::CMD_PRIM:primitives(*(const pglr::CmdPrim *)payload);break;
         case pglr::CMD_GIF:gif(*(const pglr::CmdGif *)payload);break;
@@ -335,20 +366,29 @@ void GsRenderer::display(uint32_t base,VkRect2D rectangle,float aspect)
     if(aspect>0){if(width/height>aspect)width=height*aspect;else height=width/aspect;}
     pglr::GsVtx a{},b{},c{},d{};a.x=c.x=(size.width-width)/2;a.y=b.y=(size.height-height)/2;
     b.x=d.x=a.x+width;c.y=d.y=a.y+height;
-    if(!rectangle.extent.width || !rectangle.extent.height)rectangle={{0,0},image.extent};
+    if(!rectangle.extent.width || !rectangle.extent.height)rectangle={{0,0},target->gsExtent};
+    float sx=(float)image.extent.width/target->gsExtent.width,sy=(float)image.extent.height/target->gsExtent.height;
+    rectangle.offset={(int32_t)std::lround(rectangle.offset.x*sx),(int32_t)std::lround(rectangle.offset.y*sy)};
+    rectangle.extent={(uint32_t)std::lround(rectangle.extent.width*sx),(uint32_t)std::lround(rectangle.extent.height*sy)};
     a.u=c.u=(float)rectangle.offset.x;a.v=b.v=(float)rectangle.offset.y;
     b.u=d.u=a.u+rectangle.extent.width;c.v=d.v=a.v+rectangle.extent.height;
     pglr::GsVtx vertices[]={a,b,c,c,b,d};for(auto &v:vertices){v.q=1;v.rgba=0x80808080;v.fog=255;}
     pglr::CbGs vs{(float)size.width,(float)size.height,0,0};pglr::CbPs ps{};
     ps.texInvW=1.0f/image.extent.width;ps.texInvH=1.0f/image.extent.height;
     ps.flags=pglr::PSF_TME|(1u<<pglr::PSF_TFX_SHIFT)|pglr::PSF_TCC;ps.rowScale=1;
-    draw_.draw_gs(context_.commands(),context_.color_format(),vertices,6,vs,ps,image,false);context_.end_rendering();
+    PipelineState pipeline;pipeline.colorFormat=context_.color_format();
+    draw_.draw_gs(context_.commands(),pipeline,vertices,6,vs,ps,image,nullptr,{true,false,false});context_.end_rendering();
 }
 GsRenderer::Capture GsRenderer::capture(uint32_t base,VkRect2D rectangle)
 {
     auto target=targets_.find(base);if(!target)return {};
     auto &image=targets_.read(*target);
-    if(!rectangle.extent.width || !rectangle.extent.height)rectangle={{0,0},image.extent};
+    if(!rectangle.extent.width || !rectangle.extent.height)rectangle={{0,0},target->gsExtent};
+    float sx=(float)image.extent.width/target->gsExtent.width,sy=(float)image.extent.height/target->gsExtent.height;
+    rectangle.offset={(int32_t)std::lround(rectangle.offset.x*sx),(int32_t)std::lround(rectangle.offset.y*sy)};
+    rectangle.extent={(uint32_t)std::lround(rectangle.extent.width*sx),(uint32_t)std::lround(rectangle.extent.height*sy)};
+    rectangle.offset.x=std::clamp(rectangle.offset.x,0,(int)image.extent.width);
+    rectangle.offset.y=std::clamp(rectangle.offset.y,0,(int)image.extent.height);
     rectangle.extent.width=std::min(rectangle.extent.width,image.extent.width-(uint32_t)std::clamp(rectangle.offset.x,0,(int)image.extent.width));
     rectangle.extent.height=std::min(rectangle.extent.height,image.extent.height-(uint32_t)std::clamp(rectangle.offset.y,0,(int)image.extent.height));
     return {context_.read_image(image,rectangle),(int)rectangle.extent.width,(int)rectangle.extent.height};
@@ -364,6 +404,7 @@ void GsRenderer::shutdown()
     if(!context_.device())return;
     context_.wait_idle();
     for(auto &[key,texture]:textures_)context_.destroy_image(texture.image);textures_.clear();
+    textureBytes_=0;
     for(auto &[id,host]:hosts_)context_.destroy_image(host.image);hosts_.clear();
     context_.destroy_image(white_);targets_.shutdown();draw_.shutdown();
     context_.destroy_image(halfSnapshot_);

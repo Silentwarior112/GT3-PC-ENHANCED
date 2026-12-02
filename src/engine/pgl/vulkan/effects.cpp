@@ -34,7 +34,7 @@ void GsRenderer::effect(RenderTarget &target,Effect shader,const void *constants
     targets_.bind(target);viewport(context_.commands(),target.image.extent);
     PipelineState pipeline;pipeline.colorFormat=target.image.format;pipeline.writeMask=mask;pipeline.half=half;
     draw_.draw_effect(context_.commands(),shader,pipeline,constants,bytes,source,auxiliary,{true,false,false});
-    targets_.written(target);
+    written(target,mask);
 }
 Image GsRenderer::palette(uint32_t psm,uint32_t csa,const gstex::Texa &texa)
 {
@@ -105,16 +105,17 @@ void GsRenderer::flare_query(const PglrFlareQuery &command)
     targets_.end_rendering();
     if(command.q<0 || command.resultH<=0 || (command.q>>6)>=command.resultH || command.nRects<0 || command.nRects>5)
         throw std::runtime_error("Invalid flare occlusion query");
-    auto &target=targets_.get(command.resultBlock,{64,(uint32_t)command.resultH});
-    const Image *depth=&white_;
+    auto &target=targets_.get_native(command.resultBlock,{64,(uint32_t)command.resultH});
+    const Image *depth=&white_;float scaleX=1,scaleY=1;
     if(command.ztest>=2){
         auto &z=targets_.get(command.zBlock,{(uint32_t)command.frameW,(uint32_t)command.frameH},true);depth=&targets_.sample(z);
+        scaleX=(float)z.image.extent.width/z.gsExtent.width;scaleY=(float)z.image.extent.height/z.gsExtent.height;
     }
     pglr::CbFlare constants{};constants.box[0]=command.box[0];constants.box[1]=command.box[1];
     constants.box[2]=std::clamp(command.box[2]+1,0,64);constants.box[3]=std::clamp(command.box[3]+1,0,64);
     memcpy(constants.rect,command.rect,sizeof(constants.rect));constants.nRects=command.nRects;
     constants.ztest=command.ztest;constants.cs=command.cs;constants.halfY=command.halfY;
-    constants.scale[0]=constants.scale[1]=1;constants.screen[0]=command.frameW;constants.screen[1]=command.frameH;
+    constants.scale[0]=scaleX;constants.scale[1]=scaleY;constants.screen[0]=command.frameW;constants.screen[1]=command.frameH;
     unsigned bits=(command.zpsm&15)==0?32:(command.zpsm&15)==1?24:16;constants.z=std::ldexp((float)command.z,-(int)bits);
     std::vector<Step> xs,ys;int w=command.box[2];
     if(w>=2){
@@ -126,6 +127,6 @@ void GsRenderer::flare_query(const PglrFlareQuery &command)
     VkViewport vp{(float)x,(float)y+1,1,-1,0,1};VkRect2D scissor{{x,y},{1,1}};
     vkCmdSetViewport(context_.commands(),0,1,&vp);vkCmdSetScissor(context_.commands(),0,1,&scissor);
     PipelineState pipeline;pipeline.colorFormat=target.image.format;
-    draw_.draw_effect(context_.commands(),Effect::Flare,pipeline,&constants,sizeof(constants),*depth);targets_.written(target);
+    draw_.draw_effect(context_.commands(),Effect::Flare,pipeline,&constants,sizeof(constants),*depth);written(target);
 }
 }

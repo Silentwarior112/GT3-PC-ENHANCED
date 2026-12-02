@@ -10,6 +10,8 @@ add_library(gt3_vulkan STATIC ${GT3PC_ROOT}/src/platform/vulkan/context.cpp
     ${GT3PC_ROOT}/src/engine/pgl/vulkan/gif.cpp
     ${GT3PC_ROOT}/src/engine/pgl/vulkan/models.cpp
     ${GT3PC_ROOT}/src/engine/pgl/vulkan/textures.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/vulkan/texture_key.cpp
+    ${GT3PC_ROOT}/src/engine/pgl/vulkan/ownership.cpp
     ${GT3PC_ROOT}/src/engine/pgl/vulkan/readback.cpp
     ${GT3PC_ROOT}/src/engine/pgl/vulkan/effects.cpp
     ${GT3PC_ROOT}/src/engine/pgl/native/pgl_commands.cpp

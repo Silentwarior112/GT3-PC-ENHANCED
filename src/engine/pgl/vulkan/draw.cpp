@@ -134,6 +134,7 @@ void DrawRenderer::upload_rgba(VkCommandBuffer commands,Image &image,const uint8
     image_barrier(commands,image,VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     VkBufferImageCopy copy{};copy.bufferOffset=data.offset;copy.imageSubresource={VK_IMAGE_ASPECT_COLOR_BIT,0,0,1};copy.imageExtent={image.extent.width,image.extent.height,1};
     vkCmdCopyBufferToImage(commands,data.buffer->buffer,image.image,VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,1,&copy);
+    uploadedBytes_+=uint64_t(image.extent.width)*image.extent.height*4;
     image_barrier(commands,image,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
 VkSampler DrawRenderer::sampler(SamplerState state)
@@ -267,6 +268,7 @@ void DrawRenderer::record(VkCommandBuffer commands,const PipelineState &state,co
     const pglr::Vu1Inst *instance,const uint32_t *indices,size_t indexCount,const Image *vertexTexture)
 {
     if(!vertexCount)return;
+    ++drawCalls_;
     auto alignment=context_.properties().limits.minUniformBufferOffsetAlignment;
     Upload vertexData{};if(vertexBytes){vertexData=upload(vertexBytes,4);memcpy(vertexData.data,vertices,vertexBytes);}
     // Copy handles/offsets before further uploads can grow the chunk vector.

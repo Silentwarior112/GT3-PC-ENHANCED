@@ -43,6 +43,8 @@ public:
     // Call after Context::begin_frame has waited for this frame's fence.
     void begin_frame();
     void upload_rgba(VkCommandBuffer commands,Image &image,const uint8_t *pixels);
+    uint64_t uploaded_bytes()const{return uploadedBytes_;}
+    uint64_t draw_calls()const{return drawCalls_;}
     void draw_gs(VkCommandBuffer commands,VkFormat targetFormat,const pglr::GsVtx *vertices,size_t count,
                  const pglr::CbGs &vs,const pglr::CbPs &ps,const Image &texture,bool blend);
     void draw_gs(VkCommandBuffer commands,const PipelineState &state,const pglr::GsVtx *vertices,size_t count,
@@ -68,6 +70,7 @@ private:
                 const pglr::Vu1Inst *instance=nullptr,const uint32_t *indices=nullptr,size_t indexCount=0,
                 const Image *vertexTexture=nullptr);
     Context &context_;
+    uint64_t uploadedBytes_=0,drawCalls_=0;
     VkDescriptorSetLayout descriptors_=VK_NULL_HANDLE;
     VkPipelineLayout layout_=VK_NULL_HANDLE;
     VkShaderModule vertex_=VK_NULL_HANDLE,fragment_=VK_NULL_HANDLE;

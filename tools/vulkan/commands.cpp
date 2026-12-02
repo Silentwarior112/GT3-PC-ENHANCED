@@ -156,19 +156,25 @@ std::vector<uint8_t> command_test(gt3vk::Context &context,bool &correct)
     std::vector<uint8_t> result;correct=true;callbacks=0;
     const int expected[8][3]={{200,100,20},{0,200,200},{128,128,0},{128,128,0},
         {200,200,0},{200,200,0},{104,255,92},{50,255,60}};
-    for(unsigned frame=0;frame<8;frame++){
+    for(unsigned frame=0;frame<12;frame++){
+        if(frame==8)renderer.set_resolution(2.25f,1080.0f/448);
         SDL_PumpEvents();context.begin_frame();renderer.begin_frame();
         // Resize while two submissions can still be in flight. The old
         // attachments and descriptor-referenced texture must remain alive.
         unsigned kind=frame==3?3:frame<4?0:frame<6?1:2;Readback readback;
-        auto commands=fixture(frame<5?320:640,frame<5?240:480,kind,readback);
+        auto commands=fixture(frame<5?320:640,frame>=9?224:frame<5?240:480,kind,readback);
         renderer.execute(commands);
         bool readbackCorrect=readback.color==0x805cff68 && readback.depth==0xc0000000 && callbacks==frame+1 &&
             readback.texture==(kind==2?0x80ff00ff:0x800000ff);
         correct&=readbackCorrect;
         if(frame==7 || !readbackCorrect)fprintf(stderr,"GS readbacks frame %u: color %08x, depth %08x, texture %08x, callbacks %u%s\n",
             frame,readback.color,readback.depth,readback.texture,callbacks,readbackCorrect?"":" FAILED");
-        renderer.display(0);auto capture=context.end_frame(frame==2 || frame==3 || frame==5 || frame==7);
+        if(frame==9){
+            auto picture=renderer.capture(0);
+            bool sized=picture.width==1440 && picture.height==1080;correct&=sized;
+            fprintf(stderr,"HD field target capture: %d x %d%s\n",picture.width,picture.height,sized?"":" FAILED");
+        }
+        renderer.display(0);auto capture=context.end_frame(frame==2 || frame==3 || frame==5 || frame>=7);
         if(capture.empty())continue;
         result=std::move(capture);
         auto size=context.extent();
@@ -177,7 +183,7 @@ std::vector<uint8_t> command_test(gt3vk::Context &context,bool &correct)
             auto pixel=result.data()+((size_t)y*size.width+x)*4;
             bool match=true;for(unsigned c=0;c<3;c++)if(abs((int)pixel[c]-expected[i][c])>1)match=false;
             correct&=match;
-            if(frame==7 || !match)fprintf(stderr,"GS commands frame %u cell %u: %u,%u,%u%s\n",frame,i,pixel[0],pixel[1],pixel[2],match?"":" FAILED");
+            if(frame==11 || !match)fprintf(stderr,"GS commands frame %u cell %u: %u,%u,%u%s\n",frame,i,pixel[0],pixel[1],pixel[2],match?"":" FAILED");
         }
     }
     context.wait_idle();renderer.shutdown();return result;

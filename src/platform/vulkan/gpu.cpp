@@ -3,12 +3,14 @@
 #include "platform/frame_monitor.h"
 #include "platform/frame_pacing.h"
 #include "platform/linux/host.h"
+#include "platform/linux/metrics.h"
 #include "platform/log.h"
 #include "platform/scheduler.h"
 #include "platform/settings.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -24,6 +26,8 @@ PcRenderTarget target;
 bool active=false;
 int interval=0,settingVsync=-1;
 double refresh=60,lastPresent=0,presentWait=0;
+std::atomic<float> fontScaleX{1},fontScaleY{1};
+float resolutionX=0,resolutionY=0;
 void (*guard)()=nullptr;
 
 std::filesystem::path shader_folder()
@@ -64,10 +68,26 @@ bool init(void *window)
             {gt3vk::Effect::Flare,read("ps_flare.spv")},{gt3vk::Effect::Fxaa,read("ps_fxaa.spv")}});
         gameRenderer->init_overlay(read("overlay.vert.spv"),read("overlay.frag.spv"));
         gameRenderer->init_depth(read("ps_depth_copy.spv"),read("ps_depth_color.spv"));
+        configure_resolution(4.0f/3);
         pclog::write("Vulkan: direct 1.4 backend, %s",context->properties().deviceName);
         return true;
     }catch(const std::exception &error){pclog::write("Vulkan initialization: %s",error.what());gameRenderer.reset();context.reset();return false;}
 }
+void configure_resolution(float aspect)
+{
+    auto extent=context->extent();float width=extent.width,height=extent.height;
+    if(aspect<=0)aspect=4.0f/3;
+    if(width/height>aspect)width=height*aspect;else height=width/aspect;
+    float percent=settings::render_scale()/100.0f;
+    float x=std::max(0.05f,width/640*percent),y=std::max(0.05f,height/448*percent);
+    constexpr float maximumPixels=64.0f*1024*1024;
+    if(x*y*640*448>maximumPixels){float factor=std::sqrt(maximumPixels/(x*y*640*448));x*=factor;y*=factor;}
+    if(std::fabs(x-resolutionX)<0.001f && std::fabs(y-resolutionY)<0.001f)return;
+    resolutionX=x;resolutionY=y;fontScaleX.store(x);fontScaleY.store(y);gameRenderer->set_resolution(x,y);
+    pclog::write("Vulkan: internal picture %d x %d, resolution scale %d%%",(int)std::lround(640*x),(int)std::lround(448*y),settings::render_scale());
+}
+float text_scale(){return fontScaleY.load();}
+float text_scale_x(){return fontScaleX.load();}
 void ensure_frame()
 {
     std::lock_guard<std::recursive_mutex> lock(renderMutex);if(guard)guard();
@@ -118,6 +138,14 @@ void present()
         std::lock_guard<std::recursive_mutex> lock(renderMutex);ensure_frame();context->end_frame();active=false;
     },nullptr);
     lastPresent=sched::now_seconds();presentWait+=lastPresent-begin;frame_monitor::presented();
+    {
+        std::lock_guard<std::recursive_mutex> lock(renderMutex);auto s=gameRenderer->stats();int targets=0;
+        gameRenderer->target_stats(&targets,nullptr,nullptr);
+        metrics::Frame frame{s.draws,s.requests,s.hits,s.misses,s.uploads,s.entries,s.bytes,
+            (unsigned)std::lround(640*resolutionX),(unsigned)std::lround(448*resolutionY),(unsigned)targets,
+            context->validation_errors(),context->validation_warnings()};
+        metrics::presented(frame,lastPresent-begin);
+    }
 }
 void set_present_interval(int value){std::lock_guard<std::recursive_mutex> lock(renderMutex);interval=value>0?1:0;}
 void present_info(int *value,bool *tearing,bool *exclusive){*value=interval;*tearing=interval==0;*exclusive=true;}

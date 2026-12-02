@@ -17,6 +17,7 @@
 #include "platform/settings.h"
 #include "platform/scheduler.h"
 #include "platform/log.h"
+#include "platform/linux/metrics.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -165,8 +166,11 @@ void pglr_kick()
 {
     if(!g_readyValid)return;
     auto begin=sched::now_seconds();
-    render([](gt3vk::GsRenderer &renderer){renderer.set_fxaa(settings::anti_aliasing()==settings::AntiAliasing::fxaa);renderer.execute(g_ready,sub_list);});
+    render([](gt3vk::GsRenderer &renderer){
+        gpu::configure_resolution(readyAspect);renderer.set_fxaa(settings::anti_aliasing()==settings::AntiAliasing::fxaa);renderer.execute(g_ready,sub_list);
+    });
     frame_monitor::add(frame_monitor::PART_EXECUTE,(sched::now_seconds()-begin)*1000);
+    metrics::executed(sched::now_seconds()-begin);
     shownAspect=readyAspect;g_ready.clear();g_readyValid=false;
 }
 void pglr_sync(){}

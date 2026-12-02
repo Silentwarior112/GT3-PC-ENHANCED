@@ -9,6 +9,9 @@ namespace gt3vk {
 struct RenderTarget {
     uint32_t base=0;
     Image image,copy;
+    VkExtent2D gsExtent{};
+    uint32_t gsPsm=0,gsFbw=0;
+    uint8_t ownershipDirty=3;
     uint64_t generation=1,copyGeneration=0;
     bool initialized=false;
     uint64_t freedAt=0;
@@ -20,8 +23,12 @@ public:
     ~TargetStore();
     // Context::begin_frame must have waited for this slot's fence first.
     void begin_frame();
-    RenderTarget &get(uint32_t base,VkExtent2D extent,bool depth=false);
+    void set_scale(float x,float y){scaleX_=x;scaleY_=y;scaled_=true;}
+    RenderTarget &get(uint32_t base,VkExtent2D extent,bool depth=false,float detailX=1,float detailY=1);
+    // Query result strips contain exact texels, regardless of output size.
+    RenderTarget &get_native(uint32_t base,VkExtent2D extent,bool depth=false);
     RenderTarget *find(uint32_t base,bool depth=false);
+    RenderTarget *peek(uint32_t base,bool depth=false)const;
     void erase(uint32_t base);
     void mark_freed(uint32_t base);
     void stats(int *alive,unsigned *created,unsigned *retired)const;
@@ -29,19 +36,23 @@ public:
     void bind(RenderTarget &color,RenderTarget *depth=nullptr);
     void bind_depth(RenderTarget &depth);
     void end_rendering();
-    void written(RenderTarget &target){++target.generation;}
+    void written(RenderTarget &target){target.generation=++generation_;}
     const Image &sample(RenderTarget &target);
     Image snapshot(RenderTarget &target);
     Image &read(RenderTarget &target){end_rendering();initialize(target);return target.image;}
     void shutdown();
 private:
     void initialize(RenderTarget &target);
+    RenderTarget &acquire(uint32_t base,VkExtent2D logical,VkExtent2D physical,bool depth);
     void copy_into(RenderTarget &target,Image &copy);
     Context &context_;
     std::map<uint32_t,std::unique_ptr<RenderTarget>> targets_;
     std::vector<Image> retired_[2];
     RenderTarget *color_=nullptr,*depth_=nullptr;
     uint64_t frame_=0;
+    uint64_t generation_=1;
+    float scaleX_=1,scaleY_=1;
+    bool scaled_=false;
     unsigned created_=0,retiredCount_=0;
 };
 }

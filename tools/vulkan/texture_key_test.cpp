@@ -1,0 +1,40 @@
+#include "engine/pgl/vulkan/texture_key.h"
+#include <cstdio>
+
+int main()
+{
+    unsigned checks=0,failures=0;
+    auto check=[&](bool success,const char *label){++checks;if(!success){++failures;std::printf("FAIL: %s\n",label);}};
+    gstex::TexSpace memory(0,gstex::GS_MEM_BLOCKS),rebased(0,gstex::GS_MEM_BLOCKS);
+    gstex::Tex0 texture;texture.tbp0=32;texture.tbw=2;texture.tw=5;texture.th=5;texture.psm=gstex::PSMT8;
+    texture.cbp=800;texture.cld=1;
+    gstex::Clamp clamp;gstex::Texa texa;gstex::ClutBuffer clut;
+    for(unsigned y=0;y<32;y++)for(unsigned x=0;x<32;x++){
+        memory.write(texture.psm,texture.tbp0,texture.tbw,x,y,(x+y)&255);
+        rebased.write(texture.psm,100,texture.tbw,x,y,(x+y)&255);
+    }
+    for(unsigned y=0;y<16;y++)for(unsigned x=0;x<16;x++)memory.write(gstex::PSMCT32,texture.cbp,1,x,y,0x80402010+x+y*16);
+    clut.load(memory,texture);
+    auto original=gt3vk::texture_key(memory,texture,clamp,texa,clut);
+    check(original==gt3vk::texture_key(memory,texture,clamp,texa,clut),"unchanged content reuses identity");
+    auto moved=texture;moved.tbp0=100;moved.cbp=900;moved.cld=0;
+    check(original==gt3vk::texture_key(rebased,moved,clamp,texa,clut),"VRAM rebasing and CLD do not discard identical textures");
+    memory.write(texture.psm,texture.tbp0,texture.tbw,31,31,190);
+    check(original!=gt3vk::texture_key(memory,texture,clamp,texa,clut),"single changed texel invalidates identity");
+    memory.write(texture.psm,texture.tbp0,texture.tbw,31,31,62);
+    check(original==gt3vk::texture_key(memory,texture,clamp,texa,clut),"restored pixels reuse earlier identity");
+    memory.write(gstex::PSMCT32,texture.cbp,1,0,0,0x80808080);clut.load(memory,texture);
+    check(original!=gt3vk::texture_key(memory,texture,clamp,texa,clut),"palette entry changes invalidate identity");
+    texa.ta0=100;
+    check(original!=gt3vk::texture_key(memory,texture,clamp,texa,clut),"TEXA has a distinct identity");
+    texture.psm=gstex::PSMT4;texture.csa=1;
+    auto bank1=gt3vk::texture_key(memory,texture,clamp,texa,clut);texture.csa=2;
+    check(bank1!=gt3vk::texture_key(memory,texture,clamp,texa,clut),"palette banks remain distinct");
+    gstex::Tex0 direct;direct.tbp0=16380;direct.tbw=1;direct.psm=gstex::PSMCT32;direct.tw=4;direct.th=4;
+    memory.write(direct.psm,direct.tbp0,direct.tbw,15,15,0x80705030);
+    auto wrapped=gt3vk::texture_key(memory,direct,clamp,texa,clut);
+    memory.write(direct.psm,direct.tbp0,direct.tbw,15,15,0x80705031);
+    check(wrapped!=gt3vk::texture_key(memory,direct,clamp,texa,clut),"wrapped GS blocks participate in identity");
+    std::printf("texture cache identity: %u checks, %u failures\n",checks,failures);
+    return failures?1:0;
+}

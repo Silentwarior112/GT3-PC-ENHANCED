@@ -67,9 +67,9 @@ void GsRenderer::vu1(const PglrVu1 &vu,uint32_t prim,const gt3vif::Vertex *verti
     pglr::CbVu1 vs{};memcpy(vs.C,vu.m,sizeof(vs.C));memcpy(vs.viewScale,vu.viewScale,16);
     memcpy(vs.viewCenter,vu.viewCenter,16);memcpy(vs.limits,vu.limits,16);vs.format=format;
     vs.ndcMap[0]=2.0f*vu.viewScale[0]/draw->size.width;
-    vs.ndcMap[1]=2.0f*(vu.viewCenter[0]-state.offset.ofx/16.0f+0.5f)/draw->size.width;
+    vs.ndcMap[1]=2.0f*(vu.viewCenter[0]-state.offset.ofx/16.0f+0.5f/draw->scaleX)/draw->size.width;
     vs.ndcMap[2]=2.0f*vu.viewScale[1]/draw->size.height;
-    vs.ndcMap[3]=2.0f*(vu.viewCenter[1]-state.offset.ofy/16.0f+0.5f)/draw->size.height;
+    vs.ndcMap[3]=2.0f*(vu.viewCenter[1]-state.offset.ofy/16.0f+0.5f/draw->scaleY)/draw->size.height;
     unsigned bits=(state.zpsm&15)==0?32:(state.zpsm&15)==1?24:16;vs.zNorm=std::ldexp(1.0f,-(int)bits);
     const Image *flare=nullptr;
     if(part){

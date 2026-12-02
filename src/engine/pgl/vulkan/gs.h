@@ -4,6 +4,7 @@
 #pragma once
 #include "engine/pgl/vulkan/draw.h"
 #include "engine/pgl/vulkan/targets.h"
+#include "engine/pgl/vulkan/texture_key.h"
 #include "engine/pgl/native/pgl_commands.h"
 #include "engine/pgl/native/gs_tex_decode.h"
 #include <array>
@@ -28,9 +29,12 @@ public:
     void init_effects(const std::vector<uint32_t> &vertex,const std::map<Effect,std::vector<uint32_t>> &fragments)
         {draw_.init_effects(vertex,fragments);}
     void set_fxaa(bool enabled){fxaa_=enabled;}
+    void set_resolution(float x,float y){targets_.set_scale(x,y);}
     void set_host_lookup(HostLookup lookup){hostLookup_=std::move(lookup);}
     void set_readback_callback(ReadbackCallback callback){readbackCallback_=std::move(callback);}
     void target_stats(int *alive,unsigned *created,unsigned *retired)const{targets_.stats(alive,created,retired);}
+    struct Stats {uint64_t draws,requests,hits,misses,uploads,entries,bytes;};
+    Stats stats()const{return {draw_.draw_calls(),textureRequests_,textureHits_,textureMisses_,draw_.uploaded_bytes(),textures_.size(),textureBytes_};}
     void init_overlay(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &fragment){draw_.init_overlay(vertex,fragment);}
     void init_depth(const std::vector<uint32_t> &copy,const std::vector<uint32_t> &color){draw_.init_depth(copy,color);}
     void overlay(const OverlayVertex *vertices,size_t count);
@@ -42,8 +46,8 @@ public:
     Capture capture(uint32_t base,VkRect2D rectangle={});
     void shutdown();
 private:
-    struct TargetSize {int w=0,h=0;};
-    struct Texture {Image image;gstex::Rect rect;};
+    struct TargetSize {int w=0,h=0;float detailX=1,detailY=1;};
+    struct Texture {Image image;gstex::Rect rect;uint64_t lastUse=0;};
     struct Draw {
         pgl::gs::DrawState state;
         RenderTarget *color,*depth;
@@ -53,6 +57,7 @@ private:
         VkExtent2D size;
         VkRect2D scissor;
         float texW,texH;
+        float scaleX,scaleY;
         bool depthFrame;
     };
     std::optional<Draw> prepare(uint32_t prim);
@@ -79,8 +84,12 @@ private:
     void vu1(const PglrVu1 &vu,uint32_t prim,const gt3vif::Vertex *vertices,size_t vertexCount,
               const uint32_t *indices,size_t indexCount,const PglrModelPart *part=nullptr,int format=0);
     void upload(const pglr::CmdUpload &command);
+    void uploaded(const gstex::Transfer &transfer);
+    void written(RenderTarget &target,uint8_t channels=15);
+    void own(uint32_t block,unsigned layers,uint16_t owner);
+    RenderTarget *texture_owner(uint32_t base,uint32_t psm);
     void tex1(const void *image,uint32_t base,const void *copy,size_t copyBytes,bool source=false,uint64_t tex0=0);
-    void invalidate_textures();
+    void trim_textures();
     const Image &texture(const pgl::gs::Regs &regs,pglr::CbPs &ps,SamplerState &sampler,
                          float &width,float &height);
     Context &context_;
@@ -90,7 +99,11 @@ private:
     std::map<uint32_t,TargetSize> sizes_;
     gstex::TexSpace memory_;
     gstex::ClutBuffer clut_;
-    std::map<std::array<uint64_t,4>,Texture> textures_;
+    // RGB and the high byte may have different producers (CT24 / T8H).
+    std::array<std::array<uint16_t,gstex::GS_MEM_BLOCKS>,2> owners_{};
+    std::map<TextureKey,Texture> textures_;
+    uint64_t textureFrame_=0,textureBytes_=0;
+    uint64_t textureRequests_=0,textureHits_=0,textureMisses_=0;
     std::map<const void *,gt3vif::Mesh> models_;
     struct HostTexture {Image image;uint32_t generation=0;};
     std::map<uint32_t,HostTexture> hosts_;

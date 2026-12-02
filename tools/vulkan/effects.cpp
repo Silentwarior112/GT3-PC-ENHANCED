@@ -52,6 +52,7 @@ std::vector<uint8_t> effects_test(gt3vk::Context &context,bool &correct)
         unsigned position=(i&~24u)|((i&8)<<1)|((i&16)>>1);palette[position]=i|(i<<8)|(i<<16)|0x80000000;
     }
     for(unsigned frame=0;frame<3;frame++){
+        if(frame==1)renderer.set_resolution(2.25f,1080.0f/448);
         SDL_PumpEvents();context.begin_frame();renderer.begin_frame();
         ir::CmdList setup;for(uint32_t base:{0u,0x2000u})add<ir::CmdTarget>(setup,ir::CMD_TARGET)={base,1,0,64,64,0,0};
         auto &r=add<ir::CmdRegs>(setup,ir::CMD_REGS);r.mask=((1ull<<gs::REG_COUNT)-1)|(((1ull<<gs::GEN_COUNT)-1)<<32);
@@ -108,8 +109,25 @@ std::vector<uint8_t> effects_test(gt3vk::Context &context,bool &correct)
         add<ir::CmdReadback>(depthClear,ir::CMD_READBACK)={0x3400,1,0x30,16,16,1,1,&copiedDepth,nullptr,0,0,0};
         renderer.execute(depthClear);verify("depth framebuffer color clear",copiedDepth,0x40000000);
 
+        // A CT32 transfer can replace an indexed texture inside an older
+        // framebuffer, even when DBP differs from that framebuffer's base.
+        ir::CmdList reuse;
+        add<ir::CmdTarget>(reuse,ir::CMD_TARGET)={0x3800,1,0,64,64,0,0};
+        reg(reuse,gs::REG_FRAME,(1ull<<16)|(0x3800/32));reg(reuse,gs::REG_TEST,0);
+        sprite(reuse,64,64,0x80ff00ff);
+        uint32_t indices[16*8];for(auto &value:indices)value=0x01010101;
+        add<ir::CmdUpload>(reuse,ir::CMD_UPLOAD)={0x37ff,1,0,0,0,16,8,indices};
+        reg(reuse,gs::REG_FRAME,(1ull<<16)|(0x2000/32));
+        gstex::Tex0 reused;reused.tbp0=0x3800;reused.tbw=2;reused.psm=gstex::PSMT8;
+        reused.tw=reused.th=4;reused.tcc=1;reused.tfx=1;reused.cbp=0x3000;reused.cld=1;
+        reg(reuse,gs::REG_TEX0,reused.encode());
+        auto &region=add<ir::CmdRegs>(reuse,ir::CMD_REGS);region.mask=1ull<<gs::REG_CLAMP;
+        region.reg[gs::REG_CLAMP]=10ull|(15ull<<14)|(15ull<<34);
+        sprite(reuse,64,64,0x80808080,0,pgl::prim::PRIM_TME|pgl::prim::PRIM_FST);
+        renderer.execute(reuse);verify("uploaded indexed texture replaces an overlapping framebuffer",pixel(renderer,0x2000),0x80010101);
+
         ir::CmdList aa;add<ir::CmdPostAa>(aa,ir::CMD_POST_AA)={0x2000,64,64};renderer.execute(aa);
-        verify("FXAA on a constant image",pixel(renderer,0x2000),0x807f7f7f);
+        verify("FXAA on a constant image",pixel(renderer,0x2000),0x80010101);
         renderer.display(0x2000);capture=context.end_frame(frame==2);
     }
     context.wait_idle();renderer.shutdown();return capture;

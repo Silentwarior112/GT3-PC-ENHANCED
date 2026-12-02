@@ -62,6 +62,7 @@ add_custom_command(TARGET gt3launcher POST_BUILD
 # Bring up the direct renderer independently while retaining the existing
 # executable for comparisons. No DXVK or D3D runtime is linked by this target.
 add_library(gt3_platform_vk STATIC ${platform_sources}
+    platform/linux/metrics.cpp
     platform/linux/audio.cpp platform/linux/crash.cpp platform/linux/file_alert.cpp
     platform/vulkan/gpu.cpp platform/linux/log.cpp platform/linux/memstat.cpp platform/linux/paths.cpp
     platform/linux/png_image.cpp platform/linux/sample_prof.cpp platform/linux/window.cpp

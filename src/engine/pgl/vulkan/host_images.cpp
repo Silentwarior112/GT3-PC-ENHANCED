@@ -1,5 +1,6 @@
 #include "engine/pgl/vulkan/host_images.h"
 #include "platform/log.h"
+#include "platform/vulkan/gpu.h"
 #include <atomic>
 #include <stdexcept>
 
@@ -24,8 +25,8 @@ extern "C" void pglr_host_image_lock(PglrHostImage *image)
 {if(image && image->id>=0 && (unsigned)image->id<count.load(std::memory_order_acquire))entries[image->id].lock.lock();}
 extern "C" void pglr_host_image_unlock(PglrHostImage *image)
 {if(image && image->id>=0 && (unsigned)image->id<count.load(std::memory_order_acquire))entries[image->id].lock.unlock();}
-extern "C" float pglr_text_scale(){return 1.0f;}
-extern "C" float pglr_text_scale_x(){return 1.0f;}
+extern "C" float pglr_text_scale(){return gpu::text_scale();}
+extern "C" float pglr_text_scale_x(){return gpu::text_scale_x();}
 // Linux's media service selects its CPU decoder; no external D3D movie
 // textures can reach this renderer. Treat a contrary selection as an error.
 extern "C" void pglr_movie_attach(void *const *,int count,int,int)

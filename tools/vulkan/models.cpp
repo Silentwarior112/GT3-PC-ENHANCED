@@ -41,6 +41,7 @@ std::vector<uint8_t> model_commands(gt3vk::Context &context,bool &correct)
     const uint32_t pixels[]={0x800000ff,0x8000ff00,0x80ff0000,0x80ffffff};
     std::vector<uint8_t> result;
     for(unsigned frame=0;frame<3;frame++){
+        if(frame==1)renderer.set_resolution(2.25f,1080.0f/448);
         context.begin_frame();renderer.begin_frame();pglr::CmdList commands;
         auto target=(pglr::CmdTarget *)commands.add(pglr::CMD_TARGET,sizeof(pglr::CmdTarget));*target={0,5,0,320,240,0,0};
         auto upload=(pglr::CmdUpload *)commands.add(pglr::CMD_UPLOAD,sizeof(pglr::CmdUpload));*upload={0x1000,1,0,0,0,2,2,pixels};
