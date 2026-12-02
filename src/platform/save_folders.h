@@ -12,10 +12,11 @@
  * the shared gt3pc.ini (the launcher the user starts, src/launcher/engines.h),
  * the card's saves its folders (BASCUS-97102GAMEDATA\ ...).  <engine> is the
  * engine's name - the first line of engine.txt in the engine's folder, else
- * "Open Tourist 3" for the launcher the user starts and the folder's
- * own name for an engine started from another launcher's selector (as the
- * selector names them) - with what a folder name cannot have, or the ANSI
- * code page cannot keep, as '_'.  Which folder is in which slot: the engine's
+ * the project name for the main launcher or the folder's own name for an
+ * engine started from another launcher's selector. The main launcher reuses
+ * its historical directory when it already exists.
+ * Characters that the file system or ANSI code page cannot represent become
+ * '_'. Which folder is in which slot: the engine's
  * gt3pc_engine.ini [Saves] Slot1, Slot2 (a folder's name; none: no card in
  * that slot).  The memcard1\ and memcard2\ folders of earlier versions are
  * not read any more (left where they are: the user's choice).

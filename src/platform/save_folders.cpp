@@ -122,8 +122,16 @@ std::wstring engine_name(const std::wstring &engineFolder, bool shared, const wc
 std::wstring saves_dir(const std::wstring &sharedFolder, const std::wstring &engineFolder)
 {
     const bool shared = _wcsicmp(with_slash(sharedFolder).c_str(), with_slash(engineFolder).c_str()) != 0;
-    // The original directory name identifies existing memory cards across upgrades.
-    std::wstring name = engine_name(engineFolder, shared, L"Gran Turismo 3 A-Spec"), folder;
+    const std::wstring root = with_slash(sharedFolder) + kFolder + L"\\";
+    const wchar_t *baseName = kOwnName;
+    if (!shared) {
+        // Reopen cards from earlier launchers under their existing directory.
+        static constexpr wchar_t legacy[] = L"Gran Turismo 3 A-Spec";
+        const DWORD attr = GetFileAttributesW((root + legacy).c_str());
+        if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
+            baseName = legacy;
+    }
+    std::wstring name = engine_name(engineFolder, shared, baseName), folder;
     for (wchar_t c : name) {
         const std::wstring one(1, c);
         folder += bad_char(c) || !ansi_keeps(one) ? L'_' : c;
@@ -132,7 +140,7 @@ std::wstring saves_dir(const std::wstring &sharedFolder, const std::wstring &eng
         folder.pop_back();
     if (folder.empty() || device_name(folder))
         folder = L"_" + folder;
-    return with_slash(sharedFolder) + kFolder + L"\\" + folder + L"\\";
+    return root + folder + L"\\";
 }
 
 const wchar_t *name_problem(const std::wstring &name)

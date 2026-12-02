@@ -25,7 +25,7 @@ The standalone executable links the game, Linux scheduler, media libraries and V
 | File addresses and fixed layouts | Verified for the sampled US v1.10 disc layouts | The i686 and x64 game loaders produced matching fingerprints for 259 files at each of two load addresses. The independent byte fixtures check record sizes, high saved bases, compact menu variants and repeated relocation. | Extend the corpus to another disc revision and realtime-language tables. |
 | VIF model inspection | Verified for sampled formats | `mdldump` traverses GTM1, wheel, car, course, sprite and bare VIF data without rewriting the file. Real-data comparisons are recorded below. | Add other regions and runtime-generated model packets to the comparisons. |
 | Game model loading and drawing | Verified for sampled US v1.10 cars and Arcade | The game’s GTM1 interpreter drew 45 byte-identical i686 and x64 captures covering paint, brake lamps, reflections, animation, camera angle and three detail levels. Live Arcade draws reached the same car-body packet on both architectures. Six cars also passed the separate body and axle comparison. The S-8 wheel comparison below covers shadows, brake glow and motion blur at speed. | Repeat the model corpus on another disc revision. |
-| Wet-road reflections and replay camera cuts | Verified for both directions of US v1.10 Route 5 Wet | On the forward S-5 replay, 63 scene buffers matched i686 across seven frames and three reflection settings. On the reverse course, all 270 scene buffers matched across the same settings. Four-car target changes retained their fades with one or two simulation ticks per draw. Display-buffer comparisons are recorded below. | Repeat on a second GPU and disc revision. |
+| Wet-road reflections and replay camera cuts | Verified against i686 in both directions. Forward S-5 cut timing also verified against PCSX2 software. | The first two S-5 cuts are 361 ticks apart in both the retail capture and x64. Against i686, 63 forward and 270 reverse scene buffers matched, and four-car target changes retained their fades. | Resolve the vertical framing difference in S-5, then compare reflection brightness and position. Reverse-course retail captures are still open. |
 | Generated tire, brake and meter packets | Verified for the US v1.10 S-8 replay on RADV | Four wheels produced 44 matching packets from the drivetrain profiles. Brake clearance, shadows, glow, tread and wheel-face blur, and all four distance levels matched i686. The HUD scale packets and their rendered marks also matched. | Repeat on a second GPU and disc revision, and with an aftermarket wheel fitted in the garage. |
 | Textures, palettes and fonts | Verified for US v1.10 disc assets and sampled replacement fonts | All 2,858 named pack images and 7,318 kanji cells matched i686. The game drew nine faces in both palettes, Latin and Japanese replacements, and animated Laguna Seca and Route 5 textures. | Repeat with a PAL or Japanese disc and a second GPU. |
 | Vulkan rendering and KMS presentation | Verified in an Arcade race | Live 3840×2160 KMS captures show the track, rival cars, rear-view mirror, minimap, rank and instruments on RADV. | Check split-screen race presentation and another GPU. The wet replay comparison is recorded below. |
@@ -55,8 +55,8 @@ The production loaders rewrite 32-bit EE address words in game-owned memory. The
 
 ## Next game checks
 
-1. Complete an event, return to the menus and enter another race in the same process. Check memory-card saves in both directions and an i686-created replay on x64.
-2. Compare wheel shadows, brake-disc heat and motion blur at race speeds.
+1. Trace the forward S-5 framing difference against PCSX2 software. Follow with reverse Route 5 Wet and an S-8 retail capture for brake glow, wheel blur and the instrument scales.
+2. Complete an event, return to the menus and enter another race in the same process. Check memory-card saves and reopen an existing replay on x64.
 3. Repeat the standalone tests with another supported disc, a physical controller and a second GPU.
 
 ## Using PCSX2 as a reference
@@ -319,4 +319,25 @@ Build the two full game presets. Run the live comparison on a KMS console with G
 
 ```sh
 python3 tools/verify_x64_wheels.py /path/to/installed-game --output /tmp/gt3-s8-wheels
+```
+
+### Retail software-renderer comparison
+
+On 2026-12-02, PCSX2 2.8.2 booted the original US v1.10 disc (PBPX-95503, ELF CRC `8AA991B0`) with the US 1.60 BIOS. The emulator used its software GS renderer, original 4:3 aspect, automatic deinterlacing and no widescreen, no-interlacing or cheat patches. The native x64 game used the same disc on RADV at 640×480, 100% render scale and normal reflection resolution.
+
+**Arcade menu.** Both games displayed Arcade Mode with Single Race selected. The reference was a 640×448 internal screenshot and the native image was a 640×480 game screenshot, box-filtered to 640×448 for comparison. Pixels with all three channels at least 180 placed the bounds of the bottom-left help within two pixels vertically and the disc logo within one pixel horizontally. The mean absolute RGB errors were 2.38/255 for the help region (x 35–270, y 385–434) and 4.05/255 for the logo region (x 467–612, y 385–434). The menu background is a movie and the two screenshots sampled different movie frames.
+
+**S-5 demonstration.** From Simulation Mode, the License Center's Super License S-5 Demo played the Sprinter Trueno on Special Stage Route 5 Wet. The reference used a disposable emulator state with the 32 prerequisite B through IA medals set to bronze. The disc, executable and replay were original. PCSX2 captured 1,406 frames of lossless FFV1 video at 640×448 and 60000/1001 Hz. The x64 game loaded `demo/L0S0005` and sampled its 640×224 RGB field after the scene effects and before the HUD. Its existing GDB fixture fixed the camera seed and ran one simulation tick per draw.
+
+| Camera transition | Native replay tick | PCSX2 video frame, zero-based |
+| --- | ---: | ---: |
+| Rear view of the car to the shot beside the red columns | 302 | 388 |
+| Road signs to the shot along the concrete wall | 663 | 749 |
+
+The runner matched the outgoing and incoming images for each cut separately and found a sharp discontinuity at each reference frame. Both cuts have the same offset in this recording, giving **361 NTSC fields between cuts**. Wet-road highlights are visible in both renderers. At both incoming cuts, background features sit 40 rows higher in the native field when displayed at 640×448. A vertical search over the central grayscale image finds the same offset at both cuts. Normal 640×480 game screenshots on the following tick confirm it on the presented picture. Across the seven checkpoints the mean absolute RGB difference in the road band was 8.10–13.28/255. This band includes differences in framing, lighting and post-processing. Reflection intensity and position against the retail renderer remain open.
+
+To repeat, start a PCSX2 software-renderer video capture just before selecting **Demo** on S-5, and stop it after the second cut. Use 640×448, 59.94 Hz and a lossless codec such as FFV1. On a KMS console with a 640×480 mode, GDB, Pillow, FFmpeg and ffprobe, run the x64 comparison below. It writes seven PNG pairs with PCSX2 on the left and the native field on the right. The road metric averages absolute channel differences on an 80×56 grid over rows 32 through 47, without shifting the images. The raw reflection buffers and debugger trace are kept alongside the pairs. [Comparison runner](tools/verify_pcsx2_replay.py)
+
+```sh
+python3 tools/verify_pcsx2_replay.py /path/to/installed-game /path/to/s5-software.mkv --output /tmp/s5-retail-check
 ```

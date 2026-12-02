@@ -28,9 +28,11 @@ The project ships a standalone game. Linux x64 is the working reference. The fir
   the user confirmed correct tire rendering after the restart.
 - Exercise framebuffer reuse and RGB/high-byte ownership during race startup;
   cover aliases, depth sampling and effects with focused pixel checks.
-- Compare menus, car previews, race and replay against reference captures.
-  Check NTSC and PAL timing independently; higher rendering FPS must preserve
-  each version's simulation speed.
+- Use PCSX2's software renderer and the original disc as the reference for new
+  visual checks. Both forward S-5 camera cuts match the retail interval. Trace
+  their vertical framing before comparing wet-road brightness. Capture reverse
+  Route 5 Wet, the S-8 wheels and meters, and a PAL timing sample next.
+  [PCSX2 comparison](x64_port.md#retail-software-renderer-comparison)
 - Complete output scaling details, anti-aliasing, anisotropic filtering and
   screenshot geometry. Low-resolution source art and movies retain their
   source detail; rendering geometry at a larger size cannot recreate it.

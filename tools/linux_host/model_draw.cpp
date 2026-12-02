@@ -100,7 +100,7 @@ int main(int argc, char **argv) try
     std::filesystem::create_directories(run.folder);
     linux_host::configure_kms_scanout();
     sched::init();
-    if (!window::create("GT3 model draw") || !gpu::init(window::handle()))
+    if (!window::create("Open Tourist 3 model draw") || !gpu::init(window::handle()))
         return 1;
     auto result = run.result.get_future();
     sched::start_main_thread(render, &run, 1, 4 << 20);

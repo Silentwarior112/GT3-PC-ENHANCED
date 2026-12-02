@@ -134,7 +134,7 @@ development tools are outside the default Linux build.
 
 
 
-# Perfect 1:1 parity with the PlayStation 2 original, only better:
+# Game features
 
 <p align="center">
   <img src="ss1.PNG">
@@ -149,7 +149,7 @@ development tools are outside the default Linux build.
 
 
 ### Graphics quality
-- All original graphics, reproduced more accurately and with better clarity than emulation.
+- The renderer uses the original disc assets and supports higher internal resolutions. The [x64 port tracker](x64_port.md) records comparisons with PCSX2's software renderer.
 - Fully dynamic aspect ratio control: HUD and Field of view re-calibrate automatically.
 <p align="center">
   <img src="ss3.PNG">
@@ -168,7 +168,8 @@ development tools are outside the default Linux build.
 - The launcher is a lightweight 640x360 window that holds the settings and access to managers
 (Mods, Textures, Saves, etc.)
 <p align="center">
-  <img src="ss6.PNG">
+  <img src="ss6.PNG" alt="Windows launcher settings in an earlier build"><br>
+  Windows launcher in an earlier build
 </p>
 
 ```
@@ -388,7 +389,8 @@ If you want to make an online version of this, see the plugin system below
 ```
 - Game Engine Plugins
 <p align="center">
-  <img src="ss7.PNG">
+  <img src="ss7.PNG" alt="Windows engine selector in an earlier build"><br>
+  Windows engine selector in an earlier build
 </p>
 
 ```

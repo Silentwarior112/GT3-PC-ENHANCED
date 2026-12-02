@@ -142,8 +142,8 @@ def run_game(binary, disc, folder, ini, commands, args, seconds):
 CLOSE = 'call (int)PostMessageW(0,16,0,0)\ncontinue\n'
 
 
-def graphics_ini(detail):
-    return (f'[Graphics]\nRenderScale=25\nVSync=1\nReflectionResolution={detail}\n'
+def graphics_ini(detail, render_scale=25):
+    return (f'[Graphics]\nRenderScale={render_scale}\nVSync=1\nReflectionResolution={detail}\n'
             '[Display]\nGameClockSync=ntsc\n')
 
 
@@ -158,6 +158,10 @@ def capture(binary, disc, folder, detail):
     commands += ''.join(wet_frame(t) for t in TICKS) + CLOSE
     log = run_game(binary, disc, folder, graphics_ini(detail), commands, ['--test-replay', 'demo/L0S0005'], 180)
     check_reflection_setting(detail, log)
+    return check_s5_trace(log, binary)
+
+
+def check_s5_trace(log, binary):
     if 'RECORDING RaceLicense 99396febd32b5 1' not in log:
         raise RuntimeError(f'{binary}: playback or Vulkan check failed\n{log[-2400:]}')
     eye = re.search(r'^PC: cockpit camera: (head 1 at .*)$', log, re.M)
