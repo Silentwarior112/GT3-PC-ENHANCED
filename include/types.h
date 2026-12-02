@@ -1,11 +1,9 @@
 /* types.h - the common types of the game and the engine (GT3 PC).
  *
- * The decomp's version described the PS2 EE (MIPS R5900: 32-bit pointers,
- * 64-bit GPRs, 128-bit lq / sq) for two compilers, the period egcs and GCC
- * 14.  The port compiles with MSVC for 32-bit x86: pointers stay 32 bits, so
- * the game's in-place relocated data keeps its layout; `long long` is the
- * 64-bit type as before (u64 / s64).  The 128-bit GPR type is a plain
- * 16-byte aligned pair of words (only packet code used it as a number). */
+ * The PS2 EE uses 32-bit addresses, 64-bit general registers and 128-bit
+ * packet loads and stores. The x86-64 game keeps compact EE address fields
+ * in binary records. Host objects use native pointers and packet code uses
+ * a 16-byte aligned pair of words for a 128-bit general register. */
 #ifndef BOOT_TYPES_H
 #define BOOT_TYPES_H
 

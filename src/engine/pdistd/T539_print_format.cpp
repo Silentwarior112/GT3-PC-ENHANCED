@@ -93,7 +93,8 @@ enum {
     LEN_INT      = 0,  /* none: lw of the slot (32-bit)          */
     LEN_SHORT    = 1,  /* 'h' : lh of the slot                   */
     LEN_LONG     = 2,  /* 'l' : ld of the slot (EE long = 64-bit) */
-    LEN_LONGLONG = 3   /* 'L' or 'll': ld of the slot            */
+    LEN_LONGLONG = 3,  /* 'L' or 'll': ld of the slot            */
+    LEN_POINTER  = 4
 };
 
 /* integer radix selector ($a1) */
@@ -319,9 +320,9 @@ int PrintFormat(PrintFormatTargetBase *target, const char *format, va_list args)
             base = BASE_OCT;
             goto integer;
 
-        case 'p':                               /* 0x0026B5D8: %format == %#x of an int */
+        case 'p':                               /* hex address with the 0x prefix */
             c = 'x';
-            lenmod = LEN_INT;
+            lenmod = LEN_POINTER;
             flags |= FL_ALT;
             /* fall through */
         case 'X':
@@ -344,7 +345,10 @@ int PrintFormat(PrintFormatTargetBase *target, const char *format, va_list args)
             const char *digits;                 /* $a0 (octal / hex) */
 
             /* 0x0026B60C: fetch one 8-byte slot */
-            if (lenmod == LEN_INT) {
+            if (lenmod == LEN_POINTER) {
+                uval = reinterpret_cast<uintptr_t>(va_arg(args, void *));
+                sval = uval;
+            } else if (lenmod == LEN_INT) {
                 /* the slot is read twice: lw (signed) and lwu (unsigned),
                  * both after the one va_arg increment */
                 sval = va_arg(args, s32);

@@ -24,7 +24,7 @@ audio. **`gt3pc_vk` runs the game through direct Vulkan 1.4**, with no DXVK
 runtime linkage. The older `gt3pc` executable retains DXVK Native for comparison
 during bring-up. Fonts use FreeType; mod movie/image decoding uses FFmpeg.
 See the [roadmap](ROADMAP.md) for the required libretro core, ARM64 compatibility
-through FEX, and native ARM64. Build the native x86-64 game with Clang and the native development libraries:
+through FEX, and native ARM64. Build the native x86-64 game with Clang and the native development libraries.
 
 ```sh
 cmake --preset linux-x64-game

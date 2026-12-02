@@ -1169,8 +1169,7 @@ int kana_page_lookup(u32 page, int c)
 // FUNC 0x0024B0D8 font_vprintf
 /* Prints through the library's printf engine with font_putc, in a text
  * packet of its own unless one is open; with an alignment the pen moves
- * first (font_apply_align, which formats the text once more to measure it:
- * the same va_list value is passed to both). */
+ * first. Measuring and drawing each consume their own argument list. */
 void font_vprintf(const char *fmt, va_list ap)
 {
     PcFontSqueeze pcSqueeze;                /* PC: the menus' stretch (the alignment measures it too) */

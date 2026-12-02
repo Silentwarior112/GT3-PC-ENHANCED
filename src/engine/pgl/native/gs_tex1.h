@@ -87,9 +87,9 @@ struct Tex1Set {
 bool tex1_parse(const uint8_t *file, size_t size, size_t offset, Tex1Set &out,
                 std::string *err = nullptr);
 
-/* The same for a set the game has relocated in place (tex1_relocate): the
- * pointer fields are addresses.  32-bit builds only (the game's pointers
- * are 32-bit); returns false elsewhere. */
+/* For live game records, tex1_relocate has converted every EE address to
+ * an absolute address in game-owned memory. Standalone x64 tools use the
+ * bounded file reader above. */
 bool tex1_from_memory(const void *img, Tex1Set &out);
 
 /* The same from a copy of such a set's header (0x30 bytes), register blocks
