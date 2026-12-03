@@ -9,9 +9,14 @@
 Thank you @MisukaM @Hatersbby for testing
 
 ## How to install
-Install the Linux package or build the game with the x64 preset below. Use
-`gt3launcher --disc /path/to/game.iso` to register a disc and `gt3launcher --play`
-to launch it from a Wayland desktop or an active text console.
+Download the **Linux x86-64 AppImage** from the [releases page](https://github.com/portare-ch/OpenTourist3/releases/latest). Open a terminal in the download folder and point the AppImage at your own game disc. ISO and CHD images are supported.
+
+```sh
+chmod +x OpenTourist3-0.1.0-x86_64.AppImage
+./OpenTourist3-0.1.0-x86_64.AppImage --disc "/path/to/game.iso" --play
+```
+
+For later launches, run the AppImage without arguments. Keep the disc image at its registered path. Use a Wayland desktop or an active text console with a Vulkan 1.4 graphics driver. The x64 build instructions below also produce separate `gt3launcher` and `gt3pc_vk` executables.
 
 Tap and release the **PS button** on a DualSense to open or close the **F2 settings menu**.
 Use the D-pad to navigate and **Cross (×)** to select. Holding the PS button for

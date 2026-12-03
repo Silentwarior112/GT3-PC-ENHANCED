@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Open Tourist 3
+Comment=Play Open Tourist 3 with your own game disc
+Exec=opentourist3 %f
+Icon=opentourist3
+Categories=Game;SportsGame;
+Terminal=false

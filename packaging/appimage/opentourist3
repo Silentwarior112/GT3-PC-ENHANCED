@@ -1,0 +1,26 @@
+#!/bin/sh
+# AppRun is a symlink to this entry point. Resolve it for extracted images too.
+bindir=$(dirname "$(readlink -f "$0")") || exit 1
+
+case "${1-}" in
+    --help|-h)
+        cat <<'HELP'
+Open Tourist 3 for Linux x86-64
+
+  OpenTourist3.AppImage --disc "/path/to/game.iso" --play
+  OpenTourist3.AppImage --install "/path/to/game.iso"
+  OpenTourist3.AppImage --video-info
+  OpenTourist3.AppImage --renderer-test
+
+Use your own game disc in ISO or CHD format. You can also pass its filename
+as the only argument to register it and play. Launch without arguments to
+play the registered disc again. Settings and saves use your XDG directories.
+HELP
+        exit 0 ;;
+    --disc|--install|--play|--data-root)
+        exec "$bindir/gt3launcher" "$@" ;;
+esac
+if [ "$#" -eq 1 ] && [ -f "$1" ]; then
+    exec "$bindir/gt3launcher" --disc "$1" --play
+fi
+exec "$bindir/gt3pc_vk" "$@"
