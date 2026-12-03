@@ -237,7 +237,9 @@ The PCSX2 scalar VIF unpacker also provides an independent check on which lanes 
 
 ## Reproduce the component checks
 
-For comparisons between releases, build the reference revision in a separate x86-64 checkout with the same presets. Pass its executable or tools directory to the comparison runner with `--reference`. The examples below use `/path/to/reference` for that checkout. Game replay captures use a build with debug symbols.
+Game-facing acceptance uses the original disc in PCSX2 Software. The S-5 test runs a single native build with debug symbols against a retail recording. [Run the PCSX2 regression](README.md#retail-replay-regression)
+
+The historical disc, model, texture and wheel investigations below also include optional developer tools for bisecting changes between native revisions. In those examples, `/path/to/reference` is the other checkout. They compare implementation details such as relocated words, draw packets and intermediate framebuffers.
 
 On x86-64 Linux, use CMake 3.25+, Ninja, a native C/C++ toolchain, libdrm/GBM development files, EGL headers, the Vulkan 1.4 headers and loader, glslc, DXC and spirv-val. The GPU checks also need a KMS console, a compatible driver and native Vulkan validation layers.
 
@@ -388,11 +390,9 @@ The director reused camera type 1 at both cuts. The first draw of each new shot 
 
 The cockpit camera now reads each four-byte body packet address before decoding the geometry for the driver’s head. Both builds recovered the same eye position (0.35, 0.90, 0.07 m) in the S-5 car. A separate live x64 Arcade run on the wet course reached the mirrored car and lamp draws. A 38-second x64 run of the stock two-car Grand Valley recording (`demo/replay_demo01`) also reached director cuts, captured a frame and exited normally.
 
-Run the comparison on a KMS console with GDB, Python 3, Pillow and the native Vulkan validation layer. Supply the directory containing the US v1.10 disc-image installation marker. The runner uses a clean copy of the marker so loose replacement files cannot override the recording. Pass `--output` with a new directory to keep raw buffers, PNGs and logs. The default run checks all three reflection resolutions. Use `--detail normal`, `--detail half` or `--detail full` for a single setting. To play the wet recording interactively, use the final command.
+The automated S-5 regression now compares the two retail cuts and the corresponding native fields using PCSX2 Software. To play the stock recording interactively, run the game on KMS. [Retail regression](README.md#retail-replay-regression)
 
 ```sh
-cmake --build --preset linux-x64-game --target gt3pc_vk replay_camera_test
-python3 tools/verify_x64_replay.py --reference /path/to/reference/build/linux-x64-game/bin/gt3pc_vk /path/to/installed-game
 build/linux-x64-game/bin/gt3pc_vk --data /path/to/installed-game --new-game --test-replay demo/L0S0005
 ```
 
@@ -505,10 +505,11 @@ The runner matched the outgoing and incoming images for each cut separately and 
 
 Across the seven checkpoints the mean absolute RGB error in the road band fell from 8.10–13.28/255 to 3.50–10.58/255. At the two incoming cuts it fell from 12.12 to 3.77 and from 8.20 to 3.67. The moving shots immediately before the cuts still give best-fit vertical offsets of +11 rows at tick 301 and −4 at tick 662 (positive means the native image is higher). Tracking between cuts and the contribution of reflection intensity and position to the remaining road error are open.
 
-To repeat, start a PCSX2 software-renderer video capture just before selecting **Demo** on S-5, and stop it after the second cut. Use 640×448, 59.94 Hz and a lossless codec such as FFV1. On a KMS console with a 640×480 mode, GDB, Pillow, FFmpeg and ffprobe, run the x64 comparison below. It writes seven PNG pairs with PCSX2 on the left and the native field on the right. The road metric averages absolute channel differences on an 80×56 grid over rows 32 through 47, without shifting the images. The raw reflection buffers and debugger trace are kept alongside the pairs. [Comparison runner](tools/verify_pcsx2_replay.py)
+To repeat, select the Software renderer in PCSX2 before booting the US v1.10 disc. Start video capture just before selecting **Demo** on S-5 and stop it after the second cut. Preserve the capture profile and its session log with the recording. Use 640×448, 59.94 Hz and a lossless codec such as FFV1. On a KMS console with a 640×480 mode, GDB, Pillow, FFmpeg and ffprobe, run the x64 comparison below. It writes seven PNG pairs with PCSX2 on the left and the native field on the right. The road metric averages absolute channel differences on an 80×56 grid over rows 32 through 47, without shifting the images. The test allows a mean absolute road-band difference of 15/255 at each checkpoint. Two independent PCSX2 Software recordings measured maxima of 10.58 and 11.81 on the RX 9070 XT. The runner also keeps the raw reflection buffers and debugger trace. [Comparison runner](tools/verify_pcsx2_replay.py)
 
 ```sh
-python3 tools/verify_pcsx2_replay.py /path/to/installed-game /path/to/s5-software.mkv --output /tmp/s5-retail-check
+python3 tools/verify_pcsx2_replay.py /path/to/us-disc-install \
+  "/path/to/PCSX2/videos/recording.mkv" --output /tmp/s5-retail-check
 ```
 
 ### 2026-12-02 — European PAL v1.00 on native x64
@@ -528,9 +529,9 @@ The European disc identifies itself as SCES-50294, version 1.00, with PAL video 
 
 **Retail timing and framing.** PCSX2 2.8.2 booted the same ISO (ELF CRC `B590CE04`) with its software GS renderer. It reported 640×512 interlaced at 50 Hz. A 284-frame lossless capture was tagged 50/1 fps. The native game advanced 599–601 simulation ticks per 10 seconds in the settled Arcade race on a 60 Hz display. The retail first-boot language screen offered all five languages. The native game defaulted to English (UK) and accepted the other four through its language setting.
 
-The English title screens placed the yellow Arcade Mode lettering at the same bounds (x 264–385 and y 312–331) after box-filtering the native 720×540 image to the reference's 640×512. The white copyright lettering differed by one pixel at the right edge. The moving background was excluded. The R-2 comparison below measures camera timing on a dry course. PAL wet-road framing and timing over a complete lap remain open.
+The English title screens placed the yellow Arcade Mode lettering at the same bounds (x 264–385 and y 312–331) after box-filtering the native 720×540 image to the reference's 640×512. The white copyright lettering differed by one pixel at the right edge. The moving background was excluded. The race-menu comparisons below cover four dry tests and wet S-5. The US S-5 vertical framing tolerance still needs independent validation on PAL.
 
-The native launcher uses the disc serial to select data. Both regions enter the same compiled `gt3_main` and the scheduler uses a nominal vblank period of 1001/60000 seconds. The dynamics code advances the running race clock by 50 thirds of a millisecond per update. A 50 Hz display mode alone would leave those timing assumptions in place. Compare elapsed race time, car position and camera transitions at matching points on the retail recording before changing the simulation rate. [Linux entry point](src/main/linux_main.cpp) · [Scheduler](src/platform/scheduler.cpp) · [Race clock](src/game/race/dynamics/T308_race_progress.cpp)
+The native launcher uses the disc serial to select data. Both regions enter the same compiled `gt3_main` and the scheduler uses a nominal vblank period of 1001/60000 seconds. The native dynamics code advances the running race clock by 50 thirds of a millisecond per update. The equivalent instruction in the unpatched PAL executable adds 60 at EE address `0x001F0D30` (20 milliseconds). A 50 Hz display mode alone would leave those timing assumptions in place. Compare elapsed race time, car position and camera transitions at matching points on the retail recording before changing the simulation rate. [Linux entry point](src/main/linux_main.cpp) · [Scheduler](src/platform/scheduler.cpp) · [Race clock](src/game/race/dynamics/T308_race_progress.cpp)
 
 **Race-menu Demo comparison, 2026-12-03.** The x64 KMS build at `af89e8b` and PCSX2 2.8.2's software GS played the PAL Smokey Mountain R-2 demonstration. PCSX2 started from a state at the license menu on the European disc. A debugger opened the same event on native. Both runs selected **Demo** with a controller or keyboard. The real-time measurements used the normal game clocks. PCSX2 recorded one lossless frame per 50 Hz field.
 
@@ -545,11 +546,51 @@ Both recordings held a close-up of the Corolla after the third cut. The front wh
 
 The game reuses one GS depth-buffer address for the 640×448 scene and a 64×64 effects buffer. When the dust pass copied the scene depth, Vulkan sampled the last-bound 64×64 buffer. Its depth was zero throughout, so dust behind either car could cover the body. Vulkan now uses the GS texture pitch and dimensions to find the matching depth buffer at that address. A GPU regression writes distinct depths to two buffers sharing an address and checks which one the texture copy reads. [Vulkan depth selection](src/engine/pgl/vulkan/targets.cpp) · [GPU regression](tools/vulkan/effects.cpp)
 
-With the camera seed fixed and one simulation tick per draw, the old and corrected builds emitted byte-identical dust draw packets at all six checkpoints, 135–315 ticks after the first particle. In the corrected banner shot both cars remain visible as they approach, with dust trailing behind them, as in the PCSX2 software recording. A separate run from the PAL title screen exercised FSR Performance at 1920×1080 input and 3840×2160/120 Hz KMS output. The installed Smokey Mountain R-2 race-menu Demo also played through to the menu. Its first two camera-cut intervals were 3.852 and 2.720 seconds with the fix.
+With the camera seed fixed and one simulation tick per draw, the old and corrected builds emitted byte-identical dust draw packets at all six checkpoints, 135–315 ticks after the first particle. In the corrected banner shot both cars remain visible as they approach, with dust trailing behind them, as in the PCSX2 software recording. A separate run from the PAL title screen exercised FSR Performance at 1920×1080 input and 3840×2160/120 Hz KMS output. The installed Smokey Mountain R-2 race-menu Demo also played through to the menu. Its first two camera-cut intervals were 3.852 and 2.720 seconds with the fix. A subsequent run measured 3.845 and 2.722 seconds against 3.860 and 2.780 seconds in the PAL PCSX2 Software recording.
 
 On the US S-5 wet race, the first two cuts remained 361 NTSC fields apart in the existing PCSX2 recording. Selecting Demo on native at 3840×2160/120 Hz with 2× MSAA and full reflections put those cuts 6.026 seconds apart by the monotonic clock (6.023 seconds in PCSX2). An independent 640×480 fixed-tick run toggled replay depth of field. Turning it off changed the native post-effect field by 0.45–2.43 levels per 8-bit RGB channel across seven checkpoints. The matched PCSX2 images retained differences in both settings. [US replay comparison](tools/verify_pcsx2_replay.py)
 
-To repeat the asset tests, extract `GT3.VOL` from SCES-50294 and register the disc with the launcher. Use `--release pal-v1.00` with the reference-build arguments in the disc, model, texture, S-5 and S-8 examples above. The texture and replay runners copy the install marker into a private folder so the recordings come from the disc. [Disc and media](tools/verify_x64_disc.py) · [Models](tools/verify_x64_models.py) · [Textures](tools/verify_x64_textures.py) · [S-5](tools/verify_x64_replay.py) · [S-8](tools/verify_x64_wheels.py)
+To repeat the asset tests, extract `GT3.VOL` from SCES-50294 and register the disc with the launcher. The optional native disc, model, texture and S-8 diagnostics accept `--release pal-v1.00`. The texture and replay runners copy the install marker into a private folder so the recordings come from the disc. The automated S-5 acceptance test uses the US recording. [Disc and media](tools/verify_x64_disc.py) · [Models](tools/verify_x64_models.py) · [Textures](tools/verify_x64_textures.py) · [US retail S-5](tools/verify_pcsx2_replay.py) · [S-8](tools/verify_x64_wheels.py)
+
+#### Four more PAL race-menu demonstrations
+
+On 2026-12-03 the European disc (SCES-50294, CRC `B590CE04`) ran R-1, R-8, S-5 and S-8 through the license test's **Demo** menu. PCSX2 2.8.2 Software recorded 640×512 at 50 fields per second, 4:3, with automatic deinterlacing and game patches disabled. Disposable menu states supplied the prerequisite medals. The Linux x64 game used the launcher's installed demos, 640×480 at 60 Hz over KMS, 100% render scale, original reflection detail and normal game timing.
+
+| Demonstration | PCSX2 fields at consecutive camera cuts, zero-based | Seconds between cuts in PCSX2 Software | Seconds between cuts on native |
+| --- | --- | --- | --- |
+| R-1, Tahiti Circuit test section, Peugeot 206 | 397 → 606 → 737 → 868 | 4.18, 2.62, 2.62 | 4.188, 2.619, 2.619 |
+| R-8, Tahiti Maze, Lancer Evolution VII Rally Car Prototype | 244 → 341 → 548 → 721 | 1.94, 4.14, 3.46 | 1.933, 4.187, 3.487 |
+| S-5, Special Stage Route 5 Wet, Sprinter Trueno | 345 → 645 → 793 → 1092 | 6.00, 2.96, 5.98 | 6.022, 2.920, 5.956 |
+| S-8, Côte d’Azur, Toyota GT-One | 170 → 335 → 530 → 807 | 3.30, 3.90, 5.54 | 3.286, 3.988, 5.422 |
+
+To repeat the timing check, begin PCSX2 video capture at the race menu and select **Demo**. Pair the outgoing and incoming views on both sides of each cut. Absolute field numbers depend on when capture starts. Divide the number of PAL fields between paired cuts by 50. On native, log the monotonic clock at the corresponding replay camera change (`F_0020EE50`), and confirm the change on the displayed KMS image. Here the reference recorded every field and the KMS capture sampled 15 displayed frames per second. Native intervals in the table come from the clock trace.
+
+The following timings run from the first pictured cut listed for each demo to the first frame showing the race-menu icons on return. The native capture resolves this endpoint to about 0.07 seconds.
+
+| Cut to visible menu | PCSX2 Software | Native with installed demo |
+| --- | ---: | ---: |
+| R-1 | 20.72 s | 23.0 s |
+| R-8 | 132.56 s | 132.7 s |
+| S-5 | 126.12 s | 131.4 s |
+| S-8 | 99.28 s | 105.0 s |
+
+**R-1 replay input.** The installed demo reaches the same early dirt corner as the reference. PCSX2 then holds the Peugeot in that corner until the menu returns. The installed native demo drives on through two further camera cuts. Replacing only the native demo input in a private data folder with the PAL disc's `demo/L0R0001_p` makes the car stop earlier, beside the paved straight. The installed file is 8,320 bytes and the PAL input is 7,040 bytes. With that file the port returns to the menu 15.7 seconds after the same cut. The substitution changes where the car stops and still misses the retail line. [Demo loading](src/game/menu/race_menu/T102_race_menu_helpers.cpp)
+
+**R-8 dust.** Both versions keep the Lancer's body visible and put a light brown plume behind it on entry to the first dirt hairpin. Their paths then diverge. The long stationary shot looks at the rear of the Lancer in PCSX2 and at its front in the port. The rear of the car is briefly obscured by settling dust in the software reference.
+
+**S-5 wet road.** The Trueno, the red columns, the tunnel and the following Dunlop wall appear in the same sequence. The directors still reach corresponding trackside shots about a minute in. Later the reference holds a view down the wet road beside the outer wall. Native continues through a close shot of the roof, then holds the car in view at a different corner.
+
+**S-8 sunlight.** In the uphill Côte d’Azur shot, the native glare initially left the road too dark. A graphics dump from the original PAL game in PCSX2 Software shows the work texel cleared to red 255. The visibility reduction writes its alpha. The final store uses a textured sprite with vertex red 63. The GS first modulates red (`255 × 63 >> 7 = 125`), then blends with the unobstructed alpha (`125 × 255 >> 7 = 249`). The retail sun draw uses vertex alpha 249. The native shader previously skipped the texture modulation and emitted 125. Both native shader paths now perform the two integer operations. The Vulkan fixture checks full, partial, zero and saturated results. [Flare shader](src/engine/pgl/native/shaders/pgl.hlsl) · [GPU regression](tools/vulkan/effects.cpp)
+
+With one simulation tick per draw, the native scene's RGB was byte-identical before the sun draw at replay ticks 798 and 827 across the old and corrected shaders. The sun visibility texel's red changed from 125 to 249 at both ticks. In normal playback, the installed x64 Vulkan game was compared with the same PAL 50 Hz software recording. The table gives mean RGB in the road patch at x 280–489 and y 385–444 after resizing both displayed images to 640×480. Times are relative to the cut away from the sun (PCSX2 field 807). The samples include small differences in replay tracking and display timing.
+
+| Before cut | PCSX2 Software | Native before | Native corrected |
+| --- | --- | --- | --- |
+| 0.6 s | 179, 165, 111 | 139, 132, 96 | 179, 163, 110 |
+| 0.4 s | 178, 164, 111 | 143, 137, 101 | 182, 166, 114 |
+| 0.3 s | 176, 162, 110 | 143, 137, 102 | 179, 164, 113 |
+
+The later S-8 replay path still diverges. PCSX2 shows the Toyota close to a barrier while the native camera holds a wider rear view.
 
 ### PAL sector-time car icons on Linux Vulkan
 

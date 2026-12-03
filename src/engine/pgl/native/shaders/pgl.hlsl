@@ -904,6 +904,17 @@ float shape_alpha(int gx, int gy)
     bool ok = misc.y == 1 || (misc.y == 2 && zs.z >= sz) || (misc.y == 3 && zs.z > sz);
     return ok ? 255 : 0;
 }
+/* The reduction updates only alpha in a texel initialized to (255, 0, 0, 0).
+ * The store modulates that red by the sprite colour, then blends
+ * it against zero with the reduced alpha. Each GS operation truncates. */
+float4 flare_result(uint vertexRed, float sum)
+{
+    uint a = (uint)clamp(floor(sum + 0.5), 0, 255);
+    uint sourceRed = min((255u * vertexRed) >> 7, 255u);
+    uint red = min((sourceRed * a) >> 7, 255u);
+    return float4(red, 0, 0, a) / 255.0;
+}
+
 /* PC: the query as the GS computed it, without its emulation.  On the PS2 the
  * box's alpha is cleared, the shape drawn depth-tested at alpha 2.0 (0xFF),
  * the box copied 1:1 into the work buffer, halved in place to one texel by
@@ -926,9 +937,7 @@ float4 ps_flare(FullOut i) : SV_Target
                 sum += wx * wy * shape_alpha(box.x + x, box.y + y);
         }
     }
-    uint a = (uint)clamp(floor(sum + 0.5), 0, 255);
-    uint c = min((uint)misc.z * a >> 7, 255u);
-    return float4(c, c, c, a) / 255.0;
+    return flare_result((uint)misc.z, sum);
 }
 
 /* PC (2026-11-05): a frame's queries as one batch (pgl_d3d.h FlareRec,
@@ -993,9 +1002,7 @@ FlareConv vs_flare_conv(uint id : SV_VertexID)
     FlareConv o;
     o.pos = flare_texel_pos(zt.yz);
     const float sum = flareSum.Load(int3(int2(zt.yz), 0));
-    const uint a = (uint)clamp(floor(sum + 0.5), 0, 255);
-    const uint c = min((uint)m.z * a >> 7, 255u);
-    o.color = float4(c, c, c, a) / 255.0;
+    o.color = flare_result((uint)m.z, sum);
     return o;
 }
 float4 ps_flare_conv(FlareConv i) : SV_Target

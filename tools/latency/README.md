@@ -41,7 +41,7 @@ python tools/latency/measure.py menu --crtc "$crtc" --reader "$session/kms.so" \
   build/linux-x64-game/bin/gt3pc_vk --data /path/to/installed-game --new-game
 ```
 
-For PCSX2, enable SDL input and bind Pad 1 Up/Down to the virtual pad D-pad,
+For the retail reference, select the Software renderer in PCSX2, enable SDL input and bind Pad 1 Up/Down to the virtual pad D-pad,
 Cross to FaceSouth and Square to FaceWest. Use a private profile and the same
 retail disc. Set the GS renderer, VSync and optimal frame pacing explicitly.
 Run PCSX2 fullscreen through Gamescope’s DRM backend. Supply the gamepad

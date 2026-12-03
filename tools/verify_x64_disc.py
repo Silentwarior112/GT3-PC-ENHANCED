@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the game loaders, sound mixer and PSS decoder from two Linux builds on a retail GT3.VOL."""
+"""Compare native disc loader, mixer and movie decoder outputs between two builds on a retail GT3.VOL."""
 import argparse
 import csv
 import hashlib

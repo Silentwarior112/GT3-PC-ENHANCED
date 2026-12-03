@@ -102,16 +102,22 @@ std::vector<uint8_t> effects_test(gt3vk::Context &context,bool &correct)
         reg(queries,gs::REG_FRAME,(1ull<<16)|(0x2000/32)|(0xffffffffull<<32));
         reg(queries,gs::REG_ZBUF,0x2800/32);reg(queries,gs::REG_TEST,(1ull<<16)|(1ull<<17));
         sprite(queries,32,64,0,0xc0000000);
-        for(unsigned q=0;q<3;q++){
+        // S-8 stores its sun visibility with a red work texel and vertex RGB 63.
+        // Cover half, full and zero visibility, plus saturation at full GS colour.
+        const int boxX[]={30,40,10,40};
+        for(unsigned q=0;q<4;q++){
             auto &c=add<PglrFlareQuery>(queries,ir::CMD_FLARE_QUERY);c.frameBlock=0x2000;c.fbw=1;c.frameW=c.frameH=64;
             c.zBlock=0x2800;c.zpsm=0x30;c.ztest=2;c.z=0x80000000;
-            c.box[0]=q==0?30:q==1?40:10;c.box[1]=10;c.box[2]=c.box[3]=4;
-            c.rect[0][2]=c.rect[0][3]=64;c.nRects=1;c.cs=128;c.resultBlock=0x2c00;c.resultH=1;c.q=q;
+            c.box[0]=boxX[q];c.box[1]=10;c.box[2]=c.box[3]=4;
+            c.rect[0][2]=c.rect[0][3]=64;c.nRects=1;c.cs=q==3?128:63;c.resultBlock=0x2c00;c.resultH=1;c.q=q;
         }
         renderer.execute(queries);
-        uint32_t visibility[3]{};ir::CmdList read;
-        add<ir::CmdReadback>(read,ir::CMD_READBACK)={0x2c00,1,0,0,0,3,1,visibility,nullptr,0,0,0};renderer.execute(read);
-        verify("half-visible flare",visibility[0],0x80808080);verify("visible flare",visibility[1],0xffffffff);verify("occluded flare",visibility[2],0);
+        uint32_t visibility[4]{};ir::CmdList read;
+        add<ir::CmdReadback>(read,ir::CMD_READBACK)={0x2c00,1,0,0,0,4,1,visibility,nullptr,0,0,0};renderer.execute(read);
+        verify("half-visible flare",visibility[0],0x8000007d);
+        verify("visible S-8 sun",visibility[1],0xff0000f9);
+        verify("occluded flare",visibility[2],0);
+        verify("saturated flare",visibility[3],0xff0000ff);
 
         // The rally renderer shares the scene Z address with small effect targets.
         // Leave the smaller attachment active before sampling the full scene.

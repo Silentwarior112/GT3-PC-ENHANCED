@@ -73,6 +73,23 @@ the Vulkan registry, GLM, OpenSSL, libdrm_amdgpu and SPIRV-Tools. Configure with
 
 The tested disc, race results and remaining compatibility checks are in the [x64 port tracker](x64_port.md).
 
+### Retail replay regression
+
+PCSX2's **Software** renderer is the reference for game visuals and timing. The automated US v1.10 S-5 check plays the original wet Route 5 demonstration on the native build, aligns seven checkpoints with the retail recording, and checks the cut interval, vertical framing and road colour at the matched frames.
+
+In a private PCSX2 profile, select **Settings → Graphics → Renderer → Software** before booting the disc. Use original 4:3 and automatic deinterlacing. Start recording before selecting **Demo** at S-5 and stop after the second camera cut. Capture losslessly at 640×448 and 59.94 Hz. Keep the recording in the profile's `videos/` directory with the settings and session log used for capture.
+
+```sh
+cmake --preset linux -DGT3PC_TEST_DISC=/path/to/us-disc-install \
+  -DGT3PC_PCSX2_S5_VIDEO="/path/to/PCSX2/videos/recording.mkv"
+cmake --build --preset linux
+ctest --test-dir build/linux-x64-game -R pcsx2_software_s5 -V
+```
+
+Run this test on an available KMS console with GDB, Pillow, FFmpeg, ffprobe and Vulkan validation installed. It reads `logs/emulog.txt` from the capture profile. Set `GT3PC_PCSX2_LOG` if the session log was saved elsewhere. To keep side-by-side images, run the comparison script with `--output`. [Capture and comparison details](x64_port.md#retail-software-renderer-comparison)
+
+### Vulkan renderer checks
+
 The direct Vulkan backend has a separate KMS test executable. Run it from the text console:
 
 ```sh

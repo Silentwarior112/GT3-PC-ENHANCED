@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record and compare four-car Arcade replay camera changes on reverse Route 5 Wet (US v1.10)."""
+"""Compare two native builds’ camera and cross-fade internals on reverse Route 5 Wet (US v1.10)."""
 import argparse
 from pathlib import Path
 import re

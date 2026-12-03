@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare real CarModel draws across Linux Vulkan builds."""
+"""Diagnose differences in CarModel draws between two native Linux builds."""
 import argparse
 import hashlib
 import os

@@ -353,8 +353,9 @@ void pglr_pfx_split_rgb(uint32_t srcBlock, uint32_t blockR, uint32_t blockG, uin
 /* A lens-flare occlusion query (flare_occlusion_query, docs/renderer.md 8):
  * the share of the screen's box (x0, y0, w, h; GS pixels) where the shape
  * (nRects rectangles x0 y0 x1 y1, exclusive) passes the depth test at Z
- * against the screen's Z buffer, stored as the GS stored it - Cs x A >> 7,
- * alpha A - into texel q of the 64-wide result strip at resultBlock. */
+ * against the screen's Z buffer. The store modulates the work texel's red
+ * by the sprite colour, then multiplies by visibility alpha and writes
+ * (red, 0, 0, alpha) into texel q of the 64-wide result strip at resultBlock. */
 struct PglrFlareQuery {
     uint32_t frameBlock, fbw, fpsm;     /* the screen (FRAME) */
     int32_t  frameW, frameH;
@@ -365,7 +366,7 @@ struct PglrFlareQuery {
     int32_t  box[4];
     int32_t  rect[5][4];
     int32_t  nRects;
-    uint32_t cs;                        /* the store's colour (GS units) */
+    uint32_t cs;                        /* store sprite's red before texture modulation (GS units) */
     uint32_t resultBlock;
     int32_t  resultH;
     int32_t  q;

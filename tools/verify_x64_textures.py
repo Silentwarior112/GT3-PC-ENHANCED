@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare retail textures, palettes, disc fonts and optional replacements across Linux builds."""
+"""Diagnose differences in retail texture, palette and font decoding between two native builds."""
 import argparse
 import struct
 import subprocess

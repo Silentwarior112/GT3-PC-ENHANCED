@@ -1,6 +1,6 @@
 # Open Tourist 3 standalone port roadmap
 
-The project ships a standalone Vulkan game. The Windows game and its Direct3D renderer have been retired. Linux x64 is the working reference. The first native ARM64 target is a MacBook with M4 Pro running macOS. The Retroid Pocket Nova follows as the second ARM64 target.
+The project ships a standalone Vulkan game on Linux x64. The original game running in PCSX2 Software is the reference for gameplay, replay timing and rendering on every port. The first native ARM64 target is a MacBook with M4 Pro running macOS. The Retroid Pocket Nova follows as the second ARM64 target.
 
 | Order | Standalone target | Status | Acceptance on the target |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@ The project ships a standalone Vulkan game. The Windows game and its Direct3D re
 
 ## Current baseline
 
-- Linux x86-64 is the supported standalone build. The launcher starts `gt3pc_vk`. Regression comparisons use an earlier x64 build, and new visual checks use the original disc in PCSX2.
+- The launcher starts `gt3pc_vk`. The retail replay regression compares the native game directly with a recording from PCSX2's software GS renderer. [Run the regression](README.md#retail-replay-regression)
 - Linux x64 uses SDL3 for native Wayland desktop windows, direct KMS/DRM console output, controllers and audio, FreeType fonts, FFmpeg media, ISO/CHD access and XDG settings and saves.
 - The US v1.10 disc boots on x64. Arcade accepts driving input. The tracker records the model, texture, sound, movie and replay comparisons made before i686 support ended. [Native x64 port tracker](x64_port.md)
 - GPU fixtures exercise GS primitives, VIF/VU1 models, depth, alpha tests, blending, framebuffer copies, palette effects, FXAA and readbacks. Performance snapshots feed the Open Tourist 3 Grafana dashboard.
@@ -33,12 +33,17 @@ The project ships a standalone Vulkan game. The Windows game and its Direct3D re
 - Exercise framebuffer reuse and RGB/high-byte ownership during race startup;
   cover aliases, depth sampling and effects with focused pixel checks.
 - Use PCSX2's software renderer and the original disc as the reference for new
-  visual checks. Both forward S-5 camera cuts match the retail interval and
-  vertical framing. Compare tracking between cuts and wet-road brightness. Capture reverse
-  Route 5 Wet and the S-8 wheels and meters. The PAL sample confirmed
-  50 Hz retail output and roughly 60 native simulation ticks per second.
-  Compare matched PAL race and replay timing next.
-  [PCSX2 comparison](x64_port.md#retail-software-renderer-comparison)
+  visual checks. US S-5 matches the retail interval and vertical framing at
+  two camera cuts. Compare tracking between cuts and wet-road brightness, then
+  exercise reverse Route 5 Wet and close-up S-8 wheel and meter rendering.
+  [US S-5 comparison](x64_port.md#retail-software-renderer-comparison)
+- Trace PAL replay inputs and car position through the Tahiti hairpins and the
+  Côte d’Azur barrier. R-1, R-8, S-5 and S-8 have measured opening camera
+  intervals. R-1 still misses the retail line with the PAL disc input.
+  The corrected S-8 sun glare matches the retail opacity of 249 and brings
+  the uphill road patch within five RGB levels per channel at three checkpoints.
+  Measure race-clock progression separately during a player-driven PAL lap.
+  [PAL demo comparisons](x64_port.md#four-more-pal-race-menu-demonstrations)
 - Complete output scaling details, anti-aliasing, anisotropic filtering and
   screenshot geometry. Low-resolution source art and movies retain their
   source detail; rendering geometry at a larger size cannot recreate it.
@@ -56,7 +61,7 @@ The x64 build keeps the original four-byte addresses in disc records. Decoded ho
 ## First ARM64 port on the M4 Pro MacBook
 
 - Build the asset and arithmetic fixtures with an arm64 macOS toolchain. Exercise saved EE addresses and moved packets there. The Linux x64 executable relies on a low-address arena, compact pointer fields and a non-PIE image. Check each assumption on macOS and use explicit offsets where a native address cannot fit a game word.
-- Replace x86-specific timing, floating-point controls and SIMD where the ARM64 build reaches them. Compare model transforms, VU arithmetic, sound samples and fixed-tick replay state with the Linux x64 captures.
+- Replace x86-specific timing, floating-point controls and SIMD where the ARM64 build reaches them. Exercise the transform, VU arithmetic and sound fixtures. Compare the rendered race and replay timing with the same PCSX2 Software captures used on Linux.
 - Bring up window presentation, input, audio and user data paths on macOS. Exercise the graphics features the game actually uses, including VU1 model shaders, blending and framebuffer readbacks, through Vulkan on the shipping backend.
 - On the M4 Pro, record the disc revision, output resolution and frame times for a menu, a six-car race and the wet replay. Compare the road reflections and the frames on each side of a camera cut.
 

@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-"""Compare the wet S-5 disc replay across Linux Vulkan builds (KMS, GDB and Pillow)."""
-import argparse
+"""Native replay probes and the S-5 comparison against PCSX2 software."""
 import hashlib
 import os
-from pathlib import Path
 import re
-from shutil import copyfile
 import subprocess
-from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageChops
 
@@ -216,40 +212,6 @@ def compare(output, keep, ticks=TICKS):
     return tuple(signature)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('install', type=Path, help='game install containing a disc-image gt3pc_install.txt')
-    parser.add_argument('--reference', type=Path, required=True, help='reference gt3pc_vk executable')
-    parser.add_argument('--candidate', type=Path, default=Path('build/linux-x64-game/bin/gt3pc_vk'))
-    parser.add_argument('--detail', choices=DETAILS, help='check a single reflection resolution (default: all three)')
-    parser.add_argument('--release', choices=('us-v1.10', 'pal-v1.00'), default='us-v1.10')
-    parser.add_argument('--output', type=Path, help='keep captures and logs in a new directory')
-    args = parser.parse_args()
-    # Only the opening cut has been identified on the native PAL recording.
-    if args.release == 'pal-v1.00':
-        replay, ticks, cuts = 'demo/L0S0005_p', TICKS[:4], CUTS[:1]
-    else:
-        replay, ticks, cuts = 'demo/L0S0005', TICKS, CUTS
-    with TemporaryDirectory(prefix='gt3-replay-') as temp:
-        disc = Path(temp) / 'disc'
-        disc.mkdir()
-        copyfile(args.install / 'gt3pc_install.txt', disc / 'gt3pc_install.txt')
-        output = args.output.resolve() if args.output else Path(temp) / 'captures'
-        output.mkdir(parents=True)
-        signatures = set()
-        for detail in ((args.detail,) if args.detail else DETAILS):
-            folder = output / detail
-            eyes = []
-            for label, binary in [('reference', args.reference), ('candidate', args.candidate)]:
-                print(f'Playing S-5 on {label} at {detail} reflection resolution ...', flush=True)
-                eyes.append(capture(binary.resolve(), disc, folder / label, detail, replay, ticks, cuts))
-            if eyes[0] != eyes[1]:
-                raise RuntimeError(f'replay car cockpit geometry differs: {eyes}')
-            images = compare(folder, bool(args.output), ticks)
-            if images in signatures:
-                raise RuntimeError(f'{detail} reflection resolution reproduced another setting at every tick')
-            signatures.add(images)
-
-
 if __name__ == '__main__':
+    from verify_pcsx2_replay import main
     main()

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Check the first two S-5 camera cuts on native x64 against a PCSX2 software-renderer recording."""
 import argparse
+import configparser
 from fractions import Fraction
 import json
 from pathlib import Path
+import re
 from shutil import copyfile
 import subprocess
+from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageChops, ImageStat
 
@@ -41,6 +44,8 @@ GRID = (80, 56)
 # Exclude the screen edges and the replay watermark from shot matching.
 MATCH_BOX = (2, 3, 78, 49)
 ROAD_BAND = (0, 32, 80, 48)
+# Two independent software captures measured at most 11.81/255 in this band.
+MAX_ROAD_ERROR = 15.0
 # The native field has 224 lines. Allow one field line in the 448-row comparison.
 FRAMING_TOLERANCE = 2
 
@@ -59,6 +64,43 @@ def capture_native(binary, install, output):
     check_reflection_setting('normal', log)
     check_s5_trace(log, binary)
     return {t: Image.frombytes('RGB', (640, 224), (folder / f'field-{t}.rgb').read_bytes()) for t in TICKS}
+
+
+def check_reference(install, video, profile, log):
+    # The video container doesn't record the GS renderer. Use the capture
+    # session's profile and log. The graphics API used to present SW is independent.
+    before, start, after = log.read_text(errors='replace').partition(f"Starting capturing video to '{video.name}'.")
+    during, stop, _ = after.partition(f"Stopped capturing video to '{video.name}'.")
+    if not start or not stop:
+        raise ValueError(f'{log} does not record a completed capture named {video.name}')
+    # A hotkey can switch GS renderers without changing the INI. PCSX2 2.8
+    # logs a GS reopen but doesn't identify the new renderer in that message.
+    if 'Reopening GS with ' in before.rsplit('Opening GS...', 1)[-1] + during:
+        raise ValueError('Ambiguous GS renderer after a reopen. Capture from a fresh boot with Software selected.')
+    boots = re.findall(r'ELF changed, active CRC ([\da-f]{8}) \(cdrom0:\\([A-Z]{4}_\d{3}\.\d{2});1\)', before, re.I)
+    if not boots:
+        raise ValueError('Missing retail disc ELF in the PCSX2 capture log')
+    crc, boot = (s.upper() for s in boots[-1])
+    versions = re.findall(r'\(SYSTEM\.CNF\) Software version = (\S+)', before)
+    marker = (install / 'gt3pc_install.txt').read_text().splitlines()
+    if (boot not in ('PBPX_955.03', 'SCUS_971.02') or versions[-1:] != ['1.10']
+            or f'boot {boot}' not in marker):
+        raise ValueError('The S-5 test needs matching US v1.10 discs in PCSX2 and the native game')
+
+    ini = configparser.ConfigParser(interpolation=None, strict=False)
+    with (profile / 'inis' / 'PCSX2.ini').open(encoding='utf-8-sig') as config:
+        ini.read_file(config)
+    serial = boot.replace('_', '-').replace('.', '')
+    overrides = profile / ini.get('Folders', 'GameSettings', fallback='gamesettings')
+    for name in (f'{serial}_{crc}.ini', f'{crc}.ini'):
+        override = overrides / name
+        if override.is_file():
+            with override.open(encoding='utf-8-sig') as config:
+                ini.read_file(config)
+            break
+    if ini.get('EmuCore/GS', 'Renderer', fallback='') != '13':
+        raise ValueError('Select Software as the PCSX2 GS renderer before capturing the reference')
+    print(f'PCSX2 Software, {serial} v1.10, ELF CRC {crc}', flush=True)
 
 
 def check_video(video):
@@ -131,7 +173,7 @@ def compare(video, fields, output):
     subprocess.run(['ffmpeg', '-v', 'error', '-i', video, '-map', '0:v:0', '-vf', f"select='{select}'",
                     '-fps_mode', 'passthrough', '-frames:v', str(len(frames)), '-start_number', '0',
                     output / 'pcsx2-%d.png'], check=True)
-    framing_errors = []
+    errors = []
     for index, tick in enumerate(TICKS):
         with Image.open(output / f'pcsx2-{index}.png') as decoded:
             reference = decoded.convert('RGB')
@@ -142,28 +184,37 @@ def compare(video, fields, output):
         pair.paste(shown, (SIZE[0], 0))
         pair.save(output / f'pair-{tick}.png')
         band = [im.resize(GRID, Image.Resampling.BOX).crop(ROAD_BAND) for im in (reference, native)]
-        print(f'Tick {tick}, PCSX2 frame {frames[index]}, road-band mean absolute RGB error {distance(*band):.2f}/255')
+        error = distance(*band)
+        print(f'Tick {tick}, PCSX2 frame {frames[index]}, road-band mean absolute RGB error {error:.2f}/255')
+        if error > MAX_ROAD_ERROR:
+            errors.append(f'tick {tick} road error {error:.2f}/255 exceeds {MAX_ROAD_ERROR:g}/255')
         if tick in CUTS:
             rows = vertical_offset(reference, shown)
             print(f'  Native picture offset (rows above reference): {rows:+d}')
             if abs(rows) > FRAMING_TOLERANCE:
-                framing_errors.append(f'tick {tick} ({rows:+d} rows)')
-    if framing_errors:
-        raise ValueError(f'Replay framing exceeds {FRAMING_TOLERANCE} rows at ' + ', '.join(framing_errors))
+                errors.append(f'tick {tick} framing {rows:+d} rows exceeds ±{FRAMING_TOLERANCE}')
+    if errors:
+        raise ValueError('S-5 differs from PCSX2 Software: ' + ', '.join(errors))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('install', type=Path, help='US v1.10 disc installation with gt3pc_install.txt')
     parser.add_argument('video', type=Path, help='PCSX2 recording from before the S-5 demo through its second cut')
-    parser.add_argument('--output', required=True, type=Path, help='new directory for the captures and comparisons')
+    parser.add_argument('--pcsx2-profile', type=Path, help='profile used for capture (default: parent of videos/)')
+    parser.add_argument('--pcsx2-log', type=Path, help='log from the capture session (default: profile/logs/emulog.txt)')
+    parser.add_argument('--output', type=Path, help='keep captures and comparison images in a new directory')
     parser.add_argument('--binary', type=Path, default=Path('build/linux-x64-game/bin/gt3pc_vk'))
     args = parser.parse_args()
-    check_video(args.video)
-    output = args.output.resolve()
-    output.mkdir(parents=True)
-    fields = capture_native(args.binary.resolve(), args.install, output)
-    compare(args.video, fields, output)
+    video = args.video.resolve()
+    profile = args.pcsx2_profile or video.parent.parent
+    check_reference(args.install, video, profile, args.pcsx2_log or profile / 'logs' / 'emulog.txt')
+    check_video(video)
+    with TemporaryDirectory(prefix='gt3-pcsx2-') as temp:
+        output = args.output.resolve() if args.output else Path(temp) / 'comparison'
+        output.mkdir(parents=True)
+        fields = capture_native(args.binary.resolve(), args.install, output)
+        compare(video, fields, output)
 
 
 if __name__ == '__main__':

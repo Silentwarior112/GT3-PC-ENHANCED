@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare generated wheel and HUD packets and their Vulkan draws in the S-8 disc replay."""
+"""Compare native S-8 wheel and HUD draws and their intermediate packets for debugging."""
 import argparse
 import json
 from pathlib import Path
