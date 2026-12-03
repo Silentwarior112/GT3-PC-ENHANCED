@@ -90,12 +90,14 @@
  * the wall line (squared) moves the pose along the wall instead. */
 #define WALL_PUSH_MAX2      0.25f
 
-/* EE rsqrt.s fd, fs, ft: fs / sqrt(ft) (T376's 1 / |v|).  A volatile asm as
- * in the other units (u032 icon_rsqrt, u055, u056, u057, u061: rsqrt.s
- * behaves like one; T376 is built without -ffast-math, where egcs would
- * emit it for num / sqrtf), a macro so that no inline body shifts the
- * unit's label numbers; num / sqrt under GCC 14. */
-#define u088_rsqrtf(num, sq)  ((f32)(num) / boot_sqrtf((f32)(sq)))
+// The wall solver uses the EE RSQRT.S instruction. In PCSX2 its square
+// root and division both use the thread's round-toward-zero mode.
+namespace ee {
+inline f32 rsqrt_s(f32 numerator, f32 squared)
+{
+    return numerator / boot_sqrtf(squared);
+}
+}
 
 /* VariableCameraBase::setProjection's zoom for the texture LOD (1.428148,
  * 0x3FB6CD8E: 1 / tan(35 degrees), a 70 degree field of view). */

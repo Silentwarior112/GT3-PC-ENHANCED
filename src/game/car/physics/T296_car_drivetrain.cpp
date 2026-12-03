@@ -9,6 +9,7 @@
  * name has a "bad_alloc" of its own) and RaceCameraBase after them. */
 #include <new>                              /* (unused: "bad_alloc") */
 #define GAME_T153_EMITS_TYPEINFO            /* UnitArena<64>'s type name */
+#include "game/race/core/T125_race_organization.h"
 #include "game/race/core/T153_race_course.h"          /* (seen: UnitArena<64>) */
 #include "game/camera/T383_race_camera_base.h"     /* (seen: RaceCameraBase) */
 #include "game/car/physics/T296_car_drivetrain.h"
@@ -484,7 +485,7 @@ void car_engine_speed(RaceCarDynamics *car)
                             || (wheelsBefore <= engineBefore && speed <= wheelSpeed)))) {
                     st->clutchState = CLUTCH_LOCKED;
                     if (pcClutch == PC_CLUTCH_GT3)
-                        st->shiftTimer = 12;        /* (PC 2026-11-09: not the player's clutch's) */
+                        st->shiftTimer = car->org->tickRate() / 5;        /* (PC 2026-11-09: not the player's clutch's) */
                     st->engineSpeed = wheelSpeed;
                     speed = wheelSpeed;
                 }

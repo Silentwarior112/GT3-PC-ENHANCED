@@ -43,6 +43,7 @@
  * headers, game/menu/memorycard/T108_memorycard_file.h last. */
 // DATA_START 0x0031B570
 #include "types.h"
+#include "game/app/pc_pal_demo.h"
 #include <stddef.h>
 #include <new>                              /* placement new (egcs checks its result for NULL); its
                                                "bad_alloc" opens T108's .rodata (0x0031B570) */
@@ -1618,11 +1619,26 @@ void *MemorycardGT3File::load(int port, MemorycardProgressFunc progress, void *c
  * the card: the demo replays of MemorycardDemoFileManager (T079), whose
  * names are volume paths.  (index: MemorycardSettingFile::virtual_17.) */
 // FUNC 0x00145508 gt2k_menu::MemorycardGT3File::loadFromVolume
-void *MemorycardGT3File::loadFromVolume(MemorycardProgressFunc progress, void *ctx)
+void *MemorycardGT3File::loadFromVolume(MemorycardProgressFunc progress, void *ctx, u32 *bytes, PcDemoFormat *format)
 {
     if (progress != 0)
         progress(1.0f, ctx);
-    void *buf = file_read_blocking(dir.entry.name, 0, 0, 1, &vol_device_object);
+    const char *path = dir.entry.name;
+    std::vector<uint8_t> regional;
+    void *buf;
+    if (strncmp(path, "demo/", 5) == 0 && pc_read_pal_demo(path + 5, regional)) {
+        buf = malloc(regional.size());
+        *bytes = buf != NULL ? regional.size() : 0;
+        if (buf != NULL)
+            memcpy(buf, regional.data(), *bytes);
+        if (format != NULL)
+            *format = PcDemoFormat::Disc50Hz;
+    } else {
+        buf = file_read_blocking(path, 0, 0, 1, &vol_device_object);
+        *bytes = buf != NULL ? file_read_size(path, 1, &vol_device_object) : 0;
+        if (format != NULL)
+            *format = pc_disc_demo_format(path, buf, *bytes);
+    }
     if (progress != 0)
         progress(1.0f, ctx);
     return buf;

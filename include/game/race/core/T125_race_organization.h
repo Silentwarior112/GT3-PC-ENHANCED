@@ -264,6 +264,14 @@ public:
     SpeedRecord     speedRecord0;           /* 0x8A4 */
     SpeedRecord     speedRecord;            /* 0x8A8 */
     LapRecord       lapRecord;              /* 0x8AC the race-wide best lap and sections */
+    /* Host state for a disc demo. A live run or a player replay uses the
+     * original port timing. Stored input and race file layouts are separate. */
+    bool palDemo = false;
+    bool discReplayPhysics = false;
+    double previewTickFraction = 0.0;
+    int tickRate() const { return palDemo ? 50 : 60; }
+    f32 tickSeconds() const { return palDemo ? 0.02f : 0.016666668f; }
+    int clockStep() const { return palDemo ? 60 : 50; } // thirds of a millisecond
     /*  0x8C0 vptr, then 0x8C4: alignment */
 };
 EGCS_SIZE(RaceOrganization, 0x8C8);

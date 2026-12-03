@@ -27,9 +27,9 @@
  * A version the game plays also has its arcade stills written as PNG files
  * (stills.h), and gets the demo replays of the licence tests and the arcade
  * time trials over the disc's: this tree's demo\, built into the launcher
- * (write_demos), so every install and region has the same set; an installed
- * version gets the set's files that differ when the launcher starts
- * (refresh_demos), so a set that grew reaches it without a new install.
+ * (write_demos). The installer preserves PAL recordings at their regional
+ * names and keeps the disc recording when a bundled file specifies another
+ * event. The launcher refreshes eligible files on existing installs.
  *
  * The marker (kMarkerFile) says which disc the files are from, in "key
  * value" lines the game reads (platform/paths.h install_info): release (the
@@ -154,7 +154,7 @@ Result install_from_volume(const std::wstring &volume_path, const std::wstring &
 
 /* The demo replays built into the launcher (this tree's demo\) written into
  * the installed data folder `data` (its full path) where a file is missing
- * or differs from the launcher's, over the disc's copies too (<name>_*): the
+ * or differs from the launcher's, including eligible regional copies: the
  * launcher does this for every installed version when it starts.  *written:
  * how many demos had a file written (0: the install already had the set);
  * false with the reason in *message when one could not be written. */

@@ -67,6 +67,7 @@
 #include "engine/pgl/G001_flare.h"                /* gfx_vsync */
 #include "libc.h"                           /* strcpy, strlen, memset */
 #include "game/menu/race_menu/shortmenu_internal.h"                           /* g_003514F0, the named constants */
+#include "game/app/pc_pal_demo.h"
 #include "game/app/pc_rev_cut.h"                 /* PC (2026-11-20): pc_rev_cut_demo */
 #include "game/app/pc_shift.h"                   /* PC (2026-11-20): pc_shift_demo */
 
@@ -700,12 +701,24 @@ int load_demo_setting(RaceSolitaire *race, const char *name)
     char path[0x80];                        /* sp+0x00000 */
     DemoBuffer file;                        /* sp+0x00080 */
 
-    sprintf(path, "demo/%s", name);
-    u8 *data = file.get(path);              /* PC: sized by the file, after its name */
-    if (data == NULL)                       /* PC: no memory */
-        return 0;
-    if (file_read_blocking_cap(path, data, file.size, 1, &vol_device_object) == NULL)  /* PC: _cap */
-        return 0;
+    std::vector<uint8_t> discBytes;
+    const bool pal = pc_read_pal_demo(name, discBytes);
+    u8 *data;
+    u32 size;
+    if (pal) {
+        data = discBytes.data();
+        size = discBytes.size();
+    } else {
+        sprintf(path, "demo/%s", name);
+        data = file.get(path);
+        if (data == NULL || file_read_blocking_cap(path, data, file.size, 1, &vol_device_object) == NULL)
+            return 0;
+        size = file.read;
+        if (pc_read_demo_event_fallback(name, data, size, discBytes)) {
+            data = discBytes.data();
+            size = discBytes.size();
+        }
+    }
 
     /* Inline SettingSerialize(): Serialize::Base::Base, the vptr,
      * CarEquipments::CarEquipments; at the end the inline destructor: the
@@ -714,12 +727,15 @@ int load_demo_setting(RaceSolitaire *race, const char *name)
     SettingSerialize setting;               /* sp+0x41A00 */
     /* PC: with the bytes read; a header past them (or a bad checksum, which
      * retail applied anyway, inverted) is a file that cannot be read */
-    if (setting.unseal(data, file.read) == 0)
+    const auto format = pal ? PcDemoFormat::Disc50Hz : pc_disc_demo_format(path, data, size);
+    if (setting.unseal(data, size) == 0)
         return 0;
     RaceInfoBlock *info = (RaceInfoBlock *)(data + *(int *)data);
     /* PC (2026-11-20): the rev limiter and the gear shifts the demo was
      * recorded with (none: the original) while it plays, not the settings'
      * the session's race took (game/app/pc_rev_cut.h, pc_shift.h) */
+    race->org->palDemo = format == PcDemoFormat::Disc50Hz;
+    race->org->discReplayPhysics = format != PcDemoFormat::Host;
     pc_rev_cut_demo(race->org, info);
     pc_shift_demo(race->org, info);
     race->org->setEntrySteeringAssist(info->slots[0].steeringAssist, 0);

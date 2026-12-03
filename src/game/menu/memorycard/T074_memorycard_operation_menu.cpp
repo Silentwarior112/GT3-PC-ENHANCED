@@ -1483,9 +1483,7 @@ inline MemorycardMenuResult LoadWorkingMenu::makeSubMenu(MemorycardControl &cont
     if (file != NULL && className != NULL) {
         u32 readSize = 0;                       /* PC: the bytes read (restore's bound) */
         if (port == MC_PORT_DEMO_VOLUME) {
-            data = file->loadFromVolume(memorycard_set_progress, &control);
-            if (data != NULL)                   /* PC: what loadFromVolume allocated and read */
-                readSize = (u32)file_read_size(file->dir.entry.name, 1, &vol_device_object);
+            data = file->loadFromVolume(memorycard_set_progress, &control, &readSize, control.demoFormat);
         } else {
             if (mc_slot_refresh(port) != 0)     /* the card was changed (sp+0x00) */
                 return MemorycardMenuResult(MC_RESULT_NEXT_MENU,

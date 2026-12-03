@@ -72,6 +72,7 @@
 #include "platform/language.h"                  /* PC: language::current (a loaded game's country) */
 #include "platform/system_menu.h"               /* PC: new_game_run (Restart as new game) */
 #include "game/app/pc_new_game.h"               /* PC: pc_loaded_game (the debug unlocks) */
+#include "game/app/pc_pal_demo.h"
 #include "game/app/pc_race_cars.h"              /* PC: the replay data of more than 8 cars */
 #include "game/app/pc_challenge.h"              /* PC (2026-11-14): the challenge modes' scenes */
 #include "game/race/core/T150_serialize_replay_data.h"    /* g_00351F40 "ReplayData" */
@@ -345,7 +346,7 @@ static inline void *align64(void *p)
 }
 
 /* Shared by memory-card and disc replays after the saved block is restored. */
-static bool play_replay_block(RaceInfoBlock *blk)
+static bool play_replay_block(RaceInfoBlock *blk, PcDemoFormat format, bool demonstration = false)
 {
     int workSize = (g_00351DF0 + 0x3F) & ~0x3F;
     void *work = align64(__builtin_alloca(workSize + 0x3F));
@@ -368,6 +369,9 @@ static bool play_replay_block(RaceInfoBlock *blk)
     else
         race->virtual_13(blk);
     race->org = org;
+    org->palDemo = format == PcDemoFormat::Disc50Hz;
+    org->discReplayPhysics = format != PcDemoFormat::Host;
+    org->demonstration = demonstration;
     race->virtual_41(RACE_REPLAY, 1);
     info.destroyRace(race, 0);           /* destroyed in place (not on the heap) */
     if (org != NULL)
@@ -387,8 +391,9 @@ void play_saved_replay(int which)
     RaceInfoBlock *blk = (RaceInfoBlock *)data;
     int mode = (which != 0) ? gt2k_menu::MEMCARD_DEMO_REPLAY_LOAD
                             : gt2k_menu::MEMCARD_REPLAY_LOAD;
-    if (F_0014AE00(mode, 0, 0, data, NULL, 0, 0, 0, NULL) != 0) {
-        play_replay_block(blk);
+    PcDemoFormat format = PcDemoFormat::Host;
+    if (F_0014AE00(mode, 0, 0, data, NULL, 0, 0, 0, NULL, which ? &format : NULL) != 0) {
+        play_replay_block(blk, format);
     }
     race_end();
 }
@@ -493,7 +498,11 @@ static int run_replay_demo(const char *file)
         printf("game: disc replay %s: not on the volume\n", file != NULL ? file : "(none)");
         return 0;
     }
-    const int size = file_read_size(file, 1, &vol_device_object);
+    std::vector<uint8_t> palBytes;
+    const size_t len = strlen(file);
+    const bool pal = len > 7 && strncmp(file, "demo/", 5) == 0 && strcmp(file + len - 2, "_p") == 0 &&
+                     pc_read_pal_demo(file + 5, palBytes);
+    const int size = pal ? (int)palBytes.size() : file_read_size(file, 1, &vol_device_object);
     if (size < (int)sizeof(Serialize::Header) || size > (int)sizeof(raw)) {
         printf("game: disc replay %s: unexpected file size %d\n", file, size);
         return 0;
@@ -502,7 +511,8 @@ static int run_replay_demo(const char *file)
     race_begin(CONTROL_RECORD_SIZE, CONTROL_RECORDS);
     u8 *data = (u8 *)align64(raw);
     RaceInfoBlock *blk = (RaceInfoBlock *)data;
-    void *packed = file_read_blocking(file, NULL, 0, 1, &vol_device_object);
+    void *packed = pal ? palBytes.data() : file_read_blocking(file, NULL, 0, 1, &vol_device_object);
+    const auto format = pal ? PcDemoFormat::Disc50Hz : pc_disc_demo_format(file, packed, size);
     int ok = 0;
     if (packed != NULL) {
         const Serialize::Header *header = (const Serialize::Header *)packed;
@@ -519,10 +529,14 @@ static int run_replay_demo(const char *file)
             }
         }
     }
-    if (packed != NULL)
+    if (!pal)
         free(packed);
-    if (ok)
-        ok = play_replay_block(blk);
+    if (ok) {
+        // The license and time-trial menus keep playing the recorded input after a failure.
+        const bool demonstration = strncmp(file, "demo/", 5) == 0 &&
+            (strcmp(blk->raceName, "RaceLicense") == 0 || strcmp(blk->raceName, "RaceTimeTrial") == 0);
+        ok = play_replay_block(blk, format, demonstration);
+    }
     if (!ok)
         printf("game: disc replay %s: unsupported or damaged replay\n", file);
     race_end();

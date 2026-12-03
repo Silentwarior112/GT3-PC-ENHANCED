@@ -93,6 +93,7 @@ int DynamicsConductor::countLap(int car, f32 prev)
     int backwards = 0;
     RaceCarState *c = getCar(car);
     DynCarState *st = &getCar(car)->st;
+    const int clockStep = org->clockStep();
     f32 len = getLapLength();
     f32 pos = st->lapDistance;
 
@@ -109,7 +110,7 @@ int DynamicsConductor::countLap(int car, f32 prev)
             f32 gate = getGatePosition(st->gate);
 
             if (prev < gate && gate <= pos) {
-                u32 raw = clock + (int)((gate - prev) / (pos - prev) * 50.0f);
+                u32 raw = clock + (int)((gate - prev) / (pos - prev) * (f32)clockStep);
                 u32 ms = raw / 3;
                 u32 split = ms - st->lapStartTime;
 
@@ -125,14 +126,14 @@ int DynamicsConductor::countLap(int car, f32 prev)
 
                 if (prev < boundary && boundary <= pos) {
                     f32 t = (boundary - prev) / (pos - prev);
-                    int frac = (int)(t * 50.0f);
+                    int frac = (int)(t * (f32)clockStep);
                     u32 split = (clock + frac) / 3 - st->lapStartTime;
                     int sector = virtual_7(c, 1);
                     int remain;
 
                     car_sector_end(c, sector, split, org->loggerCreating);
                     st->section++;
-                    remain = 50 - frac;
+                    remain = clockStep - frac;
                     sector = virtual_7(c, 0);
                     if (org->loggerCreating != 0)
                         car_sector_begin(c, sector, t, remain, boundary, pos);
@@ -144,7 +145,7 @@ int DynamicsConductor::countLap(int car, f32 prev)
                 f32 line = virtual_30();
 
                 if (prev < line && line <= pos) {
-                    u32 raw = clock + (int)((line - prev) / (pos - prev) * 50.0f);
+                    u32 raw = clock + (int)((line - prev) / (pos - prev) * (f32)clockStep);
                     u32 ms = raw / 3;
                     u32 split = ms - st->lapStartTime;
                     int logging = car_logger_active(c);
@@ -171,9 +172,9 @@ int DynamicsConductor::countLap(int car, f32 prev)
             st->gate = 0;
             t = rest / (rest + pos);
             st->lap = st->lap + 1;
-            frac = (int)(t * 50.0f);
+            frac = (int)(t * (f32)clockStep);
             raw = clock + frac;
-            remain = 50 - frac;
+            remain = clockStep - frac;
             ms = raw / 3;
             split = ms - st->lapStartTime;
             if (lastLap == 0) {

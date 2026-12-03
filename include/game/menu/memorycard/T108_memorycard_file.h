@@ -66,6 +66,8 @@
 
 struct McIconModel;                         /* T077 (pointers only) */
 
+enum class PcDemoFormat : u8;
+
 namespace gt2k_menu {
 class MemorycardIconSprites;                /* T072 (pointers only) */
 
@@ -191,7 +193,7 @@ public:
     /* The data file in a new buffer (memalign 64), NULL on failure. */
     virtual void *load(int port, MemorycardProgressFunc progress, void *ctx) { return 0; }    /* [16] +0x8C 0x001476E0 */
     /* The same from the disc volume (file_read_blocking; the demo replays). */
-    virtual void *loadFromVolume(MemorycardProgressFunc progress, void *ctx) { return 0; } /* [17] +0x94 0x001476D8 */
+    virtual void *loadFromVolume(MemorycardProgressFunc progress, void *ctx, u32 *bytes, PcDemoFormat *format) { return 0; } /* [17] +0x94 0x001476D8 */
     /* The layer of the file's info panel. */
     virtual const char *getInfoName();      /* [18] +0x9C 0x00142BB0 "info_other" */
 
@@ -373,7 +375,7 @@ public:
     virtual int  infoValid() { return infoRead != 0 && thumbnailValid != 0; }    /* [5] +0x34 0x00147100 (inline) */
     virtual int  readInfo(int port);        /* [9] +0x54 0x00144E38 the thumbnail file */
     virtual void *load(int port, MemorycardProgressFunc progress, void *ctx);    /* [16] +0x8C 0x001453D8 */
-    virtual void *loadFromVolume(MemorycardProgressFunc progress, void *ctx); /* [17] +0x94 0x00145508 */
+    virtual void *loadFromVolume(MemorycardProgressFunc progress, void *ctx, u32 *bytes, PcDemoFormat *format); /* [17] +0x94 0x00145508 */
     /* The icon files of the kind, NULL-terminated (.sdata g_00351758 ..). */
     virtual const char **getIconFiles() = 0;    /* [19] +0xA4 */
     /* The low 30 bits of the name code: car index | course << 12 |

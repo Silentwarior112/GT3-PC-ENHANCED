@@ -705,7 +705,7 @@ inline MemorycardControl::~MemorycardControl()
  * MEMORYCARD_HEAP_SIZE bytes of memalign(0x40). */
 // FUNC 0x0014AE00 F_0014AE00
 int F_0014AE00(int mode, u64 race, u64 car, void *arg, void *buf, int size, int licence, int test,
-               MemorycardLoadInfo *loadInfo)
+               MemorycardLoadInfo *loadInfo, PcDemoFormat *demoFormat)
 {
     void *heap;
     int result;
@@ -724,6 +724,7 @@ int F_0014AE00(int mode, u64 race, u64 car, void *arg, void *buf, int size, int 
         /* implicit: ControlBase, RenderBase, PageManager, MemorycardFileManager, MemorycardSlotMenuRoot, setPort (the inline MemorycardControl constructor), ~MemorycardSlotMenuRoot, releaseInfo, ~MemorycardDemoFileManager, ~RootObject, ~GameObject, ~ControlBase (the inline destructor, and landing pads) */
         MemorycardControl control(buf, size);   /* sp+0x00000 */
 
+        control.demoFormat = demoFormat;
         result = control.run(mode, race, car, licence, test, arg, loadInfo);
         gfx_vsync(1);
         /* The inline destructor, expanded (flags 2 for the members and the

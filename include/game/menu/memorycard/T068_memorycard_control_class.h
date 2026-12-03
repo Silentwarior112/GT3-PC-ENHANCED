@@ -47,6 +47,8 @@
 #include "game/menu/memorycard/T108_memorycard_file.h"      /* gt2k_game::GameThumbnail (thumbnail) */
 #include "game/menu/memorycard/T068_memorycard_entry.h"     /* F_0014AE00, its modes (MODE_* below) */
 
+enum class PcDemoFormat : u8;
+
 namespace gt2k_menu {
 class MemorycardFile;                       /* T108 (pointers only) */
 struct MemorycardSlot;                      /* T071 */
@@ -184,6 +186,7 @@ public:
     int                         iconHeaps;  /* 0x30774 the icon heaps are set up */
     int                         commentMode;    /* 0x30778 the CommentMenu of the name entry (T074) */
     char                        comment[0x24];  /* 0x3077C the name entry's text (16 characters) */
+    PcDemoFormat *demoFormat = nullptr;  /* Host-only output for Replay Theater. */
 };
 EGCS_SIZE(gt2k_menu::MemorycardControl, 0x307A0);
 

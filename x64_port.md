@@ -531,7 +531,7 @@ The European disc identifies itself as SCES-50294, version 1.00, with PAL video 
 
 The English title screens placed the yellow Arcade Mode lettering at the same bounds (x 264–385 and y 312–331) after box-filtering the native 720×540 image to the reference's 640×512. The white copyright lettering differed by one pixel at the right edge. The moving background was excluded. The race-menu comparisons below cover four dry tests and wet S-5. The US S-5 vertical framing tolerance still needs independent validation on PAL.
 
-The native launcher uses the disc serial to select data. Both regions enter the same compiled `gt3_main` and the scheduler uses a nominal vblank period of 1001/60000 seconds. The native dynamics code advances the running race clock by 50 thirds of a millisecond per update. The equivalent instruction in the unpatched PAL executable adds 60 at EE address `0x001F0D30` (20 milliseconds). A 50 Hz display mode alone would leave those timing assumptions in place. Compare elapsed race time, car position and camera transitions at matching points on the retail recording before changing the simulation rate. [Linux entry point](src/main/linux_main.cpp) · [Scheduler](src/platform/scheduler.cpp) · [Race clock](src/game/race/dynamics/T308_race_progress.cpp)
+The native launcher uses the disc serial to select data. Both regions enter the same compiled `gt3_main` and the scheduler uses a nominal vblank period of 1001/60000 seconds. For live driving the native dynamics code advances the running race clock by 50 thirds of a millisecond per update. Original PAL disc demonstrations now use 60 thirds per update, as described below. The equivalent instruction in the unpatched PAL executable adds 60 at EE address `0x001F0D30` (20 milliseconds). A 50 Hz display mode alone would leave those timing assumptions in place. Compare elapsed race time, car position and camera transitions at matching points on the retail recording before changing the simulation rate. [Linux entry point](src/main/linux_main.cpp) · [Scheduler](src/platform/scheduler.cpp) · [Race clock](src/game/race/dynamics/T308_race_progress.cpp)
 
 **Race-menu Demo comparison, 2026-12-03.** The x64 KMS build at `af89e8b` and PCSX2 2.8.2's software GS played the PAL Smokey Mountain R-2 demonstration. PCSX2 started from a state at the license menu on the European disc. A debugger opened the same event on native. Both runs selected **Demo** with a controller or keyboard. The real-time measurements used the normal game clocks. PCSX2 recorded one lossless frame per 50 Hz field.
 
@@ -592,6 +592,82 @@ With one simulation tick per draw, the native scene's RGB was byte-identical bef
 
 The later S-8 replay path still diverges. PCSX2 shows the Toyota close to a barrier while the native camera holds a wider rear view.
 
+#### PAL B-1 driving, Laguna Seca and Route 11
+
+On 2026-12-03 the European disc (SCES-50294, CRC `B590CE04`) ran in PCSX2 2.8.2 Software at 640×512, 50 fields/s, automatic deinterlacing and 4:3, with game patches disabled. The installed Linux x64 Vulkan build used direct KMS at 640×480/60 Hz, original aspect and 100% render scale. B-1 used **Start** with a virtual controller on each system. S-6 and S-7 used the license menu's **Demo** and the launcher's installed recordings unless specified.
+
+**B-1, Test Course.** Hold full throttle from the start in the automatic New Beetle 2.0. Leave steering and brake untouched and drive through the marked stopping zone. At 143 km/h after impact, the PAL disc in PCSX2 Software shows one cone ahead of the bumper. The US v1.10 disc (PBPX-95503) in the same software renderer shows two at 89 mph. Linux with PAL assets and its 60 Hz simulation also shows two. The PAL and native results repeated on a second run.
+
+Both cars touch the inner cone at X = −972.1 m and the outer cone at X = −973.3 m. In the PAL EE trace the inner cone gained 36.8 m/s forward on the first contact. The outer cone moved 0.296 m sideways and stayed at the row. The corrected native car first sampled the cones at longitudinal position 592.7583 m, where its bumper launches both forward. PAL sampled them at 592.2280 m. Supplying that longitudinal position to the native collision code for one update reproduced the sideways deflection. The 50 Hz game and the 60 Hz game reach the row at different points in a physics step. [Loose-object collisions](src/game/car/physics/T167_rigid_body.cpp) · [Race clock](src/game/race/dynamics/T308_race_progress.cpp)
+
+| B-1 HUD reading, first run | PAL PCSX2 Software | Linux x64 before the physics fix |
+| --- | ---: | ---: |
+| Speed at 10 s | 90 km/h at 10.000 | 90 km/h at 10.016 |
+| First split (T1) | 18.434 s | 18.402 s |
+| Speed at 20 s | 128 km/h at 20.000 | 128 km/h at 20.016 |
+| Speed at 30 s | 152 km/h at 30.000 | 153 km/h at 30.000 |
+
+Between the 10 s and 30 s readings, the reference advanced 1,000 PAL fields and the native KMS capture advanced 600 samples at 30 samples/s. The close acceleration and clock readings make B-1 a useful control for the larger replay differences.
+
+**B-1, pedals released.** Choose Try Again and leave the Beetle at the line. Five PAL PCSX2 state captures at race times 1.420, 5.420, 10.420, 15.420 and 20.420 s gave the same longitudinal position, 1619.575195 m. The original native build drifted 7.32 cm over just the ten seconds between simulation ticks 660 and 1260. The corrected car holds the reference position through the first 20 seconds while velocity builds. The car eventually moves on both systems. [Car state layout](include/game/sound/T288_car_sound.h)
+
+The EE scalar adder retains one guard bit when aligning operands. Host round-toward-zero arithmetic alone moved the car by one representable float even when its displacement was less than half that size. Grid heading, starting position and both full and partial collision-box steps now use the EE alignment. The B-1 grid has a heading offset of about −1.22 × 10⁻¹⁶ rad. Adding it to π now gives the retail heading of 3.141592741 rad and places the car at the measured X of −972.500244 m. A regression covers the actual grid-heading calculation and both collision-box paths. [EE scalar addition](src/engine/pdistd/ee_float.h) · [PCSX2 2.8.2 implementation](https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/x86/iFPU.cpp#L366-L445) · [Car pose regression](tools/linux_host/car_box_pose_test.cpp)
+
+**S-6, Laguna Seca.** Both cameras pan across the Bosch board into the sun. In the retail pan the Viper fills much more of the picture and the glare reaches the top edge. Native keeps more of the car and sky in view. The camera framing prevents an opacity comparison for this shot. The retail camera subsequently holds on the Firestone bridge. The installed native demo passes the bridge and holds a rear view of the Viper by the Bridgestone wall.
+
+**S-7, Special Stage Route 11.** Both versions open on the TVR's headlights beneath the start lights. PCSX2 later holds on the car at the black-and-yellow barrier under the Nissan sign. The installed native demo carries on through additional camera cuts. Replacing only the installed `L0S0007` (14,336 bytes) with the disc's `demo/L0S0007_p` (12,928 bytes) in a private install makes the native TVR stop much earlier alongside the orange-lit wall. At 34 s after the first cut away from the starting straight, all three recordings show different locations. Supplying the PAL input alone did not reproduce the retail route. [Demo loading](src/game/menu/race_menu/T102_race_menu_helpers.cpp)
+
+**PAL disc demo playback, 2026-12-03.** The European menu now reads the disc's regional input, including the UK variant when present. Recorded input, car physics and the running race clock advance together at 50 Hz. The foreground can still draw at the display rate. The 60 Hz menu steps its background preview separately. At partial pedal pressure these recordings use the retail curve. In S-7, a brake input of 880/4096 produced 0.293359 on the PS2 and on corrected native. The previous response was 0.214844. [Regional demo selection](src/game/app/pc_pal_demo.cpp) · [Replay clock](src/game/app/pc_frame.cpp) · [Pedal response](src/game/car/physics/T342_car_input.cpp)
+
+The PAL reference was captured from the European disc in PCSX2 Software. The native baseline used the same PAL input file in the earlier 60 Hz build. The corrected run used the normal **Demo** menu with a previously prepared image folder. Recorded steering, throttle and brake matched at every common sample in the first 17 seconds. The table gives the 3D distance between the TVR and its PCSX2 position after the same recorded input.
+
+| S-7 input sample | Time in PAL recording | Earlier 60 Hz build | First 50 Hz build |
+| ---: | ---: | ---: | ---: |
+| 100 | 2 s | 11.50 m | 0.0001 m |
+| 600 | 12 s | 118.54 m | 0.0042 m |
+| 850 | 17 s | 191.12 m | 0.0144 m |
+| 1000 | 20 s | 211.06 m | 0.50 m |
+| 1200 | 24 s | 278.12 m | 78.69 m |
+
+The first S-7 regression checked both 20 ms intervals, pad values, applied brake and position through sample 850. A fresh full extraction and the existing mounted ISO gave the same four checkpoint errors. At sample 1100 native raised the license collision fault with an impact value of 0.32766. On the next sample it applied full brake while PCSX2 still applied full throttle and zero brake. Late in R-1, PCSX2 held the Peugeot in the dirt corner while corrected native continued through the turn. Live B-1 still uses the native 60 Hz simulation. Its first cone contacts repeated at longitudinal position 592.7583 m. [S-7 regression](tools/verify_pal_demo.py)
+
+The course titles on both demos use capital letters throughout in PCSX2 and mixed case in the native game. The replay watermark is dimmer on native. In the corresponding S-7 rear view, the interior of the logo's second white bar averaged RGB (143, 143, 143) on PCSX2 and (94, 93, 94) on native. The sample used x 514–523, y 413–417 on the 640×480 display image. Both differences have explicit enhanced-HUD code paths. The title preserves the course name's case and the logo uses half-grey additive blending. [Course title](src/game/race/display/T154_race_display.cpp) · [Watermark](src/game/race/display/T157_race_display_parts.cpp)
+
+### PAL demo trajectory regression
+
+The European disc (SCES-50294, CRC `B590CE04`) stores controller inputs for these demonstrations. We selected **Demo** in the license menu in PCSX2 2.8.2 Software and measured the car after each recorded input at 50 Hz. The menu background preview diverges after a license failure, so the reference uses the foreground demonstration. Two full emulator runs per demo gave identical binary32 X, Y, Z and heading words throughout. A third asynchronous R-1 capture read frame 245's pose under both 244 and 245. The other two captures agreed at both frames. The native runs matched both reference trajectories on every frame. The regression hashes the four words in that order and checks collision, automatic braking and driver control separately. [Native regression](tools/verify_pal_demo.py)
+
+| Foreground demo | Inputs compared | Collision fault | Following tick | Result |
+| --- | ---: | --- | --- | --- |
+| S-7, TVR Griffith at Special Stage Route 11 | 7,011 of 7,011 | 1,318 (26.36 s) | Full brake at 1,319 | Stops against the black-and-yellow barrier |
+| R-1, Peugeot 206 at Tahiti Circuit | 1,293 of 1,293 | 801 (16.02 s) | Full brake at 802 | Enters the stopped state at 913 (18.26 s) |
+
+In S-7 the previous build was 7 mm off line at the kerb around input 810. The tyre loads changed and the steering reached its limit one tick early. Native then struck the barrier at input 1,100 and was 78.69 m from the reference by input 1,200. The disc simulation now uses the EE scalar adder's guard bit and the reference rounding for division and square root in the drivetrain, suspension and road-height interpolation. [Replay arithmetic](src/engine/pdistd/replay_arithmetic.cpp) · [PCSX2 2.8.2 EE arithmetic](https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/x86/iFPU.cpp)
+
+In R-1 the Peugeot's track width rounded to 1.529999852 m on native and 1.529999971 m in the original game. Restoring the original software double-to-float rounding aligned the car through impact. The wall solver also uses a reciprocal-square-root instruction with its own rounding, and the clutch lock lasts ten PAL ticks. These changes reproduce the slide and downshift after the crash. [Car setup](src/game/car/physics/T284_car_param.cpp) · [Wall solver](src/game/car/physics/T376_car_box_walls.cpp) · [Clutch](src/game/car/physics/T296_car_drivetrain.cpp)
+
 ### PAL sector-time car icons on Linux Vulkan
 
 A paused PAL Arcade race showed opaque blocks around the car next to the sector-time difference. In the 64×32 generated icons, the model colour and the intermediate silhouette were intact. The alpha-only downsample read the RGB owner of a shared PSMCT32 block. Vulkan now looks up the high-byte owner for this draw. Captures from the same six-car Arcade route showed clean silhouettes on all six icons. A GPU fixture samples alpha from a framebuffer that shares its address with an RGB upload, and checks that the destination colour survives. [Framebuffer ownership](src/engine/pgl/vulkan/ownership.cpp) · [Vulkan pixel check](tools/vulkan/effects.cpp)
+
+### Full replay loop on Linux x64
+
+The European SCES-50294 and US PBPX-95503 v1.10 discs contain 125 distinct replay files. Of those, 120 play in the original game. Five use older serializers. Selecting them in the original Replay Theatre left the game in the gallery and started no input recorder. The launcher supplies a further 54 distinct recordings. Several filenames occur on both discs or in the installed overrides, so the inventory identifies recordings by SHA-256.
+
+The native Vulkan runs used direct KMS. The comparison used PCSX2 2.8.2 Software, the foreground **Demo** action or Replay Theatre, and the same recording bytes. Both players were measured in each split-screen race. European S-1 has different recordings in English and French, so each comparison used the corresponding language. For the launcher's replacements, a private copy of the US image supplied those inputs to the original game. Each sample contains the binary32 X, Y, Z and heading at one recorded input.
+
+All 174 playable recordings returned at the same input on both systems. Of the 583,736 shared samples, 583,688 matched all four words at the same input and 48 matched the immediately adjacent input during asynchronous emulator sampling. The comparison found no other differences. In 144 recordings the game consumed the entire file. The remaining 30 are Time Trials that disqualify the driver before the stored inputs end. The extra native runs let the recorder continue past the result screen and checked the common prefix against the normal run. PCSX2's gameplay reference ends when the original game returns to its menu.
+
+| Recording source | Playable recordings | Stored player inputs exercised on native | Player inputs before normal return | Poses sampled on both |
+| --- | ---: | ---: | ---: | ---: |
+| PAL and US discs | 120 | 496,071 | 397,176 | 397,066 |
+| Launcher replacements | 54 | 244,131 | 186,794 | 186,670 |
+| Total | 174 | 740,202 | 583,970 | 583,736 |
+
+US A-1 drifted from input 51 when the port selected host arithmetic and pedal response. PAL S-8 exposed a steering value shared by the HUD and the low-speed collision solver. Time Trial 1 also exposed a regional timing error in the disqualification fade. The PAL disc recording now returns to the menu at input 2,337 and the launcher's 60 Hz version returns at 1,476, matching the original game in each case. [Replay regressions](tools/verify_disc_replay.py)
+
+The launcher's B-4 is the sole recording in the set with a saved car-tuning table. Its player grip is 100%, but converting that percentage by multiplying by `0.01f` under round-toward-zero reduced all four tyre grips by one representable float at the first input. The car's position started to drift at input 290. Applying 100% as exactly `1.0f` reproduced the reference trajectory through input 2,811. [Car multipliers](src/game/app/pc_car_tuning.cpp)
+
+Three bundled filenames specify International A while their stored event codes identify A-4, A-5 and A-7. A new install preserves the disc's corresponding IA files. On an existing image-backed install, the **Demo** menu reads the original IA recording from the image. Through the real US menu, IA-4, IA-5 and IA-7 matched PCSX2 and ended at inputs 2,820, 2,445 and 3,506 respectively. Opening a bundled file directly still uses its embedded A-license event. [Race menu](src/game/menu/race_menu/T102_race_menu_helpers.cpp) · [Installer](src/launcher/install.cpp)
+
+The PAL and US title screens each have ten further events driven by live AI. With the S licence unlocked, the native build and PCSX2 advanced through all ten in the configured order on each disc and returned to Seattle. The native runs recorded the normal time-limit result for every event. The comparison used independent replay cameras.

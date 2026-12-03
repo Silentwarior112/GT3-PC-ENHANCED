@@ -13,6 +13,7 @@
 #include "image_packs.h"                    /* PC (2026-11-08) */
 #include "util.h"
 #include "volume.h"
+#include "platform/demo_recording.h"
 #include "platform/ui_text.h"  /* PC (2026-11-16): the interface's languages */
 
 #include <windows.h>
@@ -343,19 +344,14 @@ BOOL CALLBACK list_demo(HMODULE, LPCWSTR, LPWSTR name, LONG_PTR names)
  * larger than `max`).  Below (read_small_file). */
 bool read_small_file(const std::wstring &path, size_t max, std::vector<uint8_t> *out);
 
-/* Writes the demos over the disc's in the data folder `data`.  The engine is
- * the same for every region and opens demo\<name> in all of them
- * (load_demo_setting); the European disc has its PAL copies beside those,
- * <name>_p (and L0S0001_uk, L0S0001_uk_p), which its own code read: each file
- * goes to its plain name and over any such copy.  `changed`: only the files
- * whose bytes differ from the launcher's (an installed version refreshed at
- * the start, refresh_demos; a file already the same is left untouched).
- * *count: the demos written (every one of the set, or with `changed` those
- * that had a file to write); false with the reason in *message when one
+/* Installs bundled 60 Hz demos under their plain names. The European
+ * disc's *_p files retain the original input for 50 Hz playback.
+ * `changed` refreshes only files that differ from the launcher's copy.
+ * *count: the number of bundled demos that wrote at least one file;
+ * false with the reason in *message when one
  * cannot be written.  discFiles (PC 2026-11-14, a disc image's folder:
  * prepare_disc): the names of the disc's own demo files, which are not in the
- * folder - its copies of a demo (<name>_*) are written there too, so the game
- * reads the launcher's in their place as in an install. */
+ * folder - non-PAL variants of a demo use the same overrides as an install. */
 bool write_demos(const std::wstring &data, bool changed, int *count, std::wstring *message,
                  const std::vector<std::wstring> *discFiles = nullptr)
 {
@@ -395,6 +391,8 @@ bool write_demos(const std::wstring &data, bool changed, int *count, std::wstrin
             *message = trf(L"The demo replay %s is missing from the launcher.", name.c_str());
             return false;
         }
+        if (demo_recording::different_event(p, size, util::narrow(name)))
+            continue;
         std::vector<std::wstring> files{name};
         WIN32_FIND_DATAW fd;
         HANDLE f = FindFirstFileW((folder + L"\\" + name + L"_*").c_str(), &fd);
@@ -417,6 +415,9 @@ bool write_demos(const std::wstring &data, bool changed, int *count, std::wstrin
             }
         bool any = false;
         for (const std::wstring &file : files) {
+            // Preserve the original PAL input at its regional name.
+            if (file.size() > 2 && _wcsicmp(file.c_str() + file.size() - 2, L"_p") == 0)
+                continue;
             const std::wstring out = folder + L"\\" + file;
             if (changed) {
                 std::vector<uint8_t> have;
@@ -434,7 +435,7 @@ bool write_demos(const std::wstring &data, bool changed, int *count, std::wstrin
         if (any)
             written++;
     }
-    *count = changed ? written : (int)names.size();
+    *count = written;
     return true;
 }
 
@@ -1149,8 +1150,8 @@ Result prepare_disc(const std::wstring &iso_path, const std::wstring &folder_in,
         return Result::failed;
     }
     /* the demo replays (the licence tests', the arcade time trials'), which
-     * the game reads in place of the disc's - the disc's copies of them too
-     * (<name>_p: the volume's demo files tell); then the marker, last */
+     * the game uses at 60 Hz. PAL recordings are read from the image.
+     * Write the marker last. */
     std::vector<std::wstring> discDemos;
     {
         std::vector<volume::File> files;

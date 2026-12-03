@@ -486,6 +486,12 @@ void toc_write(const TocNode &n, uint32_t parent, std::vector<uint8_t> &img, std
 
 extern "C" {
 
+int host_file_from_mod(const char *path)
+{
+    const ModFile *m;
+    return mod_lookup(path, &m) && m != nullptr;
+}
+
 int host_file_full_path(const char *path, char *out, uint32_t size)
 {
     /* (a mod file whose path the ANSI code page cannot spell: the data

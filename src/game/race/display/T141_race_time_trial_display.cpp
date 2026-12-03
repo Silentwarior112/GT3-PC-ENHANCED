@@ -45,6 +45,7 @@
 #include "game/race/modes/race_time_trial_internal.h"
 #include "engine/pdistd/T533_printf.h"               /* printf (the enhanced engine's log lines) */
 #include "game/race/core/T122_race_event_queue.h"     /* RaceQueueEvent, RACE_EVENT_CAR_DISQUALIFIED */
+#include "engine/pdistd/ee_float.h"
 #include "pc_ee.h"                          /* PC: ee_f2u, the EE's float -> unsigned conversion */
 #include "game/app/pc_frame.h"              /* PC: pc_tween (the dynamic frame rate) */
 #include "game/app/pc_aspect.h"             /* PC: the dynamic aspect */
@@ -104,12 +105,15 @@ void TimeTrialExaminationMessages::start(int unused, const char *msg)
 }
 
 // FUNC 0x001884F8 TimeTrialExaminationMessages::updateWhenDisqualifying
-//   (index.txt: virtual_1) One frame of the fades (1/60 per frame): fade
-//   in, hold 180 frames, fade out, then finished (and timer = 120).  org is
-//   not used.  The fade tests are done in double (a double literal: the
+//   (index.txt: virtual_1) One frame of the fades (one second each): fade
+//   in, hold three seconds, fade out, then finished.  The fade tests are done in double (a double literal: the
 //   soft-float fptodp and dpcmp).
 void TimeTrialExaminationMessages::updateWhenDisqualifying(RaceOrganization &org)
 {
+    // The EE's last fade-out step decides which input returns the demo to the menu.
+    const auto fade = [&org](f32 value, f32 step) {
+        return org.discReplayPhysics ? ee::add_s(value, step) : value + step;
+    };
     /* implicit: fptodp, dpcmp (the double comparisons, soft-float) */
     switch (state) {
     case TTEM_START:
@@ -118,11 +122,11 @@ void TimeTrialExaminationMessages::updateWhenDisqualifying(RaceOrganization &org
         state++;
         /* fallthrough */
     case TTEM_FADE_IN:
-        bandFade += 1.0f / 60.0f;          /* gp-0x7CDC */
-        textFade += 1.0f / 60.0f;
+        bandFade = fade(bandFade, org.tickSeconds());
+        textFade = fade(textFade, org.tickSeconds());
         if (bandFade < 1.0)
             break;
-        timer.set(180);
+        timer.set(3 * org.tickRate());
         state++;
         break;
     case TTEM_HOLD:
@@ -136,11 +140,11 @@ void TimeTrialExaminationMessages::updateWhenDisqualifying(RaceOrganization &org
             stopped = 1;                    /* the enhanced engine: held (Lupo 2 L2 0x00185C5C) */
         break;
     case TTEM_FADE_OUT:
-        bandFade -= 1.0f / 60.0f;          /* gp-0x7CD8 (a second copy of the constant) */
-        textFade -= 1.0f / 60.0f;
+        bandFade = fade(bandFade, -org.tickSeconds());
+        textFade = fade(textFade, -org.tickSeconds());
         if (bandFade >= 0.0)
             break;
-        timer.set(120);
+        timer.set(2 * org.tickRate());
         state++;
         finished = 1;
         break;
@@ -281,13 +285,13 @@ void RaceTimeTrialDisplay::updateDisqualify(RaceOrganization &org)
 
     switch (getSubPhase()) {
     case 0:
-        timer.set(60);
+        timer.set(org.tickRate());
         nextSubPhase();
         /* fallthrough */
     case 1:
         if (timer.get() > 0)
             break;
-        timer.set(1800);
+        timer.set(30 * org.tickRate());
         ttem.start(innerPanel(), text);
         nextSubPhase();
         break;
@@ -301,7 +305,7 @@ void RaceTimeTrialDisplay::updateDisqualify(RaceOrganization &org)
          * acted there). */
         if (msg->finished != 0 || (ttem.stopper == 0 && timer.isOver())) {
             msg->active = 0;
-            timer.set(240);
+            timer.set(4 * org.tickRate());
             nextSubPhase();
         }
         break;

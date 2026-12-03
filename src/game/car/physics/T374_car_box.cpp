@@ -7,6 +7,7 @@
  * blocks, ref/data/u087/pending.md). */
 // DATA_START 0x0033DE68
 #include <new>
+#include "engine/pdistd/ee_float.h"
 #define GAME_T153_EMITS_TYPEINFO           /* UnitArena<64>'s type name */
 #include "game/race/core/T153_race_course.h"
 #include "game/car/physics/T374_car_box.h"
@@ -184,10 +185,10 @@ void car_box_predict(CarBox *b)
     b->move.y = b->vel.y * span;
     b->moveZ = b->velZ * span;
     b->moveYaw = b->yawRate * span;
-    b->next.x = b->pos.x + b->move.x;
-    b->next.y = b->pos.y + b->move.y;
-    b->nextZ = b->posZ + b->moveZ;
-    b->nextYaw = b->yaw + b->moveYaw;
+    b->next.x = ee::add_s(b->pos.x, b->move.x);
+    b->next.y = ee::add_s(b->pos.y, b->move.y);
+    b->nextZ = ee::add_s(b->posZ, b->moveZ);
+    b->nextYaw = ee::add_s(b->yaw, b->moveYaw);
     car_box_sweep_bounds(b);
     car_box_place_next_corners(b);
 }
@@ -222,10 +223,10 @@ void car_box_advance(CarBox *b, f32 t)
     f32 moveZ = b->moveZ * part;
     f32 moveYaw = b->moveYaw * part;
     b->t = t;
-    b->pos.x = b->pos.x + moveX;
-    b->pos.y = b->pos.y + moveY;
-    b->posZ = b->posZ + moveZ;
-    b->yaw = b->yaw + moveYaw;
+    b->pos.x = ee::add_s(b->pos.x, moveX);
+    b->pos.y = ee::add_s(b->pos.y, moveY);
+    b->posZ = ee::add_s(b->posZ, moveZ);
+    b->yaw = ee::add_s(b->yaw, moveYaw);
     b->move.x = moveX;
     b->move.y = moveY;
     b->moveZ = moveZ;

@@ -212,7 +212,7 @@ void DynamicsConductor::virtual_13()
         }
     }
     if (getCountDown() <= 0) {
-        clock += 50;
+        clock += org->clockStep();
         if (clock > RACE_CLOCK_MAX)
             clock = RACE_CLOCK_MAX;
     }

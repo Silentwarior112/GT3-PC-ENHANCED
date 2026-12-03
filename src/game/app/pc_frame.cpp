@@ -59,6 +59,7 @@ enum { PC_REPLAY_SPEEDS = 7, PC_REPLAY_NORMAL = 3, PC_REPLAY_MAX_TICKS = 16 };
 static int s_replayStep = PC_REPLAY_NORMAL;
 /* The last tick ran a replay on screen (pc_replay_speed_request). */
 static int s_replayRun;
+static bool s_palReplay;
 /* The buttons held at the last pad read, by player. */
 static int s_replayHeld[2][2];
 /* The ticks of this frame ran at the replay's speed: s_speedFrac is how far
@@ -114,9 +115,10 @@ void pc_frame_request_interpolation(void)
     s_request = 1;
 }
 
-void pc_replay_speed_request(void)
+void pc_replay_speed_request(bool palDemo)
 {
     s_replayRun = 1;
+    s_palReplay = palDemo;
 }
 
 void pc_replay_speed_reset(void)
@@ -169,6 +171,7 @@ void pc_frame_tick_begin(void)
     pc_ffb_sync();                              /* PC (2026-11-20): GT3's force feedback option (game/app/pc_ffb.h) */
     s_request = 0;
     s_replayRun = 0;
+    s_palReplay = false;
     s_tickNo++;
     s_curTickTime = s_batchFirst + (double)s_batchIdx++ * s_batchStep;
 }
@@ -188,7 +191,7 @@ void pc_frame_tick_end(void)
      * a tick would be 7.5 frames a second at 1/8) */
     const double cap = cap_period();
     const bool interpolateRace = s_request != 0 && (s_replayRun || !settings::low_latency_driving());
-    int on = interpolateRace && (cap > 0.0 || pacing::high_refresh() || settings::vsync() == 0 || replay_speed() < 1.0);
+    int on = interpolateRace && (cap > 0.0 || pacing::high_refresh() || settings::vsync() == 0 || replay_speed() < 1.0 || s_palReplay);
 
     if (on == s_interpolating && (!on || cap == s_loggedCap))
         return;
@@ -339,9 +342,8 @@ static int step_hold(void)
  * in s_speedFrac.  From the normal speed it goes on from the tick's fraction
  * as it is: at the new rate that part of a tick moved the shown time back,
  * or on by several ticks.  More than a frame's most: the rest is lost. */
-static int replay_ticks(double clock, double speed)
+static int replay_ticks(double clock, double speed, double period)
 {
-    const double period = sched::vblank_period();
 
     if (s_speedOn == 0) {
         s_speedOn = 1;
@@ -434,8 +436,9 @@ int pc_frame_ticks(void)
         /* A replay, including 1x, advances on elapsed time even when a
          * long render delays the delivery of emulated vblank interrupts.
          * Keep counting vblanks for the transition out of the replay. */
-        n = (u64)replay_ticks(clock, speed);
-        s_batchStep = sched::vblank_period() / speed;
+        const double period = s_palReplay ? 1.0 / 50.0 : sched::vblank_period();
+        n = (u64)replay_ticks(clock, speed, period);
+        s_batchStep = period / speed;
         t = clock - s_speedFrac * s_batchStep;  /* (its last tick's time) */
         s_lastTick = due;
         s_tickTime = t;

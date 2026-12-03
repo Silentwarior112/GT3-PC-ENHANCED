@@ -7,7 +7,9 @@
  * type name (nothing references either: DATA_START); the original saw the
  * race headers (RaceOrganization, RaceCourse). */
 #include <new>                              /* (unused: "bad_alloc") */
+#include "engine/pdistd/ee_float.h"
 #define GAME_T153_EMITS_TYPEINFO            /* UnitArena<64>'s type name */
+#include "game/race/core/T125_race_organization.h"
 #include "game/race/core/T153_race_course.h"          /* RaceCourse::getContact (seen: UnitArena<64>) */
 #include "game/car/physics/T330_dyn_car_init.h"
 #include "game/car/physics/car_param_internal.h"
@@ -333,7 +335,7 @@ void DynCar_resetState(RaceCarState *car)
     st->groundBits = 0;
     st->shiftTimer = 0;
     if (st->driver == 1 || st->ctrlMode != 0 || st->transMode == 0 || st->transMode == 2)
-        st->shiftTimer = 12;
+        st->shiftTimer = car->org->tickRate() / 5;
     st->shiftHold = 0;
     st->gearOffset = 0;
     st->offsetCooldown = 0;
@@ -531,8 +533,8 @@ int DynCar_initialize(RaceCarState *car, CarSpec *spec, int sector, int driver,
     if (startType == 0 || startType == 8) {
         f32 len = p->lenFront;
 
-        x += len * sinf(yaw);
-        y -= len * cosf(yaw);
+        x = ee::add_s(x, len * sinf(yaw));
+        y = ee::add_s(y, -len * cosf(yaw));
     }
     DynCar_place(car, sector, x, y, z, yaw);
     car_attitude_lag_reset(st);
@@ -597,7 +599,7 @@ int DynCar_initialize(RaceCarState *car, CarSpec *spec, int sector, int driver,
     car->countdown = 0;
     if (driver == 0 && ((u32)(startType - 2) < 3 || startType == 8)) {
         car_mode_computer(car);                    /* control mode 1: the computer drives first */
-        st->shiftTimer = 12;
+        st->shiftTimer = car->org->tickRate() / 5;
         if (startType == 3)
             car->countdown = 0xB4;
         else if (startType == 8)

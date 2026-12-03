@@ -268,10 +268,10 @@ void RaceOrganization::initRaceState()
     startAction = raceDB->event->startAction;
     startingCount = raceDB->event->countDown;
     startFlag = 1;
-    timeRemain = timeLimit * 60;
+    timeRemain = timeLimit * tickRate();
 #if ENH_RACE_TIME_LIMIT_GRACE
     if (timeLimit != 0)
-        timeRemain = timeLimit * 60 + 59;   /* Lupo 2 (L2 0x00178504) */
+        timeRemain = (timeLimit + 1) * tickRate() - 1;   /* Lupo 2 (L2 0x00178504) */
 #endif
     timerActive = (timeRemain != 0);
     loggerSector = 0;
@@ -315,7 +315,7 @@ void RaceOrganization::updateStartAndTimer()
             break;
         }
         RaceCourse *raceCourse = race->org->course;
-        countDown = startingCount * 60;
+        countDown = startingCount * tickRate();
         F_001A96B8(raceCourse->data, raceCourse, (f32)startingCount);
     }
 

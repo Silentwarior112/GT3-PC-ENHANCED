@@ -11,6 +11,7 @@ The project ships a standalone Vulkan game on Linux x64. The original game runni
 ## Current baseline
 
 - The launcher starts `gt3pc_vk`. The retail replay regression compares the native game directly with a recording from PCSX2's software GS renderer. [Run the regression](README.md#retail-replay-regression)
+- The Linux x64 replay baseline covers all 174 playable European, US v1.10 and bundled recordings, both split-screen players, and a full ten-event title rotation in each region. [Full replay loop](x64_port.md#full-replay-loop-on-linux-x64)
 - Linux x64 uses SDL3 for native Wayland desktop windows, direct KMS/DRM console output, controllers and audio, FreeType fonts, FFmpeg media, ISO/CHD access and XDG settings and saves.
 - The US v1.10 disc boots on x64. Arcade accepts driving input. The tracker records the model, texture, sound, movie and replay comparisons made before i686 support ended. [Native x64 port tracker](x64_port.md)
 - GPU fixtures exercise GS primitives, VIF/VU1 models, depth, alpha tests, blending, framebuffer copies, palette effects, FXAA and readbacks. Performance snapshots feed the Open Tourist 3 Grafana dashboard.
@@ -39,11 +40,19 @@ The project ships a standalone Vulkan game on Linux x64. The original game runni
   [US S-5 comparison](x64_port.md#retail-software-renderer-comparison)
 - Trace PAL replay inputs and car position through the Tahiti hairpins and the
   Côte d’Azur barrier. R-1, R-8, S-5 and S-8 have measured opening camera
-  intervals. R-1 still misses the retail line with the PAL disc input.
+  intervals. R-1 now reproduces the retail trajectory and stop over all
+  1,293 recorded inputs. Check R-8, S-5 and S-8 across their full trajectories.
   The corrected S-8 sun glare matches the retail opacity of 249 and brings
   the uphill road patch within five RGB levels per channel at three checkpoints.
   Measure race-clock progression separately during a player-driven PAL lap.
   [PAL demo comparisons](x64_port.md#four-more-pal-race-menu-demonstrations)
+- The B-1 Beetle now starts at the PAL grid position and heading and stays
+  there for the first 20 seconds with both pedals released. At full throttle
+  the PAL and US discs produce different cone deflections in PCSX2 Software.
+  Use the measured PAL contact position to check regional 50 Hz physics.
+  All 7,011 positions and headings in the original PAL S-7 demo match
+  PCSX2 Software bit for bit, including the wall strike at sample 1,318.
+  [PAL B-1, Laguna Seca and Route 11](x64_port.md#pal-b-1-driving-laguna-seca-and-route-11)
 - Complete output scaling details, anti-aliasing, anisotropic filtering and
   screenshot geometry. Low-resolution source art and movies retain their
   source detail; rendering geometry at a larger size cannot recreate it.

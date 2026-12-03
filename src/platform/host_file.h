@@ -60,6 +60,8 @@ int  host_file_full_path_w(const char *path, wchar_t *out, uint32_t size);
 /* The file exists (a quiet probe: not logged as missing; not the game's
  * host_file_exists, T505). */
 int  host_file_present(const char *path);
+/* An enabled mod supplies this path. */
+int  host_file_from_mod(const char *path);
 /* fn(name, arg) for each file directly in the folder `path` ("host:data/stream"):
  * the mod folders' and the data folder's, a name once (a mod's case first); no
  * sub-folders, nothing hidden.  Any thread. */

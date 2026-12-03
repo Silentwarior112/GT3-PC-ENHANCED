@@ -10,6 +10,7 @@
 #define GAME_T153_EMITS_TYPEINFO            /* UnitArena<64>'s type name */
 #include "game/race/core/T153_race_course.h"          /* (seen: UnitArena<64>) */
 #include "game/race/ai/T366_ai_drive.h"
+#include "game/race/core/T125_race_organization.h"
 #include "game/race/ai/ai_internal.h"
 #include "game/enhanced.h"                  /* ENH_AI_TORQUE_HANDICAP, _START_LOOKAHEAD, _PIT_EXIT, _RECOVERY,
                                                _SLIP_STEER */
@@ -331,7 +332,7 @@ void ai_hold_speed(AIDriver *ai, f32 target, f32 gain)
     if (throttle == 0.0f && target < st->speedX)
         ai->brake = 1.0f;
     if (ai->throttle != 1.0f && ai->throttle != 0.0f)
-        ai->shiftTimer = 12;
+        ai->shiftTimer = ai->car->org->tickRate() / 5;
 }
 
 /* The point `dist' m ahead on the line (line_point_at; line 4
@@ -497,9 +498,10 @@ void ai_apply_outputs(AIDriver *ai)
     st->ctrl.reverse = (s8)ai->reverse;
     if (ai->shiftTimer != 0)
         st->shiftTimer = (u8)ai->shiftTimer;
-#if !ENH_PHYSICS_DISPLAY_FLAGS
-    st->steering = (s8)(int)((ai->steer * 100.0f) / car->params.steerLock);
+#if ENH_PHYSICS_DISPLAY_FLAGS
+    if (car->org->discReplayPhysics)
 #endif
+        st->steering = (s8)(int)((ai->steer * 100.0f) / car->params.steerLock);
     /* Lupo 2: a Pod stopped in the stop area pulls the side brake, which
      * makes it sit down (L2 0x00201B24; race_logic.md A10) */
     if (ai->unk_AE == POD_STOP_STOPPED)

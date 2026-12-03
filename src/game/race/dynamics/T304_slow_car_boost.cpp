@@ -159,6 +159,6 @@ f32 DynamicsConductor::virtual_3(DynCarState *ref, DynCarState *st, f32 scale)
 void car_time_scale(RaceCarState *car)
 {
     DynCarState *st = &car->st;
-    car->dt = st->timeScale * 0.016666668f;     /* x 1/60 */
-    st->invDt = FPS / st->timeScale;
+    car->dt = st->timeScale * car->org->tickSeconds();
+    st->invDt = (f32)car->org->tickRate() / st->timeScale;
 }

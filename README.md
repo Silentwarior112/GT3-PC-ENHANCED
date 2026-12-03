@@ -35,7 +35,7 @@ input devices. SDL3 handles display, input and audio. **`gt3pc_vk` runs the game
 command also starts this renderer. Fonts use FreeType and mod media uses FFmpeg.
 The standalone ARM64 port targets the M4 Pro MacBook first and the Retroid Pocket Nova second. [Port roadmap](ROADMAP.md)
 
-Build the native x86-64 game with CMake 3.25+, Ninja, Make, Clang and `patch`.
+Build the native x86-64 game with CMake 3.25+, Ninja, Make, Clang, the matching LLVM development files and `patch`. Clang uses an LLVM pass at build time to compile the original disc replay physics.
 Install the native development files for Vulkan 1.4, EGL, libdrm, GBM and zlib,
 plus glslc, DXC and spirv-val for shader compilation. CMake verifies and unpacks
 the pinned dependencies into `third_party/`.
@@ -87,6 +87,17 @@ ctest --test-dir build/linux-x64-game -R pcsx2_software_s5 -V
 ```
 
 Run this test on an available KMS console with GDB, Pillow, FFmpeg, ffprobe and Vulkan validation installed. It reads `logs/emulog.txt` from the capture profile. Set `GT3PC_PCSX2_LOG` if the session log was saved elsewhere. To keep side-by-side images, run the comparison script with `--output`. [Capture and comparison details](x64_port.md#retail-software-renderer-comparison)
+
+PAL license and time-trial demos play their original 50 Hz recordings. The S-7 and R-1 regressions check position and heading after every input against PCSX2 Software, including the wall strike and automatic braking. S-7 also checks steering, pedal response and the 20 ms physics step. Point CMake at your European disc folder to run both.
+
+```sh
+cmake -S . -B build/linux-x64-game -DGT3PC_TEST_PAL_DISC="/path/to/SCES_502.94_disc_folder"
+ctest --test-dir build/linux-x64-game -R 'pcsx2_pal_(s7|r1)' -V
+```
+
+Replay regressions cover PAL S-8 steering against a wall, the disqualification timing in PAL and bundled US Time Trial 1, the original US A-1 trajectory, and tyre grip in bundled US B-4. A foreground US IA-4 test selects **Demo** with an older launcher's A-4 recording installed under the IA-4 name. It checks that the game loads the original IA-4 and matches PCSX2 through its last input. Run these checks with `ctest --test-dir build/linux-x64-game -R pcsx2_disc_ -V`.
+
+Existing ISO and CHD installations read the original recordings directly from the image. Older fully extracted folders may contain bundled 60 Hz files under PAL names or A-license inputs under IA-4, IA-5 and IA-7. Open the original image with `gt3launcher --disc /path/to/game.iso` to use the correct recordings. Fresh extractions preserve those files. [Full replay measurements](x64_port.md#full-replay-loop-on-linux-x64)
 
 ### Vulkan renderer checks
 

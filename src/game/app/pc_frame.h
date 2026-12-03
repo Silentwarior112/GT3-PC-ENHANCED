@@ -44,7 +44,7 @@ void pc_frame_request_interpolation(void);
  * camera cuts timed to it.
  * By a replay on screen, once per tick it runs (not paused, not behind a
  * menu: anything else keeps the normal rate). */
-void pc_replay_speed_request(void);
+void pc_replay_speed_request(bool palDemo);
 /* A race starts: the normal speed. */
 void pc_replay_speed_reset(void);
 /* In a replay, each pad read of player `port' (0, 1): the buttons that step

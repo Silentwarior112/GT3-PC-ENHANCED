@@ -29,7 +29,7 @@
 namespace language {
 
 constexpr int kCount = 7;
-constexpr int kJapanese = 0, kEnglishUS = 1;
+constexpr int kJapanese = 0, kEnglishUS = 1, kEnglishUK = 2;
 
 /* The country code of a language ("JP", "US", "BR", "FR", "GR", "IT", "SP":
  * the menus' folder) and its name in the settings menu ("ENGLISH (UK)"). */

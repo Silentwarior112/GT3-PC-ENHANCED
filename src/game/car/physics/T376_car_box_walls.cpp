@@ -471,7 +471,7 @@ void car_box_push_wall_cb(WallSeg *w, CarBox *b)
 
         f32 invLen;
         if (segLen2 != 0.0f)
-            invLen = u088_rsqrtf(1.0f, segLen2);
+            invLen = ee::rsqrt_s(1.0f, segLen2);
         else
             invLen = 1.0f;
         if (segLen2 != 0.0f)
@@ -728,7 +728,7 @@ void car_box_friction(CarBox *b, const Vec2 *imp, const Vec2 *v, f32 *out)
         out[2] = 0.0f;
         return;
     }
-    f32 invSlip = u088_rsqrtf(1.0f, slipLen2);
+    f32 invSlip = ee::rsqrt_s(1.0f, slipLen2);
     f32 k = boot_sqrtf_v(impLen2) * 0.5f * invSlip;    /* the friction coefficient 0.5 */
     if (b->mass < k)
         k = b->mass;

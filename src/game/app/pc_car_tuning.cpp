@@ -249,13 +249,16 @@ static const RaceTuning *race_tuning(const RaceCarState *car)
 
 f32 pc_car_tuning(const RaceCarState *car, PcCarTune what)
 {
+#pragma STDC FENV_ACCESS ON
     const RaceTuning *t = race_tuning(car);
     if (t == NULL)
         return 1.0f;
     const int enemy = car->st.driver == DRIVER_COMPUTER ? 1 : 0;
     if (what == PC_TUNE_POWER && enemy == 0 && t->powerC != 0)
         return (f32)t->powerC * 0.0001f;        /* PC (2026-11-14): Car Decay */
-    return (f32)t->car.pct[what][enemy] * 0.01f;
+    // With round-toward-zero, 100 * 0.01f is one float below unity.
+    const u16 percent = t->car.pct[what][enemy];
+    return percent == 100 ? 1.0f : (f32)percent * 0.01f;
 }
 
 void pc_surface_build_begin(const RaceOrganization *org)

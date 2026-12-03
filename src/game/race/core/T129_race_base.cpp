@@ -27,6 +27,7 @@
  * with an initialiser: written at their definition) and virtual_25's
  * guard. */
 // DATA_START 0x003279C0
+#include "engine/pdistd/replay_arithmetic.h"
 #include <new>                              /* "bad_alloc"; placement new (virtual_25's static, GCC 14) */
 #define GAME_T153_EMITS_TYPEINFO            /* UnitArena<64>'s type name */
 #include "game/race/core/T153_race_course.h"          /* RaceCourse */
@@ -61,6 +62,7 @@ extern RaceBGMBase g_003521D0;              /* 0x003521D0 */
 #include "game/app/pc_course_scale.h"       /* PC: the course scale in the info block */
 #include "game/app/pc_course_pick.h"        /* PC: the laps run (pc_race_laps, in the info block) */
 #include "game/app/pc_car_tuning.h"         /* PC: the car multipliers (in the info block) */
+#include "platform/scheduler.h"
 #include "game/app/pc_rev_cut.h"            /* PC (2026-11-08): the rev limiter (in the info block; 2026-11-20: a demo's over) */
 #include "game/app/pc_shift.h"              /* PC (2026-11-08): the gear shifts (in the info block; 2026-11-20: a demo's over) */
 #include "game/app/pc_race_cars.h"          /* PC: the slots of the cars past 8 (in the info block) */
@@ -74,8 +76,6 @@ extern RaceBGMBase g_003521D0;              /* 0x003521D0 */
                                                T383 CameraManager */
 #include "game/race/core/race_organization_internal.h"                           /* the unit's constants */
 
-/* One frame at 60 Hz (gp-0x7D18 / gp-0x7D14, 0x3C888889). */
-#define FRAME_TIME 0.016666668f
 
 /* ======================================================================== */
 /* the registry of race classes                                             */
@@ -259,9 +259,12 @@ void RaceBase::virtual_8(int replay)
      * by itself) records over a demo file's recording: the race's own rev
      * limiter and gear shifts again (game/app/pc_rev_cut.h, pc_shift.h) */
     if (replay != RACE_REPLAY) {
+        o->palDemo = false;
+        o->discReplayPhysics = false;
         pc_rev_cut_demo_end(o);
         pc_shift_demo_end(o);
     }
+    o->previewTickFraction = 0.0;
     field_9798 = 0;
     wakeup = 0;
     endCode = 0;
@@ -361,7 +364,10 @@ void RaceBase::virtual_9()
 {
     RaceOrganization *o = org;
     o->attachInputs(this);
-    dc->initialize(replayMode);
+    {
+        ee::ReplayArithmetic arithmetic(o->discReplayPhysics);
+        dc->initialize(replayMode);
+    }
     /* The enhanced engine: the Pod race's stop-area rules (Lupo 2 sets them
      * up in the conductor's virtual_20, L2 0x001F0D50 -> 0x001F75C8; on only
      * for a race with licenseType 5, race_pod_rules.h) */
@@ -628,10 +634,19 @@ RaceInput *RaceBase::virtual_26(int id)
 void RaceBase::update()
 {
     if (virtual_27()) {
-        if (paused == 0)
-            virtual_28(FRAME_TIME);
-        else
+        if (paused != 0) {
             virtual_30();
+        } else if (backgroundMode && org->palDemo) {
+            // The preview shares the menu's 60 Hz loop. Step its recorded
+            // input and car together while leaving menu input at full rate.
+            org->previewTickFraction += sched::vblank_period() * org->tickRate();
+            while (org->previewTickFraction >= 1.0) {
+                org->previewTickFraction -= 1.0;
+                virtual_28(org->tickSeconds());
+            }
+        } else {
+            virtual_28(org->tickSeconds());
+        }
         virtual_31();
     }
     if (org->eventQueue.find(RACE_EVENT_LICENSE_FAILED, 0, 1))
@@ -711,10 +726,13 @@ void RaceBase::virtual_29(f32 dt)
     music->update();
     if (backgroundMode == 0)
         car_sound_update_se_switch(replayMode != 0);
-    org->course->update(FRAME_TIME);
+    org->course->update(dt);
     CourseData *courseData = org->course->data;
     F_001A8128(courseData->env, courseData);
-    dc->update(0);
+    {
+        ee::ReplayArithmetic arithmetic(o->discReplayPhysics);
+        dc->update(0);
+    }
     /* The enhanced engine: the Pod race's rules of the frame (Lupo 2 runs
      * them in the conductor's per-frame slot, L2 0x001F05E8 / 0x001EE148 ->
      * 0x001F7BF0; nothing outside a Pod race) */

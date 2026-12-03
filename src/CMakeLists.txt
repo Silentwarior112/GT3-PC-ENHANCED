@@ -20,6 +20,20 @@ target_include_directories(gt3_game PUBLIC ${GT3PC_ROOT}/include ${GT3PC_ROOT}/s
 target_compile_options(gt3_game PRIVATE ${GT3_DECOMP_OPTIONS})
 target_compile_definitions(gt3_game PRIVATE GT3_PC=1)
 
+# The launcher can install recordings over identically named disc files. Keep
+# their sealed headers with the player so it can identify them on an extracted install too.
+file(GLOB bundled_demos CONFIGURE_DEPENDS LIST_DIRECTORIES false "${GT3PC_ROOT}/demo/*")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${bundled_demos})
+set(demo_headers "")
+foreach(demo IN LISTS bundled_demos)
+    file(READ "${demo}" header LIMIT 16 HEX)
+    file(SIZE "${demo}" size)
+    string(REGEX REPLACE "(..)" "0x\\1, " header "${header}")
+    string(APPEND demo_headers "    {${size}, {${header}}},\n")
+endforeach()
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/bundled_demo_headers.inc" CONTENT "${demo_headers}")
+set_property(SOURCE game/app/pc_pal_demo.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}")
+
 # ---- the engine: Polyphony's libraries, kept where portable --------------------
 # The portable C++ of src/engine compiles as the game does; the hardware
 # parts (graphics, IOP clients, movies, sound output, memory card, pads) are
@@ -91,6 +105,7 @@ set(GT3_ENGINE_SOURCES
     engine/pdi/pdi1394_rpc.cpp
     engine/input/usb_pc.cpp
     engine/io/mcard_io.cpp
+    engine/pdistd/replay_arithmetic.cpp
     engine/pdistd/fastmath.cpp
     engine/io/file_missing.cpp
     # the sound: the EE voice manager / sequencer (decomp) and the IOP clients
@@ -114,6 +129,7 @@ set(GT3_ENGINE_SOURCES
     engine/pgl/pgl_color_filter.cpp
 )
 add_library(gt3_engine OBJECT ${GT3_ENGINE_SOURCES})
+include(${GT3PC_ROOT}/cmake/replay-arithmetic.cmake)
 target_include_directories(gt3_engine PUBLIC ${GT3PC_ROOT}/include ${GT3PC_ROOT}/src)
 target_compile_options(gt3_engine PRIVATE ${GT3_DECOMP_OPTIONS})
 target_compile_definitions(gt3_engine PRIVATE GT3_PC=1)

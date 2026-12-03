@@ -849,7 +849,7 @@ void race_display_poll_events(RaceOrganization *org)
         int frames = org->countDown;
         if (frames == 0)
             g_00351FB0 = 0;
-        else if (frames < 4 * 60 && frames % 60 == 0)
+        else if (frames < 4 * org->tickRate() && frames % org->tickRate() == 0)
             race_se_play(SE_COUNT_D);
     }
     if (queue->find(RACE_EVENT_GO, NULL, 1)) {

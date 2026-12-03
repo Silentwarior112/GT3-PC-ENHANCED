@@ -20,6 +20,7 @@
  */
 // DATA_START 0x0032DD10
 #include "types.h"
+#include "engine/pdistd/ee_float.h"
 #include <stddef.h>                         /* size_t, NULL */
 #include "libc.h"                           /* malloc, free, memalign */
 #include <new>                              /* "bad_alloc" (retail's T153 has it first) */
@@ -224,7 +225,7 @@ void RaceCourse::load(const char *name)
 //   DynamicsConductor::initialize (T305).
 f32 RaceCourse::getGridAngle(int i)
 {
-    return data->runway->grid[i].angle + 3.1415927f;
+    return ee::add_s(data->runway->grid[i].angle, 3.1415927f);
 }
 
 // FUNC 0x0018F9F0 RaceCourse::getGridPosition

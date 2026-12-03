@@ -10,6 +10,7 @@
  * references it: DATA_START), initialize's literal, then the type names
  * "14RaceCameraBase", "t9UnitArena1Ui64" (reverse definition order: the
  * original saw the race course, then RaceCameraBase). */
+#include "engine/pdistd/replay_arithmetic.h"
 #include <new>                              /* (unused: "bad_alloc") */
 #define GAME_T153_EMITS_TYPEINFO            /* UnitArena<64>'s type name */
 #include "game/race/core/T153_race_course.h"          /* (seen: UnitArena<64>) */
@@ -633,6 +634,7 @@ static void dc_car_own_steps(void *ctx, int i)
 {
     RaceCarState *car = ((DynamicsConductor *)ctx)->getCar(i);
 
+    ee::ReplayArithmetic arithmetic(car->org->discReplayPhysics);
     car_save_prev(car);
     hybrid_flow_reset(car);
     pod_emotion_step(car);

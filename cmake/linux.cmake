@@ -84,6 +84,11 @@ if(BUILD_TESTING)
     add_executable(controller_tick_test ${layout_tools}/controller_tick.cpp)
     link_game_driver(controller_tick_test)
     add_test(NAME controller_tick COMMAND controller_tick_test)
+    add_executable(car_box_pose_test ${layout_tools}/car_box_pose_test.cpp)
+    set_source_files_properties(${layout_tools}/car_box_pose_test.cpp PROPERTIES
+        COMPILE_OPTIONS "${GT3_DECOMP_OPTIONS}" COMPILE_DEFINITIONS GT3_PC=1)
+    link_game_driver(car_box_pose_test)
+    add_test(NAME car_box_pose COMMAND car_box_pose_test)
     add_executable(model_draw_test ${layout_tools}/model_draw.cpp ${layout_tools}/model_scene.cpp)
     set_source_files_properties(${layout_tools}/model_scene.cpp PROPERTIES
         COMPILE_OPTIONS "${GT3_DECOMP_OPTIONS}" COMPILE_DEFINITIONS GT3_PC=1)
@@ -114,7 +119,34 @@ if(BUILD_TESTING)
     add_test(NAME scheduler COMMAND schedtest)
     set_tests_properties(linux_host scheduler linux_video_backends controller_tick PROPERTIES TIMEOUT 30)
 
+    set(GT3PC_TEST_PAL_DISC "" CACHE PATH "PAL SCES-50294 disc folder for the S-7 and R-1 replay regressions")
+    function(add_disc_replay_test case_id disc)
+        add_test(NAME pcsx2_disc_${case_id} COMMAND python3 "${GT3PC_ROOT}/tools/verify_disc_replay.py"
+            "${disc}" --binary $<TARGET_FILE:gt3pc_vk> --case "${case_id}")
+        set_tests_properties(pcsx2_disc_${case_id} PROPERTIES LABELS retail RUN_SERIAL TRUE TIMEOUT 120
+            ENVIRONMENT "SDL_VIDEO_DRIVER=kmsdrm;SDL_AUDIO_DRIVER=dummy")
+    endfunction()
+    if(GT3PC_TEST_PAL_DISC)
+        add_disc_replay_test(pal_s8 "${GT3PC_TEST_PAL_DISC}")
+        add_disc_replay_test(pal_tt1 "${GT3PC_TEST_PAL_DISC}")
+        add_test(NAME pcsx2_pal_s7 COMMAND python3 "${GT3PC_ROOT}/tools/verify_pal_demo.py"
+            "${GT3PC_TEST_PAL_DISC}" --binary $<TARGET_FILE:gt3pc_vk>)
+        add_test(NAME pcsx2_pal_r1 COMMAND python3 "${GT3PC_ROOT}/tools/verify_pal_demo.py"
+            "${GT3PC_TEST_PAL_DISC}" --binary $<TARGET_FILE:gt3pc_vk> --demo R-1)
+        set_tests_properties(pcsx2_pal_s7 pcsx2_pal_r1 PROPERTIES LABELS retail RUN_SERIAL TRUE TIMEOUT 120
+            ENVIRONMENT "SDL_VIDEO_DRIVER=kmsdrm;SDL_AUDIO_DRIVER=dummy")
+    endif()
+
     set(GT3PC_TEST_DISC "" CACHE PATH "Installed US v1.10 disc for the PCSX2 S-5 regression")
+    if(GT3PC_TEST_DISC AND EXISTS "${GT3PC_TEST_DISC}/gt3pc_install.txt")
+        file(STRINGS "${GT3PC_TEST_DISC}/gt3pc_install.txt" replay_image REGEX "^image ")
+        if(replay_image)
+            add_disc_replay_test(us_a1 "${GT3PC_TEST_DISC}")
+            add_disc_replay_test(menu_ia4 "${GT3PC_TEST_DISC}")
+        endif()
+        add_disc_replay_test(bundled_tt1 "${GT3PC_TEST_DISC}")
+        add_disc_replay_test(bundled_b4 "${GT3PC_TEST_DISC}")
+    endif()
     set(GT3PC_PCSX2_S5_VIDEO "" CACHE FILEPATH "S-5 recording in the PCSX2 software capture profile's videos directory")
     set(GT3PC_PCSX2_LOG "" CACHE FILEPATH "Capture session log, if stored outside the PCSX2 profile's logs/emulog.txt")
     if(GT3PC_PCSX2_S5_VIDEO)

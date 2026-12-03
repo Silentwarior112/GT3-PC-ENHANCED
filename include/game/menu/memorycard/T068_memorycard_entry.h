@@ -13,6 +13,8 @@
 
 #include "game/game.h"
 
+enum class PcDemoFormat : u8;
+
 namespace gt2k_menu {
 
 struct MemorycardLoadInfo;                  /* T068_memorycard_control.h (pointers only) */
@@ -47,6 +49,6 @@ enum MemorycardMode {
  * loadInfo: where a load puts the save's thumbnail and date (NULL: not
  * wanted).  The frame is 0x30870 bytes, the controller at sp+0. */
 int F_0014AE00(int mode, u64 race, u64 car, void *arg, void *buf, int size, int licence, int test,
-               gt2k_menu::MemorycardLoadInfo *loadInfo);    /* 0x0014AE00 */
+               gt2k_menu::MemorycardLoadInfo *loadInfo, PcDemoFormat *demoFormat = nullptr);    /* 0x0014AE00 */
 
 #endif /* GAME_T068_MEMORYCARD_ENTRY_H */

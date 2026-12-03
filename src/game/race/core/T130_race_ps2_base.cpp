@@ -470,7 +470,7 @@ void RacePS2Base::virtual_29(f32 dt)
          * (game/app/pc_frame.h) */
         pc_frame_request_interpolation();
         if (replayMode == RACE_REPLAY)
-            pc_replay_speed_request();      /* PC: L2 / R2 step its speed */
+            pc_replay_speed_request(organization->palDemo);      /* PC: L2 / R2 step its speed */
     }
 }
 

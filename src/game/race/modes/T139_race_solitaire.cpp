@@ -591,6 +591,11 @@ void RaceSolitaire::virtual_58(RaceInfoBlock *blk)
 //   &input1 + 0x140.)
 void RaceSolitaire::virtual_13(RaceInfoBlock *blk)
 {
+    // A saved replay can be loaded before its organization is attached.
+    if (org != NULL) {
+        org->palDemo = false;
+        org->discReplayPhysics = false;
+    }
     input0.rec.load(race_info_records(blk), 1);
     input1.setHold(1);
     virtual_23();

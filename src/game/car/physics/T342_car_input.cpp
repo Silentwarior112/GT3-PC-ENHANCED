@@ -7,6 +7,7 @@
 #define GAME_T153_EMITS_TYPEINFO            /* UnitArena<64>'s type name */
 #include "game/race/core/T153_race_course.h"          /* (seen: UnitArena<64>) */
 #include "game/car/physics/car_input_internal.h"
+#include "game/race/core/T125_race_organization.h"
 #include "game/car/physics/T342_car_input.h"
 #include "game/app/pc_clutch.h"                     /* PC (2026-11-09): the clutch mode */
 // DATA_START 0x0033C6B0
@@ -32,7 +33,7 @@ f32 g_00352980 = 0.13962634f;               /* 0x00352980 8 deg: minLock1[0] */
 f32 g_00352984 = 0.2617994f;                /* 0x00352984 15 deg: minLock1[1] */
 f32 g_00352988 = 0.20943952f;               /* 0x00352988 12 deg (minLock2[0]; input_tuning_init does not set it) */
 f32 g_0035298C = 0.34906584f;               /* 0x0035298C 20 deg (minLock2[1]; not set either) */
-f32 g_00352990 = 0.1f;                      /* 0x00352990 analogPedalMin x 0.01 (PC: not applied) */
+f32 g_00352990 = 0.1f;                      /* 0x00352990 analogPedalMin x 0.01 (retail analog input) */
 
 /* .bss: file statics (only this file uses them). */
 static ResponseCurve g_0049D060;            /* 0x0049D060 the wheel controller's throttle curve */
@@ -62,6 +63,15 @@ static f32 g_padStickBack[3];               /* the stick's steering speed back t
  * the ordinary wheel are 0): the order (1: the input plus gain x its last
  * step; 2: also gain^2 x the step's change) and the gain. */
 static u8 g_dfpSteerPredict[2] = { 1, 2 };
+
+// A retail recording encodes pad pressure before the game's pedal curve.
+static f32 analog_pedal(const RaceCarDynamics *car, int raw)
+{
+    f32 value = (f32)raw * INPUT_ONE;
+    if (raw != 0 && car->org->discReplayPhysics)
+        value += g_00352990 * (1.0f - value);
+    return value;
+}
 
 /* The input constants from the tuning bytes g_002D4628 (InputTuning, T339):
  * the pedal ramps (per frame: 100 / (rampTime x 60), at most 1), the
@@ -648,7 +658,8 @@ void car_process_input(RaceCarDynamics *car, CarInput *in, CarCtrlOut *out)
     }
 #if ENH_PHYSICS_DISPLAY_FLAGS
     /* Lupo 2 (L2 0x001F9C58..0x001F9C7C) */
-    if (out->steerKind == STEER_KIND_DIGITAL || out->steerKind == STEER_KIND_ANALOG)
+    // The collision solver also reads this byte to turn a stopped car against a wall.
+    if (!car->org->discReplayPhysics && (out->steerKind == STEER_KIND_DIGITAL || out->steerKind == STEER_KIND_ANALOG))
         st->steering = (s8)car_steer_display(st->steer);
 #endif
 
@@ -725,11 +736,7 @@ void car_process_input(RaceCarDynamics *car, CarInput *in, CarCtrlOut *out)
                 out->reverse = 1;
         }
     } else if (throttle != 0) {
-        /* PC: no lift (docs/ROADMAP.md, "Button sensitivity scaling"): a
-         * pressed analog pedal runs 0..100 %.  The original raised it to
-         * analogPedalMin (10 %) at least, here and for the brake and the
-         * handbrake below: v += g_00352990 * (1 - v). */
-        v = (f32)throttle * INPUT_ONE;
+        v = analog_pedal(car, throttle);
         key = THROTTLE_KEY_NONE;
         out->throttleKey = THROTTLE_KEY_NONE;
     } else {
@@ -764,7 +771,7 @@ void car_process_input(RaceCarDynamics *car, CarInput *in, CarCtrlOut *out)
                 st->brake = 0.0f;
         }
     } else {
-        f32 x = (f32)in->brake * INPUT_ONE;     /* PC: no lift (the throttle's) */
+        f32 x = analog_pedal(car, in->brake);
         if (in->device == INPUT_DEV_WHEEL || in->device == INPUT_DEV_WHEEL_DIRECT)    /* (PC 2026-11-20) */
             x = responseEval(&g_0049D070, x, NULL);
         st->brake = x;
@@ -790,7 +797,7 @@ void car_process_input(RaceCarDynamics *car, CarInput *in, CarCtrlOut *out)
                 st->handbrake = 0.0f;
         }
     } else {
-        f32 x = (f32)in->handbrake * INPUT_ONE; /* PC: no lift (the throttle's) */
+        f32 x = analog_pedal(car, in->handbrake);
         st->handbrake = x;
     }
 
@@ -891,7 +898,7 @@ void car_input_update(RaceCarDynamics *car)
         break;
     }
 #if ENH_PHYSICS_DISPLAY_FLAGS
-    if (computer != 0)                      /* Lupo 2 (L2 0x001FA8F4..0x001FA924) */
+    if (computer != 0 && !car->org->discReplayPhysics) /* Lupo 2 (L2 0x001FA8F4..0x001FA924) */
         st->steering = (s8)((st->steering + car_steer_display(st->steer) * 2) / 3);
 #endif
 }

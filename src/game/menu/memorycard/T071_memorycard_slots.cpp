@@ -535,10 +535,9 @@ void MemorycardSlotSet::update()
     menu_play_se(MENU_SE_CONFIRM);
     if (owner->getCurrentPort() == MC_PORT_DEMO_VOLUME) {
         /* a demo replay of the disc: read and restored at once */
-        void *data = file->loadFromVolume(NULL, NULL);
+        u32 readSize = 0;
+        void *data = file->loadFromVolume(NULL, NULL, &readSize, owner->demoFormat);
         Serialize::Base *replay = serialize_create(g_00351F40);    /* "ReplayData" */
-        /* PC: with the bytes read (what loadFromVolume allocated and read) */
-        u32 readSize = data != NULL ? (u32)file_read_size(file->dir.entry.name, 1, &vol_device_object) : 0;
         const void *done = replay->restore(data, owner->arg, readSize);
 
         serialize_destroy(replay);

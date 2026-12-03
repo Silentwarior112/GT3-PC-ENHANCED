@@ -118,13 +118,13 @@ def wet_frame(tick, view_probe='', extra_reads='', extra_dumps=''):
     return WET_FRAME.format(tick=tick, view_probe=view_probe, extra_reads=extra_reads, extra_dumps=extra_dumps)
 
 
-def run_game(binary, disc, folder, ini, commands, args, seconds):
+def run_game(binary, disc, folder, ini, commands, args, seconds, *, validation=True):
     shared = folder / 'shared'
     shared.mkdir(parents=True)
     (shared / 'gt3pc.ini').write_text(ini)
     (folder / 'capture.gdb').write_text(commands)
     env = dict(os.environ, XDG_DATA_HOME=str(folder / 'data'), XDG_CONFIG_HOME=str(folder / 'config'),
-               XDG_CACHE_HOME=str(folder / 'cache'), GT3PC_VULKAN_VALIDATION='1')
+               XDG_CACHE_HOME=str(folder / 'cache'), GT3PC_VULKAN_VALIDATION='1' if validation else '0')
     with (folder / 'run.log').open('w') as log:
         cmd = ['gdb', '-nx', '-batch', '-x', 'capture.gdb', '--args', binary, '--data', disc,
                '--shared', shared, '--new-game', '--run-for', str(seconds), *args]
