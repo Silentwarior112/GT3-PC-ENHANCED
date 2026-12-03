@@ -1,4 +1,3 @@
-#include "platform/linux/kms_scanout.h"
 #include "pc_static_init.h"
 #include "platform/png_image.h"
 #include "platform/scheduler.h"
@@ -98,7 +97,6 @@ int main(int argc, char **argv) try
     if (!car.body() || run.texture.size() < 0x30 || std::memcmp(run.texture.data(), "Tex1", 4))
         throw std::runtime_error("Expected a disc car body and a Tex1 environment image");
     std::filesystem::create_directories(run.folder);
-    linux_host::configure_kms_scanout();
     sched::init();
     if (!window::create("Open Tourist 3 model draw") || !gpu::init(window::handle()))
         return 1;

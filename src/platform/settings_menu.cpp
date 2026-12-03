@@ -1390,6 +1390,8 @@ const Item kItems[] = {
     {1, N_("SCREEN MODE"), N_("WINDOWED: A RESIZABLE WINDOW.\nBORDERLESS: A WINDOW COVERING THE MONITOR.\nFULLSCREEN: EXCLUSIVE, THE MONITOR'S DISPLAY MODE."),
      3, screen_get, screen_set, screen_value},
 #else
+    {1, N_("SCREEN MODE"), N_("SWITCH BETWEEN A RESIZABLE WINDOW AND DESKTOP FULLSCREEN."),
+     2, screen_get, screen_set, screen_value},
     {1, N_("OUTPUT REFRESH RATE"), N_("SELECT A DISPLAY MODE FOR THE NEXT GAME LAUNCH.\nFOR 120 FPS DRIVING, SELECT 120 HZ AND TURN LOW LATENCY DRIVING OFF."),
      0, nullptr, nullptr, nullptr, output_rate_text, output_rate_step, output_rate_edges},
 #endif
@@ -1741,6 +1743,10 @@ int parent(int i)
  * COURSE) is on. */
 bool visible(int i)
 {
+#ifdef __linux__
+    if (kItems[i].get == screen_get && !window::uses_wayland()) return false;
+    if (kItems[i].text == output_rate_text && window::uses_wayland()) return false;
+#endif
     for (int p = parent(i); p >= 0; p = parent(p)) {
         const Item &it = kItems[p];
         if (it.count == kCategory ? !g_open[p]

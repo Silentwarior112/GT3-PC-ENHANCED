@@ -261,14 +261,12 @@ void course_draw(CourseData *cd, VisionList *v, CameraManager *cm, int flags)
     f32 y = cm->getPositionY();
     f32 z = cm->getPositionZ();
     const u16 *parts;
-    if (v == 0)
-        parts = 0;
-    else if (v == cd->visionList && pc_render_scale() > 1.0f)
-        /* PC: the render distance (game/app/pc_detail.h): the parts of the
-         * main list's points within the extra distance too */
-        parts = pc_vision_parts(v, x, y, z, (pc_render_scale() - 1.0f) * cd->env->farClip);
-    else
+    if (v == cd->visionList)
+        parts = pc_vision_parts(v, x, y, z, cd->env->farClip);
+    else if (v)
         parts = vision_nearest(v, x, y, z)->parts;
+    else
+        parts = nullptr;
     course_draw_parts(cd, parts, flags);
 }
 

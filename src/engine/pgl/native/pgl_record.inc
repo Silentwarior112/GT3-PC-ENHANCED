@@ -244,6 +244,12 @@ void pglr_pfx_color_correction(uint32_t srcBlock, uint32_t dstBlock, uint32_t fb
     memcpy(c->curve, curve, sizeof(c->curve));
 }
 
+void pglr_capture_afterimage(uint32_t baseBlock)
+{
+    auto *command = static_cast<CmdCaptureAfterimage *>(g_rec->add(CMD_CAPTURE_AFTERIMAGE, sizeof(CmdCaptureAfterimage)));
+    command->base = baseBlock;
+}
+
 void pglr_pfx_split_rgb(uint32_t srcBlock, uint32_t blockR, uint32_t blockG, uint32_t blockB, int w, int h)
 {
     CmdPfxSplit *c = (CmdPfxSplit *)g_rec->add(CMD_PFX_SPLIT, sizeof(CmdPfxSplit));

@@ -31,6 +31,7 @@ enum CmdType : uint8_t {
     CMD_POST_AA,        /* a race view's 3D picture done: FXAA over it when chosen (pglr_post_aa) */
     CMD_GPU_SECTION,    /* GPU timing: the draws after it are this section's (pglr_gpu_section) */
     CMD_FSR_BEGIN, CMD_FSR_RESOLVE,
+    CMD_CAPTURE_AFTERIMAGE,
     CMD_TEX_SOURCE      /* PC: the texture selected is a VRAM-less Tex1 set's (pglr_texture_source) */
 };
 
@@ -78,6 +79,7 @@ enum : uint32_t { READBACK_FLARE = 1u };
 struct CmdSubcall { const void *key; };
 struct CmdPfxColor { uint32_t src, dst, fbw; int32_t w, h; uint32_t colR, colG, colB; uint8_t curve[768]; };
 struct CmdPfxSplit { uint32_t src, r, g, b; int32_t w, h; };
+struct CmdCaptureAfterimage { uint32_t base; };
 struct CmdHalfBlend { int32_t begin; uint32_t base, fbw, psm; int32_t w, h; };
 struct CmdDesign { float kx, ky; };
 struct CmdLineWidth { float px; };

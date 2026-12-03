@@ -13,8 +13,8 @@
  *   - copy the result into the target;
  * drawView also does the replay depth-of-field blur (ReplayBlur at
  * +0x97CC), the rain, the colour correction, the vignette (PC: not), the afterimage
- * (captureAfterimage / drawAfterimage: the frame saved into three VRAM
- * planes and drawn over the next frames with a fading alpha) and the
+ * (captureAfterimage / drawAfterimage: the outgoing picture blended over
+ * the next frames with a fading alpha) and the
  * camera's frame effect (the previous frame mixed in).
  *
  * Includes (u045's data pass): the classes retail's T131 saw, in its order.
@@ -237,6 +237,14 @@ static inline void blur_set_focus(ReplayBlur *b, f32 f) { b->focus = f; }
 void RacePS2Base::drawView(GSBuffer *buf)
 {
     pc_aspect_race_frame();                 /* PC: the picture at the window's aspect */
+    // The outgoing display buffer can be reused during the new scene.
+    if (frameBits == 0)
+        requestAfterimage(0.5f);
+    if (pcAfterimagePending) {
+        if (afterimage > 0.0f)
+            captureAfterimage(buf);
+        pcAfterimagePending = false;
+    }
     gfx_gpu_section(GFX_SEC_SCENE);         /* PC: GPU time by section (GT3PC_GPU_SECTIONS) */
     PcAnimPose pose(org);                   /* PC: the animations at the shown time */
     CourseData *course = org->course->data;
@@ -250,7 +258,7 @@ void RacePS2Base::drawView(GSBuffer *buf)
     GSBuffer envmap(SCE_GS_PSMCT16, 0x100, 0x100);                         /* sp+0x40 */
     envmapUpdate(&envmap, course, cm, screen.addr, 0.0f);
 
-    float jitter[2],clipOffset[2];
+    float jitter[2],clipOffset[2],depthViewport[2];
     alignas(16) float fsrView[16],fsrProj[16];
     const bool fsr=pglr_fsr_begin(jitter,clipOffset)!=0;
 
@@ -281,8 +289,13 @@ void RacePS2Base::drawView(GSBuffer *buf)
     if (!pc_debugcam_owns(cm->current))     /* PC (the debug camera moves every frame itself) */
         pc_view_interpolate(pc_view_key(cm), pc_view_shot(cm));
 
-    const PcCameraShot shot=pc_view_shot(cm);
+    // The replay director keeps running underneath the free camera. Entering
+    // or leaving it is a cut; director changes while it owns the view are not.
+    static const char freeCameraIdentity = 0;
+    const PcCameraShot shot = pc_debugcam_owns(cm->current)
+        ? PcCameraShot{&freeCameraIdentity, 0, 0, 0} : pc_view_shot(cm);
     if(fsr){
+        gfx_get_depth_viewport(depthViewport);
         pgl_get_matrix(fsrView);
         pgl_matrix_mode(PGL_MTX_PROJECTION);
         pgl_get_matrix(fsrProj);
@@ -404,22 +417,13 @@ void RacePS2Base::drawView(GSBuffer *buf)
     buf->setDrawBuffer();
     g_002F1968.setStyle(NULL);
     if(fsr){
-        pglr_fsr_resolve(buf->addr>>6,depth.addr>>6,fsrProj,fsrView,jitter,shot.camera,shot.cutSerial,shot.mount,shot.custom);
+        pglr_fsr_resolve(buf->addr>>6,depth.addr>>6,fsrProj,fsrView,jitter,depthViewport,shot.camera,shot.cutSerial,shot.mount,shot.custom);
         pgl_matrix_mode(PGL_MTX_PROJECTION);
         pgl_load_matrix(fsrProj);
         pgl_matrix_mode(PGL_MTX_MODELVIEW);
     }
     cm->begin2D(org, buf);                  /* not read */
 
-    /* the afterimage: captured on the first frame (0.5 s) and whenever the
-     * camera cross-fades */
-    if (frameBits == 0)
-        requestAfterimage(0.5f);
-    if (pcAfterimagePending) {
-        if (afterimage > 0.0f)
-            captureAfterimage(buf);
-        pcAfterimagePending = false;
-    }
     drawAfterimage(buf);
 
     /* the camera's frame effect: buf (target B) = lerp(buf, the other frame
@@ -1211,20 +1215,12 @@ void RacePS2Base::addCourseLights()
     f32 x = cm->getPositionX();
     f32 y = cm->getPositionY();
     f32 z = cm->getPositionZ();
-    const u16 *groups;
-    if (course->visionList == NULL)
-        groups = NULL;
-    else if (pc_render_scale() > 1.0f)
-        /* PC: the render distance (game/app/pc_detail.h): the lights of the
-         * parts drawn (course_draw) */
-        groups = pc_vision_parts(course->visionList, x, y, z, (pc_render_scale() - 1.0f) * course->env->farClip);
-    else
-        groups = vision_nearest(course->visionList, x, y, z)->parts;
+    const u16 *groups = pc_vision_parts(course->visionList, x, y, z, course->env->farClip);
     course_submit_flares(course, &flare, groups);
 }
 
 // FUNC 0x00180AE0 RacePS2Base::captureAfterimage
-//   Splits the frame buffer shown last (the other one of g_002F4230.frame)
+//   Retail splits the frame buffer shown last (the other one of g_002F4230.frame)
 //   into the three VRAM planes at vramB74 (red; green +0x23000; blue
 //   +0x46000; 640 x 224). requestAfterimage starts the fade timer. buf is unused.
 //   The enhanced engine (race_logic.md D1, ENH_RACE_AFTERIMAGE): it keeps
@@ -1233,22 +1229,19 @@ void RacePS2Base::addCourseLights()
  * shown before a race's first is a 4:3 menu or loading screen. */
 static f32 s_afterimageAspect = PC_ASPECT_BASE;
 
+// The native renderer keeps one RGB snapshot. The display buffers' spare alpha bytes
+// can be replaced independently when the render targets change size.
 void RacePS2Base::captureAfterimage(GSBuffer *buf)
 {
     s_afterimageAspect = pc_aspect_prev();  /* PC */
-    GSBuffer work(SCE_GS_PSMCT32, 0x40, 0x80);                              /* sp+0x00 3 pages of work VRAM */
-    u32 planeR = g_002F4230.vramB74;
-    u32 planeG = planeR + 0x23000;
-    u32 planeB = planeR + 0x46000;
-    pair_other(&g_002F4230.frame)->setTexture();
-    pfx_split_rgb_planes(planeR, planeG, planeB, 0x280, 0xE0, work.addr);
+    pglr_capture_afterimage(pair_other(&g_002F4230.frame)->addr >> 6);
 #if ENH_RACE_AFTERIMAGE
     afterimageField = (u8)gs_get_field_mode();     /* Lupo 2 (L2 0x0017ED14) */
 #endif
 }
 
 // FUNC 0x00180BF8 RacePS2Base::drawAfterimage
-//   While afterimage > 0: the three saved planes (PSMT8H through an
+//   Retail, while afterimage > 0: the three saved planes (PSMT8H through an
 //   identity CLUT) drawn over buf, each into its colour channel (write
 //   masks 0xFF, 0xFF00, 0xFF0000), 640 x 448 from 640 x 224, blended
 //   (Cs - Cd) x afterimage^3 + Cd.
@@ -1267,14 +1260,7 @@ void RacePS2Base::drawAfterimage(GSBuffer *buf)
 #endif
     if (0.0f < afterimage) {
         buf->setDrawBuffer();
-        GSBuffer clut(SCE_GS_PSMCT32, 0x40, 0x20);                          /* sp+0x00 */
-        u32 clutAddr = clut.addr;
-        pfx_build_identity_clut32(clutAddr);
-        gfx_texflush();
         pgl_color(0x80FFFFFF);
-        gs_set_clut(clutAddr, SCE_GS_PSMCT32);
-        gs_set_clut_csa(0);
-        gfx_set_clut_mode(PGL_CLUT_T8);
         gfx_disable(PGL_CAP_DEPTH_TEST);
         gfx_disable(PGL_CAP_ALPHA_TEST);
         gfx_disable(PGL_CAP_DEST_ALPHA);
@@ -1290,32 +1276,11 @@ void RacePS2Base::drawAfterimage(GSBuffer *buf)
         gfx_set_texture_region(PGL_REGION_V, 0, 0xDF);
         gfx_tex_param(PGL_TEXPARAM_MMIN, PGL_FILTER_NEAREST);
         gfx_tex_param(PGL_TEXPARAM_MMAG, PGL_FILTER_NEAREST);
-        u32 planeR = g_002F4230.vramB74;
-        u32 planeG = planeR + 0x23000;
-        u32 planeB = planeR + 0x46000;
-        f32 v0 = 0.0f;                      /* the planes' first line */
-        /* PC: no field correction, progressive.  The enhanced engine read the
-         * planes half a line up (the odd field) or down when the field was
-         * not the capture's (Lupo 2 L2 0x0017EF00..0x0017EF34:
-         * v0 = field == PGL_FIELD_HALF_ODD ? -0.5 : 0.5); there is one
-         * field now (gs_get_field_mode: PGL_FIELD_FRAME). */
-        /* PC: the captured picture where the window showed it (a 4:3 one
-         * in its 4:3 rectangle of a race frame, not stretched over the
-         * window: game/app/pc_aspect.h), its black bars fading alike */
         int x0, y0, x1, y1;
         pc_aspect_picture_rect(s_afterimageAspect, &x0, &y0, &x1, &y1);
-        const f32 fx0 = (f32)x0, fy0 = (f32)y0, fx1 = (f32)x1, fy1 = (f32)y1;
-        gfx_set_texture_buffer(0, planeR, SCE_GS_PSMT8H, 0x280);
-        gfx_set_frame_write_mask(0x000000FF);
-        gs_draw_textured_sprite_strips_f(fx0, fy0, fx1, fy1, 0.0f, v0, 640.0f, 224.0f + v0);
-        gfx_set_texture_buffer(0, planeG, SCE_GS_PSMT8H, 0x280);
-        gfx_set_frame_write_mask(0x0000FF00);
-        gs_draw_textured_sprite_strips_f(fx0, fy0, fx1, fy1, 0.0f, v0, 640.0f, 224.0f + v0);
-        gfx_set_texture_buffer(0, planeB, SCE_GS_PSMT8H, 0x280);
-        gfx_set_frame_write_mask(0x00FF0000);
-        gs_draw_textured_sprite_strips_f(fx0, fy0, fx1, fy1, 0.0f, v0, 640.0f, 224.0f + v0);
+        gfx_set_frame_write_mask(0x00FFFFFF);
+        gs_draw_afterimage_sprite(x0, y0, x1, y1, 640, 224);
         if (x0 > 0 || y0 > 0 || x1 < 640 || y1 < 448) {
-            gfx_set_frame_write_mask(0x00FFFFFF);
             pgl_color(0x80000000);
             if (x0 > 0) {
                 gs_draw_flat_sprite(0, 0, x0, 448);

@@ -183,7 +183,7 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
     const auto &r=found->second.rect;ps.texX0=(float)r.x;ps.texY0=(float)r.y;ps.texInvW=1.0f/r.w;ps.texInvH=1.0f/r.h;
     return found->second.image;
 }
-std::optional<GsRenderer::Draw> GsRenderer::prepare(uint32_t prim)
+std::optional<GsRenderer::Draw> GsRenderer::prepare(uint32_t prim,uint32_t flags)
 {
     const auto &regs=regs_[(prim>>9)&1];
     auto state=gs::translate(regs,(regs.gen[gs::GEN_PRMODECONT]&1)?prim:((prim&7)|(prmode_&0x7f8)));
@@ -227,9 +227,20 @@ std::optional<GsRenderer::Draw> GsRenderer::prepare(uint32_t prim)
     if(!depthFrame && state.date)ps.flags|=pglr::PSF_DATE|(state.datm?pglr::PSF_DATM:0);
     float tw=1,th=1;SamplerState sampler;
     skipTexture_=targetTexture_=false;
-    const Image &image=state.prim.tme?texture(regs,ps,sampler,tw,th,state.frameWriteMask==gs::WRITE_A,&target,depth):white_;
-    if(skipTexture_)return std::nullopt;
-    return Draw{state,&target,depth,&image,nullptr,ps,sampler,size,scissor,tw,th,scaleX,scaleY,depthFrame};
+    const Image *image=&white_;
+    if(flags&PGLR_AFTERIMAGE){
+        if(!afterimage_.image)return std::nullopt;
+        image=&afterimage_;
+        tw=(float)afterimageExtent_.width;th=(float)afterimageExtent_.height;
+        ps.texInvW=1.0f/tw;ps.texInvH=1.0f/th;
+        ps.flags|=pglr::PSF_TME|(1u<<pglr::PSF_TFX_SHIFT); // DECAL, RGB only
+        sampler={false,false,false};
+        targetTexture_=true;
+    }else if(state.prim.tme){
+        image=&texture(regs,ps,sampler,tw,th,state.frameWriteMask==gs::WRITE_A,&target,depth);
+        if(skipTexture_)return std::nullopt;
+    }
+    return Draw{state,&target,depth,image,nullptr,ps,sampler,size,scissor,tw,th,scaleX,scaleY,depthFrame};
 }
 void GsRenderer::bound_vertices(Draw &draw,const std::vector<pglr::GsVtx> &vertices)
 {
@@ -291,7 +302,7 @@ void GsRenderer::primitives(const pglr::CmdPrim &command)
         }
         primitiveFlags_=previous;return;
     }
-    auto draw=prepare(command.prim);if(!draw)return;
+    auto draw=prepare(command.prim,command.flags);if(!draw)return;
     const auto &state=draw->state;const auto &regs=regs_[(command.prim>>9)&1];
     auto input=reinterpret_cast<const pr::GsVertex *>(&command+1);
     std::vector<pglr::GsVtx> converted;converted.reserve(command.n);
@@ -371,6 +382,15 @@ void GsRenderer::execute(const pglr::CmdList &commands,const SubLookup &subList)
         case pglr::CMD_READBACK:readback(*(const pglr::CmdReadback *)payload);break;
         case pglr::CMD_PFX_COLOR:pfx_color(*(const pglr::CmdPfxColor *)payload);break;
         case pglr::CMD_PFX_SPLIT:pfx_split(*(const pglr::CmdPfxSplit *)payload);break;
+        case pglr::CMD_CAPTURE_AFTERIMAGE:{
+            auto base=static_cast<const pglr::CmdCaptureAfterimage *>(payload)->base;
+            targets_.defer(afterimage_);
+            if(auto source=targets_.find(base)){
+                afterimage_=targets_.snapshot(*source);
+                afterimageExtent_=source->gsExtent;
+            }
+            break;
+        }
         case pglr::CMD_HALF_BLEND:half_blend(*(const pglr::CmdHalfBlend *)payload);break;
         case pglr::CMD_FLARE_QUERY:flare_query(*(const PglrFlareQuery *)payload);break;
         case pglr::CMD_FSR_BEGIN:{
@@ -453,5 +473,6 @@ void GsRenderer::shutdown()
     for(auto &[id,host]:hosts_)context_.destroy_image(host.image);hosts_.clear();
     context_.destroy_image(white_);targets_.shutdown();draw_.shutdown();
     context_.destroy_image(halfSnapshot_);
+    context_.destroy_image(afterimage_);
 }
 }

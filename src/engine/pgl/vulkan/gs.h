@@ -78,7 +78,7 @@ private:
         float scaleX,scaleY;
         bool depthFrame;
     };
-    std::optional<Draw> prepare(uint32_t prim);
+    std::optional<Draw> prepare(uint32_t prim,uint32_t flags=0);
     static void bound_vertices(Draw &draw,const std::vector<pglr::GsVtx> &vertices);
     void passes(Draw &draw,const std::function<void(PipelineState,const pglr::CbPs &)> &submit);
     void write_register(uint32_t address,uint64_t value);
@@ -161,6 +161,8 @@ private:
     size_t transferBytes_=0;
     std::vector<uint8_t> transferData_;
     Image halfSnapshot_;
+    Image afterimage_;
+    VkExtent2D afterimageExtent_{};
     uint32_t halfBase_=0;
     bool fxaa_=false;
     void sprite_bias(pglr::GsVtx &a,pglr::GsVtx &b);

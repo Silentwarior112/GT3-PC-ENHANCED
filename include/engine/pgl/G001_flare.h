@@ -1141,6 +1141,7 @@ void gs_update_scissor_and_viewport(GsContext *ctx);        /* 0x00252BE8 */
 void gfx_set_scissor(int x, int y, int w, int h);           /* 0x00252D30 */
 void gfx_scissor_below(f32 top);                            /* PC: the scissor's part below `top' of its height */
 void gfx_set_depth_offset(float ofs);                       /* 0x00252DF8 */
+void gfx_get_depth_viewport(float viewport[2]);
 void gs_set_depth_bias_at(float dz, float x, float y, float z); /* 0x00252E08 */
 void gs_set_clear_color_f(float r, float g, float b, float a); /* 0x00252F58 */
 void gs_set_clear_color(u32 rgba);                          /* 0x00252F90 */
@@ -1316,6 +1317,7 @@ void gs_draw_textured_sprite_f(float x0, float y0, float x1, float y1,
                                float u0, float v0, float u1, float v1); /* 0x00256188 */
 void gs_draw_textured_sprite_strips_f(float x0, float y0, float x1, float y1,
                                       float u0, float v0, float u1, float v1); /* 0x00256360 */
+void gs_draw_afterimage_sprite(int x0, int y0, int x1, int y1, int sourceWidth, int sourceHeight);
 void gs_draw_line(int x0, int y0, int x1, int y1);          /* 0x002566F0 */
 void gs_draw_line_f(float x0, float y0, float x1, float y1); /* 0x00256838 */
 void pgl_draw_line_strip_2d(const float *xy, int n);        /* 0x002569C0 */

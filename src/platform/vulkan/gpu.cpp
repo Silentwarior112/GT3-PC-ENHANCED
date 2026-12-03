@@ -7,6 +7,7 @@
 #include "platform/log.h"
 #include "platform/scheduler.h"
 #include "platform/settings.h"
+#include "platform/window.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <atomic>
@@ -79,7 +80,10 @@ bool init(void *window)
         const auto millihz = SDL_GetNumberProperty(props, "opentourist3.kms.refresh_millihz", 0);
         if (millihz > 0)
             refresh = millihz / 1000.0;
-        pclog::write("Vulkan: KMS scanout %.3f Hz", refresh);
+        if (window::uses_wayland())
+            pclog::write("Vulkan: Wayland display %.3f Hz", window::desktop_refresh_hz());
+        else
+            pclog::write("Vulkan: KMS scanout %.3f Hz", refresh);
         gameRenderer=std::make_unique<gt3vk::GsRenderer>(*context);
         auto folder=shader_folder();auto read=[&](const char *name){return code(folder,name);};
         gameRenderer->init(read("vs_gs.spv"),read("ps_main.spv"));
@@ -122,7 +126,10 @@ void ensure_frame()
     std::lock_guard<std::recursive_mutex> lock(renderMutex);if(guard)guard();
     if(active)return;
     int vsync=settings::vsync();if(vsync!=settingVsync){settingVsync=vsync;interval=vsync>0?1:0;}
-    context->set_vsync(interval>0);context->begin_frame();gameRenderer->begin_frame();active=true;
+    int w,h;
+    window::client_size(&w,&h);
+    context->set_presentation(interval>0,{static_cast<uint32_t>(w),static_cast<uint32_t>(h)});
+    context->begin_frame();gameRenderer->begin_frame();active=true;
     VkClearColorValue black{};context->begin_rendering(black);context->end_rendering();
 }
 void set_context_guard(void (*callback)()){guard=callback;}
@@ -132,7 +139,7 @@ void backbuffer_size(int *width,int *height)
     std::lock_guard<std::recursive_mutex> lock(renderMutex);auto size=context?context->extent():VkExtent2D{};
     *width=size.width;*height=size.height;
 }
-void leave_fullscreen(){} // A direct KMS display has no desktop mode to leave to.
+void leave_fullscreen(){if(window::uses_wayland())window::request_mode(settings::DisplayMode::windowed);}
 int screen_count(){return 1;}
 PcRenderTarget *screen_backbuffer(int index){return index==0?backbuffer():nullptr;}
 void screen_size(int,int *width,int *height){backbuffer_size(width,height);}
@@ -141,7 +148,7 @@ void canvas_rect(int,int *x,int *width){int height;*x=0;backbuffer_size(width,&h
 bool span_active(){return false;}
 void want_split_screen()
 {
-    static std::once_flag once;std::call_once(once,[]{pclog::write("Vulkan: multiple KMS outputs are not connected yet; using the main display");});
+    static std::once_flag once;std::call_once(once,[]{pclog::write("Vulkan: multiple outputs are not connected yet; using the main display");});
 }
 void clear(const float color[4])
 {
@@ -177,8 +184,12 @@ void present()
     }
 }
 void set_present_interval(int value){std::lock_guard<std::recursive_mutex> lock(renderMutex);interval=value>0?1:0;}
-void present_info(int *value,bool *tearing,bool *exclusive){*value=interval;*tearing=interval==0;*exclusive=true;}
-double refresh_hz(){return refresh;}
+void present_info(int *value,bool *tearing,bool *exclusive)
+{
+    std::lock_guard<std::recursive_mutex> lock(renderMutex);
+    *value=interval;*tearing=context && context->immediate_present();*exclusive=!window::uses_wayland();
+}
+double refresh_hz(){return window::uses_wayland()?window::desktop_refresh_hz():refresh;}
 }
 namespace pacing {
 bool high_refresh(){return gpu::refresh_hz()>61;}

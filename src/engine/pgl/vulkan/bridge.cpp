@@ -181,12 +181,13 @@ int pglr_fsr_begin(float *jitterPixels,float *jitterClip)
 #endif
 }
 void pglr_fsr_resolve(uint32_t color,uint32_t depth,const float *projection,const float *view,
-                      const float *jitter,const void *eye,uint32_t cut,int mount,int custom)
+                      const float *jitter,const float *depthViewport,const void *eye,uint32_t cut,int mount,int custom)
 {
     auto c=(CmdFsrResolve *)g_rec->add(CMD_FSR_RESOLVE,sizeof(CmdFsrResolve));
     c->color=color;c->depth=depth;
     memcpy(c->camera.projection,projection,64);memcpy(c->camera.view,view,64);
     memcpy(c->camera.jitter,jitter,8);
+    memcpy(c->camera.depthViewport,depthViewport,sizeof(c->camera.depthViewport));
     c->camera.eye=(uintptr_t)eye;c->camera.cut=cut;c->camera.mount=mount;c->camera.custom=custom;
 }
 void pglr_kick()

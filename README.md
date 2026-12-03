@@ -11,19 +11,29 @@ Thank you @MisukaM @Hatersbby for testing
 ## How to install
 Install the Linux package or build the game with the x64 preset below. Use
 `gt3launcher --disc /path/to/game.iso` to register a disc and `gt3launcher --play`
-to launch it from a text console.
+to launch it from a Wayland desktop or an active text console.
+
+Tap and release the **PS button** on a DualSense to open or close the **F2 settings menu**.
+Use the D-pad to navigate and **Cross (×)** to select. Holding the PS button for
+1.5 seconds opens the system menu. On an Xbox controller, use the Xbox button.
 
 ## Native Linux port
 
 The Linux port is under development. The standalone Vulkan game runs on x86-64 and i686.
-Both builds use **KMS/DRM only** for display output. X11, Wayland, offscreen and dummy
-video backends are disabled. Run the game from an active text console with
-access to the DRM card and input devices. SDL3 handles the console, input and
-audio. **`gt3pc_vk` runs the game through direct Vulkan 1.4.** The `gt3pc`
+The x64 build selects **native Wayland** in a Wayland session and **direct KMS/DRM**
+on a text console. Both use the same Vulkan renderer, settings, saves and controller
+bindings. On Wayland, drag a window edge to resize or use **F2 → Display → Screen
+Mode** to switch between windowed and borderless fullscreen. **Alt+Enter** toggles
+fullscreen for the current session. Set the monitor refresh rate in the desktop's
+display settings. On a text console the game needs access to the DRM card and
+input devices. SDL3 handles display, input and audio. **`gt3pc_vk` runs the game through direct Vulkan 1.4.** The `gt3pc`
 command also starts this renderer. Fonts use FreeType and mod media uses FFmpeg.
 The standalone ARM64 port targets the M4 Pro MacBook first and the Retroid Pocket Nova second. [Port roadmap](ROADMAP.md)
 
 Build the native x86-64 game with Clang and the native development libraries.
+For Wayland, install the development files for wayland-client, wayland-cursor,
+wayland-egl, EGL and xkbcommon, plus the host `wayland-scanner` tool.
+`-DGT3PC_WAYLAND=OFF` builds a console-only package. This is the i686 default.
 
 ```sh
 cmake --preset linux-x64-game
@@ -45,6 +55,8 @@ The x64 build packages AMD's signed Vulkan upscaler from FSR SDK 2.4.0 and the
 ffx-vk-linux bridge. At runtime it checks the GPU features and the provider's exact
 version. The Vulkan log reports the selected dimensions or the reason the provider
 is unavailable. This integration has been tested on an RX 9070 XT with RADV.
+Set `GT3PC_FSR_CHECK=1` to log AMD's input checks, or `GT3PC_FSR_DEBUG_VIEW=1`
+to show the provider's motion and history overlay during a race or replay.
 Building it requires recent Vulkan headers with cooperative matrix maintenance1,
 the Vulkan registry, GLM, OpenSSL, libdrm_amdgpu and SPIRV-Tools. Configure with
 `-DGT3PC_FSR4=OFF` for a build without this optional provider.
@@ -118,10 +130,14 @@ build/linux-x64-game/bin/gt3launcher --disc /path/to/game.iso
 build/linux-x64-game/bin/gt3launcher --install /path/to/game.iso
 ```
 
-ISO and CHD images are supported. Then, from the text console, run
+ISO and CHD images are supported. From a Wayland terminal or active text console, run
 `build/linux-x64-game/bin/gt3launcher --play`. The i686 launcher accepts the same
-options. F2 opens the game's settings and bindings.
-`SDL_KMSDRM_DEVICE_INDEX=1` selects `/dev/dri/card1` if the automatic selection
+options. F2 opens the game's settings and bindings. `gt3pc --video-info` lists the
+compiled drivers and the driver requested for this session. To select a backend
+explicitly, run `SDL_VIDEO_DRIVER=wayland gt3launcher --play` in a Wayland session
+or `SDL_VIDEO_DRIVER=kmsdrm gt3launcher --play` on the console.
+
+On KMS, `SDL_KMSDRM_DEVICE_INDEX=1` selects `/dev/dri/card1` if the automatic selection
 needs overriding. `[Display] Width`, `Height` and `Refresh` in the INI select a
 supported mode. **F2 → Display → Output Refresh Rate** lists the rates available
 at the current resolution and saves the selection for the next launch. **Auto**
@@ -129,8 +145,8 @@ uses SDL's default. For 120 fps driving, select **120 Hz**, turn **Low Latency
 Driving** off and set **Frame Rate Cap** to 120 fps or off. Restart the game.
 The race renderer interpolates between the roughly 60 Hz simulation ticks.
 Menus and movies retain their own cadence. F3 shows the render frame rate.
-The Linux log records the Vulkan scanout rate independently.
-Mesa uses linear scanout buffers by default to avoid a tiled-framebuffer
+The log records the KMS scanout rate or the Wayland output rate.
+On KMS, Mesa uses linear scanout buffers by default to avoid a tiled-framebuffer
 rejection observed with 32-bit RADV on the RX 9070 XT. Scene rendering stays
 on the GPU. `GT3PC_KMS_SCANOUT=native` selects the driver's usual scanout path.
 
@@ -145,7 +161,7 @@ overrides and licence notices. Use `build/linux` for an i686 package. Each needs
 the system Vulkan driver and DRM/audio libraries for its architecture.
 
 For diagnostics, `gt3pc --renderer-test --run-for 10` loads the packaged
-shaders, verifies an overlay pixel through GPU readback, presents a KMS frame,
+shaders, verifies an overlay pixel through GPU readback, presents a Vulkan frame,
 and writes `screenshots/renderer-test.png`. `gt3pc --run-for 30 --capture-on-exit` bounds
 a real-disc boot and requests a screenshot before closing. During a bounded
 test, `--test-keys '8:Return,12:Z'` injects short keyboard presses at those times.
@@ -434,13 +450,13 @@ different engines. Only the game data (mod folders) are separately configured pe
 - Resolution: 10% - 400% Supersampling * The current window size
 - Anti-Aliasing: FXAA, MSAA, AGSS
 - Anisotropic Filtering: Up to 16x
-- Detail: Can force the game to always use the best LOD
+- **Levels of Detail → Always Best** selects the highest model detail and keeps distant track scenery available as you cross visibility boundaries.
 - Road Reflection Quality
 - Road Reflection Resolution
 - Car Reflections Quality
 - Environment Map Detail / Resolution
 - Depth of Field effect in replays
-- Render distance modifier
+- **Render Distance** sets how far the camera can see. Use 300% with Always Best for long views down Midfield Raceway's straights.
 - Showroom Wheel models in races
 - Showroom Tire models in races
 

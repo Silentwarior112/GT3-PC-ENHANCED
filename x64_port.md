@@ -4,7 +4,7 @@ The `linux-x64-game` preset builds the full Linux Vulkan game as an x86-64 proce
 
 ## Standalone x64 game
 
-Build the native Linux executable with Clang and run it from a KMS/DRM console.
+Build the native Linux executable with Clang and run it from a Wayland desktop or KMS/DRM console.
 
 ```sh
 cmake --preset linux-x64-game
@@ -22,6 +22,7 @@ The standalone executable links the game, Linux scheduler, media libraries and V
 | Subsystem | Status | Current evidence | Next acceptance check |
 | --- | --- | --- | --- |
 | Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. Both installed packages boot the US disc through the launcher. The full i686 and x64 builds each pass 14 tests. The x64 component build passes nine. | Repeat on a second Linux installation. |
+| Native Wayland presentation | Verified on headless Sway with RADV on the RX 9070 XT | The renderer passed GS and overlay pixel readback at 60 Hz. The PAL Mid-Field replay completed with FSR 4.1.2 Quality on a 120 Hz output. Screenshots followed a window resize from 960×640 to 800×513, Alt+Enter to 1600×1000 fullscreen and back, then 2× desktop scaling to 1600×1026. Vulkan validation recorded zero errors and warnings. | Measure physical desktop latency and frame pacing alongside direct KMS on the same monitor. |
 | File addresses and fixed layouts | Verified for the sampled US v1.10 and PAL v1.00 layouts | The i686 and x64 loaders matched on 260 US and 262 PAL files at each of two addresses, including every byte of both realtime-language files. | Exercise additional GCF section contents. |
 | VIF model inspection | Verified for sampled US and PAL formats | The PAL car, wheel, UK course, course preview, pylon and flare exports matched the original i686 exporter. | Extend the runtime-generated model packet comparisons. |
 | Game model loading and drawing | Verified for sampled US and PAL cars and Arcade | Each disc produced 45 byte-identical paired car captures. The US set includes visible animation and the PAL set includes a PAL-exclusive body. Six US cars also passed the separate body and axle comparison. | Verify a visibly animated PAL car in a race. |
@@ -151,11 +152,23 @@ The x64 Vulkan build offers AMD's 4.1.2 upscaler for a single race view under **
 
 In the PAL S-5 wet replay, all 12 native before-reflection, after-reflection and scene buffers at ticks 47, 301, 302 and 303 matched the earlier build byte for byte. The director cuts at tick 302. At 1280×720, FSR Quality and native displayed frames differed by a mean 2.30–2.95 levels per 8-bit RGB channel at those four ticks. A separate full 4K FSR Quality rally run and the Vulkan command and effects fixtures reported zero validation errors or warnings. To repeat the displayed-frame check on an available KMS output, run `python3 tools/verify_x64_fsr4.py /path/to/pal-install /path/to/new-captures`. [PAL FSR regression](tools/verify_x64_fsr4.py)
 
+#### FSR camera motion and depth — verified on the PAL S-5 replay
+
+On the RX 9070 XT, the camera test held a view still for all 18 FSR Quality jitter phases, moved it sideways and upwards, then panned it. It read the actual GPU motion, depth and scene color, independently projected the disc's road collision triangles, and matched visible image features between frames. The two runs used 1280×720 HDMI with render scale set to 100% and 83%. A separate 3840×2160 run used the installed PAL configuration and full-detail reflections. AMD's input checker and Vulkan validation reported zero messages in the checked runs.
+
+| FSR input size | Stationary motion across 18 phases | Road depth error, p95 | Road reprojection error, p95 | Visible feature error, median, move / pan |
+| --- | ---: | ---: | ---: | ---: |
+| 854×480 | 0 input pixels | 0.0009% | 0.0062 input pixels | 0.174 / 0.537 input pixels |
+| 709×399 | 0 input pixels | 0.0006% | 0.0053 input pixels | 0.282 / 0.262 input pixels |
+
+The road columns show the larger result of the two camera moves. Each used 140 independently projected points about 34–58 m away. The motion shader now accounts for the GS half-pixel raster offset and its depth viewport. FSR cleared history and emitted zero motion on free-camera entry, free-camera exit and the director cut at replay tick 302. The full-detail reflection test also uncovered a culled wheel face that skipped loading the brake-glow texture. Its glow pass now makes the texture resident when needed.
+
+To repeat on an available KMS display, run `python3 tools/verify_x64_fsr_camera.py /path/to/pal-install /path/to/new-captures`. Run it again with a different output directory and `--scale 83` for the fractional-scale check. Set `GT3PC_FSR_DEBUG_VIEW=1` to display AMD's motion and history overlay during an interactive FSR replay. [Camera and depth regression](tools/verify_x64_fsr_camera.py) · [Motion shader](src/engine/pgl/vulkan/shaders/fsr_motion.comp)
+
 #### FSR 4.1.2 work still open
 
-| Priority | Work | How to verify it |
+| Item | Work | How to verify it |
 | --- | --- | --- |
-| 1 | Check the camera inputs against known geometry. The motion shader reconstructs clip depth from the sampled GS depth. The GS draw path also uses depth range, offset and per-layer bias. | Enable AMD's development input checker and inspect motion and depth. A stationary camera should give zero motion on the track throughout the jitter sequence. With a moving camera, track markings should reproject to their previous displayed position. Repeat at fractional render scales and on a camera cut. |
 | 2 | Add object motion for visible car bodies, then independently rotating and steering wheels. Track the previous rendered pose per car and wheel, including between physics ticks. | Compare consecutive native and upscaled frames during a side-on pass, an overtake and a detail-level change. Look for trails along body outlines and spokes, and stale history when a car comes into view. |
 | 3 | Compare FSR's own handling of changing pixels with the current color-difference mask. If a scene benefits from additional input, supply targeted coverage for rally dust, spray, lamps or wet-road reflections. The live mirror also needs motion appropriate to its own camera or separate compositing. | Run the same rally, wet and mirror shots with the current mask, with the mask omitted and with targeted coverage. Inspect several consecutive frames and measure the cost of the full-frame color history copy. |
 | 4 | Evaluate the placement of replay depth of field and optional FXAA, both currently applied before FSR. Keep road reflections in the scene and the HUD and replay crossfade at output resolution. | Compare focus transitions and doubled or softened edges with full effects enabled. Time depth of field at output resolution before choosing its placement. |
@@ -163,6 +176,40 @@ In the PAL S-5 wet replay, all 12 native before-reflection, after-reflection and
 | 6 | Extend the four-frame PAL Quality regression to uninterrupted sequences and measure GPU time per pass. | Inspect PAL and NTSC replay pans, cuts, dust and wet roads at 60 and 120 Hz output. Record median and p95 frame times for the whole frame and the motion, upscale and compositing passes on the RX 9070 XT. |
 
 Other coverage includes separate history for split-screen players and a second supported Linux GPU/driver configuration. The working path already supplies jitter, reverse-Z depth, sRGB color, auto exposure and camera-cut resets. AMD treats reactive and transparency/composition masks as optional in 4.1.2. [AMD integration guide](https://gpuopen.com/manuals/fsr_sdk/techniques/super-resolution-ml/) · [Motion shader](src/engine/pgl/vulkan/shaders/fsr_motion.comp) · [Race pass order](src/game/race/core/T131_race_ps2_render.cpp) · [Current regression](tools/verify_x64_fsr4.py)
+
+### PAL B-7 license countdown — verified on x64 Vulkan
+
+The live B-7 Start sequence on the PAL disc (`L0B0007`) crossfades at countdown ticks 180, 120 and 60. The outgoing picture stored red and blue in the spare alpha bytes of the two alternating display buffers. Reusing those buffers erased each channel on successive frames while the separate green plane survived. At 4K on the RX 9070 XT the previous build showed this with FSR Quality. Its FSR-off control passed in the same configuration. The native fade now captures the outgoing picture once, before rendering the new view, and blends its RGB at output resolution using the game's cubic fade and original picture rectangle.
+
+At 3840×2160 on 120 Hz HDMI, all three transitions and the first race frame passed with FSR off and with FSR 4.1.2 Quality (2560×1440 input). Each sample compares the composite with the expected blend of the outgoing shot and incoming scene. The largest mean red, green and blue errors on an eight-bit scale were 1.36, 1.42 and 1.28 with FSR off, and 1.34, 1.37 and 1.23 at Quality. The old Quality build reached 36.50 in red and 39.28 in blue. A separate two-draws-per-tick run checked both alternating display buffers at every sampled tick. The Vulkan effects fixture also verified that resizing and overwriting the source retains the saved colors and preserves destination alpha on x64 and i686.
+
+Run `python3 tools/verify_x64_license_fade.py /path/to/installed-pal /path/to/new-capture-directory` on KMS with GDB, NumPy and the Vulkan validation layer. The test starts B-7 using isolated save and settings directories and keeps its raw captures. [B-7 countdown test](tools/verify_x64_license_fade.py)
+
+### Track scenery visibility — verified on PAL Midfield and wet S-5
+
+Midfield loads its scenery before the race. On the main straight, the original visibility grid added 22 parts in one replay tick as the camera crossed into the next section. A pole and a structure on the right appeared together. **F2 → Graphics → Levels of Detail → Always Best** now includes every part referenced by the course's main visibility grid for scenery and track lights. It preserves the local draw order. **Render Distance** still controls the far clipping plane. The PAL profile on the test machine uses 300%, giving Midfield a 3,000 m far plane.
+
+| PAL replay | Visibility points | Groups selected at Normal, 100% | Groups selected at Always Best, 100% and 300% |
+| --- | ---: | ---: | ---: |
+| Midfield Time Trial (`AT010001_p`) | 30 | 87–234 | 592 at every point |
+| Wet S-5 (`L0S0005_p`) | 42 | 18–109 | 274 at every point |
+
+Driver-view Vulkan captures on Midfield at ticks 405 and 406 reproduced the original jump from 153 to 175 groups. At the same 100% render distance, Always Best showed the scenery before the boundary. The images of the right side of the straight agreed after crossing it. Before the texture transfer changes below, a 300-frame sample in the user's live six-car race took 23.9 ms median and 24.9 ms p95 at 3840×2160 with FSR Quality, Always Best and 300% distance on the RX 9070 XT.
+
+Run `python3 tools/verify_x64_course_visibility.py /path/to/installed-pal /path/to/new-output` on an available game display. It checks both PAL courses at every visibility point, switches detail modes and distances mid-race, verifies local draw order and checks the parts submitted by the main draw. [Course visibility regression](tools/verify_x64_course_visibility.py)
+
+#### High LOD performance on 4K HDMI
+
+The six-car race repeatedly uploaded full-detail textures as aligned 32-bit rectangles, commonly 64×576 to 64×1024 pixels. The CPU calculated a GS address for each pixel. The native transfer now interleaves the two-pixel pairs from adjacent rows directly into each 8×8 block. It computes one block address per 64 pixels. The renderer also reads each 16-entry CSM1 palette bank from a single block. Short and unaligned transfers retain their individual pixel handling. [Texture uploads](src/engine/pgl/native/gs_tex_space.cpp) · [Palette loads](src/engine/pgl/native/gs_tex_decode.cpp)
+
+On the RX 9070 XT, both builds used the PAL disc, Always Best, 300% render distance, full reflection settings and FSR 4.1.2 Quality at 2560×1440 input on a 3840×2160, 120 Hz display. Each run measured presented frames over the same 960 simulation ticks (360–1320) after race entry. The live case starts a six-car Arcade race on Midfield. The replay case plays the recording saved from the user's six-car race with a fixed camera seed.
+
+| Midfield test | Average fps, before → after | Median frame time, before → after | p95 frame time, before → after |
+| --- | ---: | ---: | ---: |
+| Live Arcade race | 34.2 → 70.2 | 32.2 → 15.1 ms | 34.6 → 15.7 ms |
+| Replay | 51.7 → 67.1 | 21.4 → 17.2 ms | 22.8 → 17.9 ms |
+
+The block upload accounted for most of the frame-rate gain. Sustained 120 fps remains open. In eight driver-view captures with FSR off, the right side of the main straight matched the previous high-detail build byte for byte. Holding course animation at the same pose also gave identical full-frame RGBA captures immediately before and after the original visibility boundary. The texture tests compare whole blocks, written flags, wrapped addresses and both palette planes against individual GS accesses. [Transfer regression](tools/texdump/main.cpp) · [Palette regression](tools/vulkan/texture_key_test.cpp)
 
 ### Repeated texture hashing and PAL rally dust
 

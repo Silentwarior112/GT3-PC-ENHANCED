@@ -11,7 +11,7 @@ The project ships a standalone Vulkan game. The Windows game and its Direct3D re
 ## Current baseline
 
 - The full Linux x64 and i686 games share the game code and direct Vulkan renderer. The i686 build supplies side-by-side regression captures. The standalone launcher starts `gt3pc_vk`.
-- Linux uses SDL3 KMS/DRM display, controllers and audio, FreeType fonts, FFmpeg media, ISO/CHD access and XDG settings and saves.
+- Linux x64 uses SDL3 for native Wayland desktop windows, direct KMS/DRM console output, controllers and audio, FreeType fonts, FFmpeg media, ISO/CHD access and XDG settings and saves.
 - The US v1.10 disc boots on x64. Arcade accepts driving input. Models, textures, sound, movies, wet reflections and replay camera cuts have comparisons against i686. The tracker gives the exact scope of each result. [Native x64 port tracker](x64_port.md)
 - GPU fixtures exercise GS primitives, VIF/VU1 models, depth, alpha tests, blending, framebuffer copies, palette effects, FXAA and readbacks. Performance snapshots feed the Open Tourist 3 Grafana dashboard.
 

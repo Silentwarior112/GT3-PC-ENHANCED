@@ -1364,6 +1364,16 @@ void gs_update_depth_range(GsContext *ctx)
     ctx->viewCenter.z = ((1.0f - mid) + ctx->depthBias) * scale + offset;
 }
 
+// The scene's stored Vulkan depth is clip Z/W times viewport[0] plus viewport[1].
+void gfx_get_depth_viewport(float viewport[2])
+{
+    GsContext *ctx = GS_SPR_CTX;
+    const unsigned psm = ((GsZbuf *)&ctx->reg[GS_REG_ZBUF])->PSM;
+    const float norm = psm == 0 ? 0x1p-32f : psm == 1 ? 0x1p-24f : 0x1p-16f;
+    viewport[0] = ctx->viewScale.z * norm;
+    viewport[1] = ctx->viewCenter.z * norm;
+}
+
 // FUNC 0x00252600 gfx_set_depth_buffer
 void gfx_set_depth_buffer(u32 zbWordAddr, int psm)
 {

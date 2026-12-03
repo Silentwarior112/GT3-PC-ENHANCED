@@ -9,6 +9,7 @@ layout(push_constant) uniform Frame {
     mat4 previousFromCurrent;
     vec2 jitterUV;
     vec2 previousJitterUV;
+    vec2 deviceToClipZ;
     int reset;
 } frame;
 void main() {
@@ -16,15 +17,18 @@ void main() {
     ivec2 size=imageSize(motion);
     if(any(greaterThanEqual(pixel,size))) return;
     vec2 uv=(vec2(pixel)+0.5)/vec2(size);
-    vec2 unjittered=uv-frame.jitterUV;
+    // The GS vertex-to-raster mapping adds half a physical pixel on both axes.
+    vec2 rasterOffset=0.5/vec2(size);
+    vec2 unjittered=uv-frame.jitterUV-rasterOffset;
     float depth=texelFetch(sceneDepth,pixel,0).r;
-    vec4 previous=frame.previousFromCurrent*vec4(unjittered*vec2(2,-2)+vec2(-1,1),1-2*depth,1);
+    float clipZ=depth*frame.deviceToClipZ.x+frame.deviceToClipZ.y;
+    vec4 previous=frame.previousFromCurrent*vec4(unjittered*vec2(2,-2)+vec2(-1,1),clipZ,1);
     vec2 delta=vec2(0);
     float rejection=1;
     if(frame.reset==0 && previous.w>0.00001) {
         vec2 prevUV=previous.xy/previous.w*vec2(0.5,-0.5)+0.5;
         delta=prevUV-unjittered;
-        vec2 sampleUV=prevUV+frame.previousJitterUV;
+        vec2 sampleUV=prevUV+frame.previousJitterUV+rasterOffset;
         if(all(greaterThanEqual(sampleUV,vec2(0))) && all(lessThan(sampleUV,vec2(1)))) {
             vec3 change=abs(texelFetch(currentColor,pixel,0).rgb-textureLod(previousColor,sampleUV,0).rgb);
             // Independent car motion, dust and reflection changes reduce history confidence.

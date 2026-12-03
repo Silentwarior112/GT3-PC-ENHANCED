@@ -86,10 +86,10 @@ int pc_extra_cameras(void);
 void pc_camera_notice(const char *name);
 /* The render distance as a factor of the original (1 .. 4). */
 f32 pc_render_scale(void);
-/* The parts {n, part[n]} of vision list v to draw from (x, y, z): the
- * nearest point's, and beyond 0 also those of the points within `extra' of
- * it (the farther ones first), each part once.  Cached per point. */
-const u16 *pc_vision_parts(VisionList *v, f32 x, f32 y, f32 z, f32 extra);
+/* Main course geometry and lamps share the same visibility groups. Normal
+ * uses the local list extended by RenderDistance. Always Best includes
+ * every authored group. The camera's far plane still uses RenderDistance. */
+const u16 *pc_vision_parts(VisionList *v, f32 x, f32 y, f32 z, f32 farClip);
 /* Its cache dropped: a course loaded (another one, or one scaled otherwise,
  * may be at the same address with the same distance: game/app/
  * pc_course_scale.h). */

@@ -143,8 +143,12 @@ void pglr_target_stats(int *alive, unsigned *created, unsigned *reused, unsigned
 
 /* Flags of the draw calls. */
 enum {
-    PGLR_HALF_HEIGHT = 0x01         /* drawn with GsContext.halfHeight (y in 12.3) */
+    PGLR_HALF_HEIGHT = 0x01,        /* drawn with GsContext.halfHeight (y in 12.3) */
+    PGLR_AFTERIMAGE = 0x02          /* textured sprite sampling the captured camera shot */
 };
+
+/* Copy the outgoing display buffer before the next race view reuses it. */
+void pglr_capture_afterimage(uint32_t baseBlock);
 
 /* A primitive as the GS received it: PRIM and n vertices (pgl's 2D paths,
  * pgl_state_prim.h). */
@@ -390,7 +394,7 @@ void pglr_set_line_width(float px);
  * (settings::anti_aliasing), the executor filters it there. */
 int pglr_fsr_begin(float *jitterPixels,float *jitterClip);
 void pglr_fsr_resolve(uint32_t color,uint32_t depth,const float *projection,const float *view,
-                      const float *jitter,const void *eye,uint32_t cut,int mount,int custom);
+                      const float *jitter,const float *depthViewport,const void *eye,uint32_t cut,int mount,int custom);
 void pglr_post_aa(uint32_t block, int w, int h);
 
 /* ======================================================================== */

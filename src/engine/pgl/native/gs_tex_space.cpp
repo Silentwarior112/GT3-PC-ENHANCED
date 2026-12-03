@@ -97,6 +97,35 @@ void TexSpace::write(uint32_t psm, uint32_t bp, uint32_t bw, uint32_t x, uint32_
 size_t TexSpace::upload(const Transfer &t, const void *data, size_t bytes)
 {
     const uint8_t *src = static_cast<const uint8_t *>(data);
+    // Tex1 sets commonly transfer entire 32-bit blocks, including packed
+    // indexed textures and palettes. Within an 8x8 block each pair of rows
+    // interleaves two pixels from the upper row with two from the lower.
+    const uint64_t pixels = (uint64_t)t.w * t.h;
+    if ((t.dpsm == PSMCT32 || t.dpsm == PSMZ32) &&
+        ((t.dsax | t.dsay | t.w | t.h) & 7) == 0 && pixels <= bytes / 4) {
+        const size_t stride = (size_t)t.w * 4;
+        for (uint32_t y = 0; y < t.h; y += 8) {
+            for (uint32_t x = 0; x < t.w; x += 8) {
+                uint32_t block = block_number(t.dpsm, t.dbp, t.dbw,
+                                              (t.dsax + x) & 0x7FF, (t.dsay + y) & 0x7FF);
+                uint32_t rel = (block - first_) & (GS_MEM_BLOCKS - 1);
+                if (rel >= count_)
+                    continue;
+                uint8_t *dest = &mem_[(size_t)rel * GS_BLOCK_BYTES];
+                for (unsigned row = 0; row < 8; row += 2) {
+                    const uint8_t *upper = src + (y + row) * stride + (size_t)x * 4;
+                    for (unsigned pair = 0; pair < 4; pair++) {
+                        std::memcpy(dest, upper + pair * 8, 8);
+                        std::memcpy(dest + 8, upper + stride + pair * 8, 8);
+                        dest += 16;
+                    }
+                }
+                written_[rel] = 1;
+            }
+        }
+        return (size_t)pixels;
+    }
+
     uint32_t bitsPer = psm_transfer_bits(t.dpsm);
     uint64_t totalBits = (uint64_t)bytes * 8;
     size_t stored = 0;

@@ -372,9 +372,6 @@ void load()
         d.mode = DisplayMode::borderless;
     else if (_stricmp(mode, "fullscreen") == 0)
         d.mode = DisplayMode::fullscreen;
-#if defined(__linux__)
-    d.mode = DisplayMode::fullscreen; // Direct KMS scanout.
-#endif
     d.width = read_int("Width", 0);
     d.height = read_int("Height", 0);
     if (d.width < 640 || d.height < 480)
@@ -2352,9 +2349,11 @@ void save_window(int x, int y, int w, int h)
     g_display.windowY = y;
     g_display.windowW = w;
     g_display.windowH = h;
-    g_display.windowPlaced = true;
-    write_int("WindowX", x);
-    write_int("WindowY", y);
+    g_display.windowPlaced = x != INT_MIN && y != INT_MIN;
+    if (g_display.windowPlaced) {
+        write_int("WindowX", x);
+        write_int("WindowY", y);
+    }
     write_int("WindowWidth", w);
     write_int("WindowHeight", h);
 }
@@ -2448,9 +2447,6 @@ void set_output_refresh(int hz)
 
 void set_display_mode(DisplayMode m)
 {
-#if defined(__linux__)
-    m = DisplayMode::fullscreen;
-#endif
     if (m != DisplayMode::windowed && m != DisplayMode::borderless && m != DisplayMode::fullscreen)
         return;
     if (m == g_display.mode)

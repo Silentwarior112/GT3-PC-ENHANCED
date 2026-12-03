@@ -1,4 +1,4 @@
-#include "platform/linux/kms_scanout.h"
+#include "platform/linux/video.h"
 #include <windows.h>
 #include <SDL3/SDL.h>
 #include "pc_static_init.h"
@@ -37,11 +37,11 @@ int exit_status=EXIT_FAILURE;
 std::atomic<int> replay_status{0};
 int video_info()
 {
-    bool kms=false,other=false;
+    bool kms=false;
     puts("Open Tourist 3 native Linux video backends:");
     for(int i=0;i<SDL_GetNumVideoDrivers();i++){
         auto driver=SDL_GetVideoDriver(i);printf("  %s\n",driver);
-        if(strcmp(driver,"kmsdrm")==0)kms=true;else other=true;
+        if(strcmp(driver,"kmsdrm")==0)kms=true;
     }
     std::ifstream active("/sys/class/tty/tty0/active");std::string terminal;
     if(active>>terminal)printf("Active console: %s\n",terminal.c_str());
@@ -50,8 +50,8 @@ int video_info()
         if(entry.path().filename().string().compare(0,4,"card")==0)
             printf("DRM device: %s (%s)\n",entry.path().c_str(),access(entry.path().c_str(),R_OK|W_OK)==0?"read/write access":"no read/write access");
     }
-    puts("Run from an active text console with DRM master and input-device access.");
-    return kms && !other?0:1;
+    printf("Selected video driver: %s\n",linux_host::video_driver());
+    return kms?0:1;
 }
 void game_main(void *replay)
 {
@@ -128,7 +128,7 @@ int main(int argc,char **argv)
     bool test=false;
     char *replay=nullptr;
     for(int i=1;i<argc;i++){
-        if(strcmp(argv[i],"--help")==0){puts("Open Tourist 3 (native Linux, KMS/DRM only)\nRun from an active text console with DRM master and input-device access.\n  --data <folder>       installed game data\n  --shared <folder>     settings directory\n  --new-game            skip save autoload\n  --video-info          list built video backends and DRM devices\n  --renderer-test       draw and present a KMS test frame\n  --test-replay <file>  play a recorded replay from the disc\n  --run-for <seconds>   close after a bounded test run\n  --capture-on-exit     request a screenshot before the test ends");return 0;}
+        if(strcmp(argv[i],"--help")==0){puts("Open Tourist 3 (native Linux)\nUse a Wayland desktop or an active KMS/DRM text console.\n  --data <folder>       installed game data\n  --shared <folder>     settings directory\n  --new-game            skip save autoload\n  --video-info          list built video backends and DRM devices\n  --renderer-test       draw and present a Vulkan test frame\n  --test-replay <file>  play a recorded replay from the disc\n  --run-for <seconds>   close after a bounded test run\n  --capture-on-exit     request a screenshot before the test ends");return 0;}
         if(strcmp(argv[i],"--test-replay")==0){
             if(i+1==argc || !argv[i+1][0] || argv[i+1][0]=='-'){fputs("--test-replay requires a disc file\n",stderr);return 2;}
             replay=argv[++i];
@@ -140,7 +140,6 @@ int main(int argc,char **argv)
         if(strcmp(argv[i],"--capture-on-exit")==0)setenv("GT3PC_CAPTURE_ON_EXIT","1",1);
         if(strcmp(argv[i],"--test-keys")==0 && i+1<argc)setenv("GT3PC_TEST_KEYS",argv[++i],1);
     }
-    linux_host::configure_kms_scanout();
     // Native workers live until process exit. A library calling exit()
     // must not destroy condition variables while those workers wait on them.
     std::atexit([]{std::_Exit(exit_status);});
@@ -153,7 +152,7 @@ int main(int argc,char **argv)
     for(int i=1;i<argc;i++)if(strcmp(argv[i],"--new-game")==0)system_menu::set_new_game_run();
     settings::load();sched::init();
     if(!test){play_time::start();gt3media::still_cache_prepare();}
-    if(!window::create("Open Tourist 3"))pclog::fatal("Could not open the KMS/DRM display: %s. Run from an active text console with DRM master and input-device access.",SDL_GetError());
+    if(!window::create("Open Tourist 3"))pclog::fatal("Could not open the %s display: %s",linux_host::video_driver(),SDL_GetError());
     if(!gpu::init(window::handle())){
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         pclog::fatal("could not initialize the native Vulkan renderer");
@@ -168,7 +167,23 @@ int main(int argc,char **argv)
     if(system_menu::restart_requested())restart(argc,argv);
     // Game workers live until process exit. Finish their GPU work and keep
     // them outside Vulkan while exit handlers tear down the driver and layers.
-    std::lock_guard<std::recursive_mutex> stopRendering(gpu::mutex());
+    std::unique_lock<std::recursive_mutex> stopRendering(gpu::mutex(), std::defer_lock);
+    if (window::uses_wayland()) {
+        // FIFO presentation can wait indefinitely for a compositor frame callback
+        // on a hidden workspace. Settings, play time, audio and input are closed
+        // above. If the driver is still inside present, leave teardown to process exit.
+        const Uint64 deadline = SDL_GetTicks() + 500;
+        while (!stopRendering.try_lock()) {
+            if (SDL_GetTicks() >= deadline) {
+                pclog::write("Wayland: exiting with rendering still in flight");
+                fflush(nullptr);
+                std::_Exit(code);
+            }
+            SDL_Delay(2);
+        }
+    } else {
+        stopRendering.lock();
+    }
     gpu::shutdown();
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
     pclog::close();fflush(nullptr);exit_status=code;std::exit(code);

@@ -2,10 +2,42 @@
 #include "engine/pgl/native/gs_tex_layout.h"
 #include <cstdio>
 
+static bool check_csm1_loads()
+{
+    // Start at the last GS block. The final bank of this palette lies
+    // outside the space, so it must supply zeros even after a previous load.
+    constexpr unsigned base = gstex::GS_MEM_BLOCKS - 1;
+    gstex::TexSpace space(base, 3);
+    gstex::ClutBuffer clut;
+    for (unsigned cpsm : {gstex::PSMCT32, gstex::PSMCT24, gstex::PSMCT16, gstex::PSMCT16S}) {
+        const unsigned storage = cpsm == gstex::PSMCT24 ? gstex::PSMCT32 : cpsm;
+        for (unsigned y = 0; y < 16; ++y)
+            for (unsigned x = 0; x < 16; ++x)
+                space.write(storage, base, 1, x, y, (1 + x + y * 16) * 2654435761u);
+        for (unsigned psm : {gstex::PSMT4, gstex::PSMT8}) {
+            gstex::Tex0 t; t.cbp = base; t.psm = psm; t.cpsm = cpsm; t.csa = 31;
+            const unsigned count = psm == gstex::PSMT4 ? 16 : 256;
+            clut.load(space, t);
+            for (unsigned i = 0; i < count; ++i) {
+                unsigned pos = count == 256 ? gstex::clut_csm1_position(i) : i;
+                unsigned width = count == 256 ? 16 : 8;
+                if (clut.lookup_raw(t, i) != space.read(storage, base, 1, pos % width, pos / width))
+                    return false;
+            }
+            const auto revision = clut.revision();
+            clut.load(space, t);
+            if (clut.revision() != revision)
+                return false;
+        }
+    }
+    return true;
+}
+
 int main()
 {
     unsigned checks=0,failures=0;
     auto check=[&](bool success,const char *label){++checks;if(!success){++failures;std::printf("FAIL: %s\n",label);}};
+    check(check_csm1_loads(), "banked palette loads match individual GS reads and preserve revisions");
     gstex::TexSpace memory(0,gstex::GS_MEM_BLOCKS),rebased(0,gstex::GS_MEM_BLOCKS);
     gstex::Tex0 texture;texture.tbp0=32;texture.tbw=2;texture.tw=5;texture.th=5;texture.psm=gstex::PSMT8;
     texture.cbp=800;texture.cld=1;

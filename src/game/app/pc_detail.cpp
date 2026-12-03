@@ -120,6 +120,7 @@ f32 pc_render_scale(void)
  * list or distance starts over). */
 static const VisionList *s_list;
 static f32 s_extra;
+static bool s_fullCourse;
 static std::unordered_map<const VisionPoint *, std::vector<u16>> s_unions;
 
 void pc_vision_parts_reset(void)
@@ -129,37 +130,44 @@ void pc_vision_parts_reset(void)
     s_extra = 0.0f;
 }
 
-const u16 *pc_vision_parts(VisionList *v, f32 x, f32 y, f32 z, f32 extra)
+const u16 *pc_vision_parts(VisionList *v, f32 x, f32 y, f32 z, f32 farClip)
 {
-    VisionPoint *near = vision_nearest(v, x, y, z);
-    if (near == NULL || near->parts == NULL || extra <= 0.0f)
-        return near != NULL ? near->parts : NULL;
-    if (s_list != v || s_extra != extra) {
+    if (!v)
+        return nullptr;
+    const VisionPoint *near = vision_nearest(v, x, y, z);
+    const u16 *own = near ? near->parts : nullptr;
+    const bool fullCourse = !settings::lod_enabled();
+    const f32 extra = fullCourse ? 0.0f : (pc_render_scale() - 1.0f) * farClip;
+    if (!fullCourse && (!own || extra <= 0.0f))
+        return own;
+    if (s_list != v || s_extra != extra || s_fullCourse != fullCourse) {
         s_unions.clear();
         s_list = v;
         s_extra = extra;
+        s_fullCourse = fullCourse;
     }
     std::vector<u16> &out = s_unions[near];
     if (!out.empty())
         return out.data();
 
-    /* the point's own parts first marked, then the other points' within
-     * reach, nearest first in the file's order; drawn farther first */
+    // The main geometry, billboards and lamps share these part numbers.
+    // Draw additional parts first, then the local list in its authored order.
     static std::vector<u8> seen;
     seen.assign(65536 / 8, 0);
-    const u16 *own = near->parts;
-    const int nOwn = own[0];
+    const int nOwn = own ? own[0] : 0;
     for (int i = 1; i <= nOwn; i++)
         seen[own[i] >> 3] |= (u8)(1u << (own[i] & 7));
-    std::vector<u16> extraParts;
+    out.push_back(0);                       // count followed by the selected parts
     const f32 r2 = extra * extra;
     for (int i = 0; i < v->nPoints; i++) {
         const VisionPoint *pt = &v->points[i];
         if (pt == near || pt->parts == NULL)
             continue;
-        const f32 dx = pt->x - near->x, dy = pt->y - near->y, dz = pt->z - near->z;
-        if (dx * dx + dy * dy + dz * dz > r2)
-            continue;
+        if (!fullCourse) {
+            const f32 dx = pt->x - near->x, dy = pt->y - near->y, dz = pt->z - near->z;
+            if (dx * dx + dy * dy + dz * dz > r2)
+                continue;
+        }
         const int n = pt->parts[0];
         for (int k = 1; k <= n; k++) {
             const u16 part = pt->parts[k];
@@ -168,12 +176,11 @@ const u16 *pc_vision_parts(VisionList *v, f32 x, f32 y, f32 z, f32 extra)
             if (bits & bit)
                 continue;
             bits |= bit;
-            extraParts.push_back(part);
+            out.push_back(part);
         }
     }
-    out.reserve(1 + extraParts.size() + (size_t)nOwn);
-    out.push_back((u16)(extraParts.size() + (size_t)nOwn));
-    out.insert(out.end(), extraParts.begin(), extraParts.end());
-    out.insert(out.end(), own + 1, own + 1 + nOwn);
+    if (nOwn)
+        out.insert(out.end(), own + 1, own + 1 + nOwn);
+    out[0] = (u16)(out.size() - 1);
     return out.data();
 }

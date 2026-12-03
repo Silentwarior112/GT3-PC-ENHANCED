@@ -44,7 +44,8 @@ public:
     // Capture is synchronous and intended for diagnostics/screenshots.
     std::vector<uint8_t> end_frame(bool capture=false);
     void begin_rendering(const VkClearColorValue &clear,bool load=false);
-    void set_vsync(bool enabled);
+    void set_presentation(bool vsync,VkExtent2D drawable);
+    bool immediate_present()const{return immediatePresent_;}
     void end_rendering();
     // Complete recorded work for a synchronous game readback, then resume
     // recording in the same frame without consuming the acquire twice.
@@ -89,7 +90,8 @@ private:
         VkFence fence=VK_NULL_HANDLE;
         VkSemaphore acquired=VK_NULL_HANDLE;
     } frames_[2];
-    SDL_Window *window_=nullptr;
+    VkExtent2D drawableSize_{};
+    bool immediatePresent_=false;
     VkInstance instance_=VK_NULL_HANDLE;
     VkDebugUtilsMessengerEXT debug_=VK_NULL_HANDLE;
     VkPhysicalDevice physical_=VK_NULL_HANDLE;

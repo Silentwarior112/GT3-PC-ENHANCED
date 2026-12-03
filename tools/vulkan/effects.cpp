@@ -24,10 +24,10 @@ void reg(ir::CmdList &list,unsigned index,uint64_t value)
 {
     auto &r=add<ir::CmdRegs>(list,ir::CMD_REGS);r.mask=1ull<<index;r.reg[index]=value;
 }
-void sprite(ir::CmdList &list,unsigned width,unsigned height,uint32_t color,uint32_t z=0,uint32_t attributes=0)
+void sprite(ir::CmdList &list,unsigned width,unsigned height,uint32_t color,uint32_t z=0,uint32_t attributes=0,uint32_t flags=0)
 {
     auto c=(ir::CmdPrim *)list.add(ir::CMD_PRIM,sizeof(ir::CmdPrim)+2*sizeof(pgl::prim::GsVertex));
-    *c={pgl::prim::PRIM_SPRITE|attributes,0,2};auto v=(pgl::prim::GsVertex *)(c+1);
+    *c={pgl::prim::PRIM_SPRITE|attributes,flags,2};auto v=(pgl::prim::GsVertex *)(c+1);
     v[0]={0,0,z,255,color,0,0,false};v[1]={(uint16_t)(width*16),(uint16_t)(height*16),z,255,color,1024,1024,true};
 }
 uint32_t pixel(gt3vk::GsRenderer &renderer,uint32_t base)
@@ -182,6 +182,24 @@ std::vector<uint8_t> effects_test(gt3vk::Context &context,bool &correct)
         sprite(icon,64,64,0x80808080,0,pgl::prim::PRIM_TME|pgl::prim::PRIM_FST);
         renderer.execute(icon);
         verify("race icon alpha from a separate owner",pixel(renderer,0x2000),0x40010101);
+
+        // A countdown fade spans multiple flips. Reuse the source address
+        // at a different size and overwrite all four channels before blending.
+        ir::CmdList fade;
+        constexpr uint32_t frameBase=0x1000;
+        constexpr uint64_t frameReg=(1ull<<16)|(frameBase/32);
+        add<ir::CmdTarget>(fade,ir::CMD_TARGET)={frameBase,1,0,64,64,0,0};
+        reg(fade,gs::REG_FRAME,frameReg);
+        sprite(fade,64,64,0xffc08040);
+        add<ir::CmdCaptureAfterimage>(fade,ir::CMD_CAPTURE_AFTERIMAGE)={frameBase};
+        add<ir::CmdTarget>(fade,ir::CMD_TARGET)={frameBase,1,0,32,32,0,0};
+        sprite(fade,32,32,0x32a04020);
+        reg(fade,gs::REG_FRAME,frameReg|(0xff000000ull<<32));
+        reg(fade,gs::REG_ALPHA,0x64|(64ull<<32)); // half old shot, half new
+        reg(fade,gs::REG_CLAMP,5);
+        sprite(fade,32,32,0x80ffffff,0,pgl::prim::PRIM_TME|pgl::prim::PRIM_FST|pgl::prim::PRIM_ABE,PGLR_AFTERIMAGE);
+        renderer.execute(fade);
+        verify("camera fade preserves captured RGB and destination alpha",pixel(renderer,frameBase),0x32b06030);
 
         renderer.display(0x2000);capture=context.end_frame(frame==2);
     }

@@ -24,6 +24,7 @@
  * PNG alpha is the GS alpha doubled (0x80 -> 255) unless --raw-alpha; a
  * texture with TCC 0 (RGB) is written opaque.
  */
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -494,12 +495,48 @@ int cmd_ico(const std::string &path, const std::string &out, const Options &o)
     return 0;
 }
 
+static bool check_block_upload(const Transfer &t, size_t bytes)
+{
+    // Deliberately misalign the source and clip the destination to a range
+    // spanning the end of GS memory. Compare every byte and residency flag.
+    std::vector<uint8_t> data(1 + bytes);
+    for (size_t i = 0; i < data.size(); ++i)
+        data[i] = (uint8_t)((i * 2654435761u) >> 19);
+    TexSpace actual(0x3ff0, 100), expected(0x3ff0, 100);
+    size_t consumed = actual.upload(t, data.data() + 1, bytes);
+    size_t pixels = std::min((size_t)t.w * t.h, bytes / 4);
+    for (size_t i = 0; i < pixels; ++i) {
+        const uint8_t *p = data.data() + 1 + i * 4;
+        uint32_t value = p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+        expected.write(t.dpsm, t.dbp, t.dbw, (t.dsax + i % t.w) & 2047, (t.dsay + i / t.w) & 2047, value);
+    }
+    for (uint32_t i = 0; i < actual.blockCount(); ++i) {
+        uint32_t b = actual.firstBlock() + i;
+        if (actual.written(b) != expected.written(b) ||
+            std::memcmp(actual.block(b), expected.block(b), GS_BLOCK_BYTES) != 0)
+            return false;
+    }
+    return consumed == pixels;
+}
+
 int cmd_selftest()
 {
     int r = layout_self_test();
     if (r != 0) {
         std::printf("layout self test FAILED (%d)\n", r);
         return 1;
+    }
+    for (uint32_t psm : {PSMCT32, PSMZ32}) {
+        for (const Transfer &t : {Transfer{0x3ff8, 2, psm, 8, 16, 64, 96},
+                                  Transfer{0x3ff8, 1, psm, 2040, 2040, 80, 48},
+                                  Transfer{0x3ff8, 0, psm, 0, 0, 80, 96},
+                                  Transfer{0x3ff8, 1, psm, 1, 3, 17, 9}}) {
+            size_t bytes = (size_t)t.w * t.h * 4;
+            if (!check_block_upload(t, bytes) || !check_block_upload(t, bytes - 3)) {
+                std::printf("block upload FAILED: %s at %u,%u\n", psm_name(psm), t.dsax, t.dsay);
+                return 1;
+            }
+        }
     }
     /* upload / read round trips: a format written and read in itself is
      * the identity, whatever its layout */

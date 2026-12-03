@@ -29,6 +29,8 @@ typedef HWND__ *HWND;
 namespace window {
 
 #ifdef __linux__
+bool uses_wayland();
+double desktop_refresh_hz();
 int next_refresh_rate(int rate, int direction);
 #endif
 bool create(const char *title);

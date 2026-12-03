@@ -707,8 +707,8 @@ void gs_draw_textured_sprite_f(float x0, float y0, float x1, float y1,
 // FUNC 0x00256360 gs_draw_textured_sprite_strips_f
 /* A textured sprite cut at 32-pixel boundaries, u interpolated by integer
  * division; nothing for a zero width. */
-void gs_draw_textured_sprite_strips_f(float x0, float y0, float x1, float y1,
-                                      float u0, float v0, float u1, float v1)
+static void draw_sprite_strips(float x0, float y0, float x1, float y1,
+                               float u0, float v0, float u1, float v1, u32 flags)
 {
     GsContext *ctx = GS_SPR_CTX;
     pgl::prim::PrimCtx pc;
@@ -725,9 +725,20 @@ void gs_draw_textured_sprite_strips_f(float x0, float y0, float x1, float y1,
     if (count > 128)
         v = (GsVertex *)malloc(sizeof(GsVertex) * count);
     b = pgl::prim::texturedSpriteStripsF(pc, x0, y0, x1, y1, u0, v0, u1, v1, v);
-    pglr_prim(b.prim, v, b.n, draw_flags(ctx));
+    pglr_prim(b.prim, v, b.n, draw_flags(ctx) | flags);
     if (v != stackV)
         free(v);
+}
+
+void gs_draw_textured_sprite_strips_f(float x0, float y0, float x1, float y1,
+                                      float u0, float v0, float u1, float v1)
+{
+    draw_sprite_strips(x0, y0, x1, y1, u0, v0, u1, v1, 0);
+}
+
+void gs_draw_afterimage_sprite(int x0, int y0, int x1, int y1, int sourceWidth, int sourceHeight)
+{
+    draw_sprite_strips(x0, y0, x1, y1, 0, 0, sourceWidth, sourceHeight, PGLR_AFTERIMAGE);
 }
 
 // FUNC 0x002566F0 gs_draw_line

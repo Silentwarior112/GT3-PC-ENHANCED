@@ -52,8 +52,10 @@ struct Fsr4::State {
     std::ofstream trace;
     std::set<unsigned> samples;
     unsigned traceFrame=0;
+    bool debugView=false;
     State(Context &context,std::string dir,const std::vector<uint32_t> &code)
         :vk(context),directory(std::move(dir)),shader(code){
+        if(const char *value=std::getenv("GT3PC_FSR_DEBUG_VIEW"))debugView=std::atoi(value)!=0;
         if(const char *path=std::getenv("GT3PC_FSR_CAMERA_TRACE");path && *path){
             traceDirectory=path;
             std::ifstream requested(traceDirectory/"samples.txt");
@@ -70,7 +72,7 @@ struct Fsr4::State {
              <<motion.extent.width<<' '<<motion.extent.height<<' '<<camera.jitter[0]<<' '<<camera.jitter[1];
         for(float x:camera.view)trace<<' '<<x;
         for(float x:camera.projection)trace<<' '<<x;
-        trace<<std::endl;
+        trace<<' '<<camera.depthViewport[0]<<' '<<camera.depthViewport[1]<<std::endl;
         if(!samples.count(traceFrame))return;
         auto save=[&](Image &image,const char *suffix){
             auto layout=image.layout;
@@ -101,7 +103,7 @@ struct Fsr4::State {
         VkDescriptorSetLayoutCreateInfo desc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
         desc.flags=VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT;desc.bindingCount=bindings.size();desc.pBindings=bindings.data();
         check(vkCreateDescriptorSetLayout(vk.device(),&desc,nullptr,&set),"FSR motion descriptor layout");
-        VkPushConstantRange range{VK_SHADER_STAGE_COMPUTE_BIT,0,84};
+        VkPushConstantRange range{VK_SHADER_STAGE_COMPUTE_BIT,0,92};
         VkPipelineLayoutCreateInfo li{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
         li.setLayoutCount=1;li.pSetLayouts=&set;li.pushConstantRangeCount=1;li.pPushConstantRanges=&range;
         check(vkCreatePipelineLayout(vk.device(),&li,nullptr,&layout),"FSR motion pipeline layout");
@@ -127,8 +129,9 @@ struct Fsr4::State {
         ffxCreateContextDescUpscale up{};up.header={FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE,&backend.header};
         up.maxRenderSize={input.width,input.height};up.maxUpscaleSize={size.width,size.height};
         up.flags=FFX_UPSCALE_ENABLE_AUTO_EXPOSURE|FFX_UPSCALE_ENABLE_DEPTH_INVERTED|FFX_UPSCALE_ENABLE_NON_LINEAR_COLORSPACE;
+        if(debugView)up.flags|=FFX_UPSCALE_ENABLE_DEBUG_VISUALIZATION;
         const char *checkInputs=std::getenv("GT3PC_FSR_CHECK");
-        if(!traceDirectory.empty() || (checkInputs && std::atoi(checkInputs))){
+        if(debugView || !traceDirectory.empty() || (checkInputs && std::atoi(checkInputs))){
             up.flags|=FFX_UPSCALE_ENABLE_DEBUG_CHECKING;
             up.fpMessage=[](uint32_t type,const wchar_t *message){
                 std::fprintf(stderr,"FSR input checker [%u]: %ls\n",type,message);
@@ -197,7 +200,13 @@ const Image *Fsr4::dispatch(Image &color,Image &depth,VkExtent2D size,const FsrC
         bool reset=!s.lastSequence || sequence!=s.lastSequence+1 || ms>250 ||
             camera.eye!=s.lastCamera.eye || camera.cut!=s.lastCamera.cut ||
             camera.mount!=s.lastCamera.mount || camera.custom!=s.lastCamera.custom;
-        struct Constants {float transform[16],jitter[2],previousJitter[2];int reset;} constants{};
+        struct Constants {float transform[16],jitter[2],previousJitter[2],deviceToClipZ[2];int reset;} constants{};
+        static_assert(sizeof(Constants)==92);
+        const double depthScale=camera.depthViewport[0],depthCenter=camera.depthViewport[1];
+        if(!(depthScale<0) || !std::isfinite(depthCenter))
+            throw std::runtime_error("invalid reversed GS depth viewport");
+        constants.deviceToClipZ[0]=float(1/depthScale);
+        constants.deviceToClipZ[1]=float(-depthCenter/depthScale);
         glm::mat4 reprojection=reset?glm::mat4(1):glm::mat4(s.lastVP*glm::inverse(vp));
         memcpy(constants.transform,glm::value_ptr(reprojection),64);
         constants.jitter[0]=camera.jitter[0]/input.width;constants.jitter[1]=camera.jitter[1]/input.height;
@@ -222,10 +231,13 @@ const Image *Fsr4::dispatch(Image &color,Image &depth,VkExtent2D size,const FsrC
         dispatch.commandList=cmd;dispatch.color=resource(color);dispatch.depth=resource(depth);dispatch.motionVectors=resource(s.motion);
         dispatch.reactive=resource(s.reactive);dispatch.output=resource(s.output,true);
         dispatch.flags=FFX_UPSCALE_FLAG_NON_LINEAR_COLOR_SRGB;dispatch.renderSize={input.width,input.height};dispatch.upscaleSize={size.width,size.height};
+        if(s.debugView)dispatch.flags|=FFX_UPSCALE_FLAG_DRAW_DEBUG_VIEW;
         dispatch.jitterOffset={camera.jitter[0],camera.jitter[1]};dispatch.motionVectorScale={float(input.width),float(input.height)};
         dispatch.reset=reset;dispatch.preExposure=1;dispatch.frameTimeDelta=reset?16.67f:std::clamp(ms,0.1f,250.0f);
-        // The GS uses reverse Z and the projection uses the OpenGL clip range.
-        dispatch.cameraNear=std::abs(p[3][2]/(p[2][2]+1));dispatch.cameraFar=std::abs(p[3][2]/(p[2][2]-1));
+        // AMD's inverted-depth convention uses the view distances for device
+        // depth 0 and 1, respectively. Account for the GS viewport packing.
+        auto viewDistance=[&](double z){return float(p[3][2]/((z-depthCenter)/depthScale+p[2][2]));};
+        dispatch.cameraNear=viewDistance(0);dispatch.cameraFar=viewDistance(1);
         dispatch.cameraFovAngleVertical=2*std::atan(1/std::abs(p[1][1]));dispatch.viewSpaceToMetersFactor=1;
         require(ffxDispatch(&s.provider,&dispatch.header),"dispatch FSR");
         image_barrier(cmd,s.output,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);

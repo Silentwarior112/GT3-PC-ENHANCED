@@ -42,7 +42,11 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Context::debug_message(VkDebugUtilsMessageSeverit
 Context::~Context(){shutdown();}
 void Context::init(SDL_Window *window,bool validation,bool vsync)
 {
-    window_=window;vsync_=vsync;
+    int w,h;
+    if(!SDL_GetWindowSizeInPixels(window,&w,&h) || w<=0 || h<=0)
+        throw std::runtime_error("Could not determine Vulkan drawable size");
+    drawableSize_={static_cast<uint32_t>(w),static_cast<uint32_t>(h)};
+    vsync_=vsync;
     uint32_t count=0;
     auto required=SDL_Vulkan_GetInstanceExtensions(&count);
     if(!required)throw std::runtime_error(SDL_GetError());
@@ -78,7 +82,7 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
         if(!create)throw std::runtime_error("Vulkan debug utilities are unavailable");
         check(create(instance_,&debugInfo,nullptr,&debug_),"create validation messenger");
     }
-    if(!SDL_Vulkan_CreateSurface(window_,instance_,nullptr,&surface_))throw std::runtime_error(SDL_GetError());
+    if(!SDL_Vulkan_CreateSurface(window,instance_,nullptr,&surface_))throw std::runtime_error(SDL_GetError());
     check(vkEnumeratePhysicalDevices(instance_,&count,nullptr),"enumerate physical devices");
     std::vector<VkPhysicalDevice> devices(count);
     check(vkEnumeratePhysicalDevices(instance_,&count,devices.data()),"enumerate physical devices");
@@ -88,7 +92,7 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
         uint32_t families=0;vkGetPhysicalDeviceQueueFamilyProperties(candidate,&families,nullptr);
         std::vector<VkQueueFamilyProperties> queues(families);vkGetPhysicalDeviceQueueFamilyProperties(candidate,&families,queues.data());
         for(uint32_t i=0;i<families;i++){
-            VkBool32 present=VK_FALSE;check(vkGetPhysicalDeviceSurfaceSupportKHR(candidate,i,surface_,&present),"query KMS presentation support");
+            VkBool32 present=VK_FALSE;check(vkGetPhysicalDeviceSurfaceSupportKHR(candidate,i,surface_,&present),"query surface presentation support");
             if((queues[i].queueFlags&VK_QUEUE_GRAPHICS_BIT) && present){physical_=candidate;properties_=props;queueFamily_=i;break;}
         }
         if(physical_)break;
@@ -173,15 +177,17 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
         check(vkCreateSemaphore(device_,&semaphoreInfo,nullptr,&frame.acquired),"create acquire semaphore");
     }
     create_swapchain();
-    fprintf(stderr,"Vulkan 1.4: %s, KMS %ux%u, %zu swapchain images\n",properties_.deviceName,extent_.width,extent_.height,images_.size());
+    fprintf(stderr,"Vulkan 1.4: %s, %s %ux%u, %zu swapchain images\n",properties_.deviceName,strcmp(SDL_GetCurrentVideoDriver(),"kmsdrm")==0 ? "KMS" : SDL_GetCurrentVideoDriver(),extent_.width,extent_.height,images_.size());
 }
 
 void Context::wait_idle(){if(device_)check(vkDeviceWaitIdle(device_),"wait for Vulkan device");}
-void Context::set_vsync(bool enabled)
+void Context::set_presentation(bool vsync,VkExtent2D drawable)
 {
-    if(enabled==vsync_)return;
+    if(vsync==vsync_ && drawable.width==drawableSize_.width && drawable.height==drawableSize_.height)return;
     if(recording_)throw std::runtime_error("Change the present mode between Vulkan frames");
-    vsync_=enabled;create_swapchain();
+    vsync_=vsync;
+    drawableSize_=drawable;
+    create_swapchain();
 }
 void Context::destroy_swapchain()
 {
@@ -196,14 +202,13 @@ void Context::create_swapchain()
     VkSurfaceCapabilitiesKHR caps;check(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical_,surface_,&caps),"query surface capabilities");
     uint32_t count=0;check(vkGetPhysicalDeviceSurfaceFormatsKHR(physical_,surface_,&count,nullptr),"query surface formats");
     std::vector<VkSurfaceFormatKHR> formats(count);check(vkGetPhysicalDeviceSurfaceFormatsKHR(physical_,surface_,&count,formats.data()),"query surface formats");
-    if(formats.empty())throw std::runtime_error("The KMS surface has no formats");
+    if(formats.empty())throw std::runtime_error("The Vulkan surface has no formats");
     auto selected=formats.front();
     for(auto format:formats)if(format.format==VK_FORMAT_B8G8R8A8_UNORM && format.colorSpace==VK_COLOR_SPACE_SRGB_NONLINEAR_KHR){selected=format;break;}
     format_=selected.format;extent_=caps.currentExtent;
     if(extent_.width==UINT32_MAX){
-        int w,h;SDL_GetWindowSizeInPixels(window_,&w,&h);
-        extent_.width=std::clamp((uint32_t)w,caps.minImageExtent.width,caps.maxImageExtent.width);
-        extent_.height=std::clamp((uint32_t)h,caps.minImageExtent.height,caps.maxImageExtent.height);
+        extent_.width=std::clamp(drawableSize_.width,caps.minImageExtent.width,caps.maxImageExtent.width);
+        extent_.height=std::clamp(drawableSize_.height,caps.minImageExtent.height,caps.maxImageExtent.height);
     }
     count=std::max(3u,caps.minImageCount);if(caps.maxImageCount)count=std::min(count,caps.maxImageCount);
     VkPresentModeKHR present=VK_PRESENT_MODE_FIFO_KHR;
@@ -212,13 +217,14 @@ void Context::create_swapchain()
         std::vector<VkPresentModeKHR> modes(n);check(vkGetPhysicalDeviceSurfacePresentModesKHR(physical_,surface_,&n,modes.data()),"query present modes");
         if(std::find(modes.begin(),modes.end(),VK_PRESENT_MODE_IMMEDIATE_KHR)!=modes.end())present=VK_PRESENT_MODE_IMMEDIATE_KHR;
     }
+    immediatePresent_ = present == VK_PRESENT_MODE_IMMEDIATE_KHR;
     VkSwapchainCreateInfoKHR info{VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR};
     info.surface=surface_;info.minImageCount=count;info.imageFormat=format_;info.imageColorSpace=selected.colorSpace;
     info.imageExtent=extent_;info.imageArrayLayers=1;info.imageUsage=VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-    if((caps.supportedUsageFlags&info.imageUsage)!=info.imageUsage)throw std::runtime_error("KMS swapchain does not support color rendering and screenshot readback");
+    if((caps.supportedUsageFlags&info.imageUsage)!=info.imageUsage)throw std::runtime_error("Vulkan swapchain does not support color rendering and screenshot readback");
     info.imageSharingMode=VK_SHARING_MODE_EXCLUSIVE;info.preTransform=caps.currentTransform;
     info.compositeAlpha=VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;info.presentMode=present;info.clipped=VK_TRUE;info.oldSwapchain=swapchain_;
-    VkSwapchainKHR replacement;check(vkCreateSwapchainKHR(device_,&info,nullptr,&replacement),"create KMS swapchain");
+    VkSwapchainKHR replacement;check(vkCreateSwapchainKHR(device_,&info,nullptr,&replacement),"create swapchain");
     destroy_swapchain();swapchain_=replacement;
     check(vkGetSwapchainImagesKHR(device_,swapchain_,&count,nullptr),"get swapchain images");
     images_.resize(count);check(vkGetSwapchainImagesKHR(device_,swapchain_,&count,images_.data()),"get swapchain images");
@@ -246,9 +252,13 @@ void Context::transition(VkImageLayout oldLayout,VkImageLayout newLayout,VkPipel
 VkCommandBuffer Context::begin_frame()
 {
     auto &frame=frames_[frame_];check(vkWaitForFences(device_,1,&frame.fence,VK_TRUE,UINT64_MAX),"wait for frame fence");
-    auto result=vkAcquireNextImageKHR(device_,swapchain_,UINT64_MAX,frame.acquired,VK_NULL_HANDLE,&image_);
-    if(result==VK_ERROR_OUT_OF_DATE_KHR){create_swapchain();return begin_frame();}
-    if(result!=VK_SUBOPTIMAL_KHR)check(result,"acquire KMS image");
+    VkResult result;
+    for (;;) {
+        result=vkAcquireNextImageKHR(device_,swapchain_,UINT64_MAX,frame.acquired,VK_NULL_HANDLE,&image_);
+        if(result!=VK_ERROR_OUT_OF_DATE_KHR) break;
+        create_swapchain();
+    }
+    if(result!=VK_SUBOPTIMAL_KHR)check(result,"acquire swapchain image");
     check(vkResetCommandPool(device_,frame.pool,0),"reset command pool");
     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};begin.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     check(vkBeginCommandBuffer(frame.commands,&begin),"begin frame commands");recording_=true;acquireConsumed_=false;
@@ -357,7 +367,7 @@ std::vector<uint8_t> Context::end_frame(bool capture)
         if(format_==VK_FORMAT_B8G8R8A8_UNORM)for(size_t i=0;i<pixels.size();i+=4)std::swap(pixels[i],pixels[i+2]);
     }
     frame_=(frame_+1)%2;
-    if(result==VK_ERROR_OUT_OF_DATE_KHR || result==VK_SUBOPTIMAL_KHR)create_swapchain();else check(result,"present KMS frame");
+    if(result==VK_ERROR_OUT_OF_DATE_KHR || result==VK_SUBOPTIMAL_KHR)create_swapchain();else check(result,"present frame");
     return pixels;
 }
 

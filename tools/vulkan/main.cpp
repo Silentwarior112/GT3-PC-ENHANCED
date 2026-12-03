@@ -1,5 +1,5 @@
-#include "platform/linux/kms_scanout.h"
-// Standalone KMS validation of the game's Vulkan backend.
+#include "platform/linux/video.h"
+// Standalone presentation validation of the game's Vulkan backend.
 #include "platform/vulkan/context.h"
 #include "engine/pgl/vulkan/draw.h"
 #include "commands.h"
@@ -78,15 +78,20 @@ int main(int argc,char **argv)
         else{fprintf(stderr,"Usage: vulkan_test [--no-validation] [--game-shaders | --commands | --vu1 | --effects | --cars FIRST SECOND [--brakes FILE]] [--output <capture.ppm>]\n");return 2;}
     }
     if(brakes && !firstCar){fprintf(stderr,"--brakes requires --cars FIRST SECOND\n");return 2;}
-    linux_host::configure_kms_scanout();
-    SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER,"kmsdrm",SDL_HINT_OVERRIDE);
     SDL_Window *window=nullptr;
     try{
-        if(!SDL_Init(SDL_INIT_VIDEO))throw std::runtime_error(SDL_GetError());
-        auto display=SDL_GetPrimaryDisplay();SDL_DisplayMode mode;
-        if(!SDL_GetClosestFullscreenDisplayMode(display,1920,1080,60,false,&mode))throw std::runtime_error(SDL_GetError());
-        window=SDL_CreateWindow("Open Tourist 3 Vulkan 1.4",mode.w,mode.h,SDL_WINDOW_VULKAN);
-        if(!window || !SDL_SetWindowFullscreenMode(window,&mode) || !SDL_SetWindowFullscreen(window,true))throw std::runtime_error(SDL_GetError());
+        if(!linux_host::init_video())throw std::runtime_error(SDL_GetError());
+        if (strcmp(SDL_GetCurrentVideoDriver(), "kmsdrm") == 0) {
+            SDL_DisplayMode mode;
+            if(!SDL_GetClosestFullscreenDisplayMode(SDL_GetPrimaryDisplay(),1920,1080,60,false,&mode))
+                throw std::runtime_error(SDL_GetError());
+            window=SDL_CreateWindow("Open Tourist 3 Vulkan 1.4",mode.w,mode.h,SDL_WINDOW_VULKAN);
+            if(!window || !SDL_SetWindowFullscreenMode(window,&mode) || !SDL_SetWindowFullscreen(window,true))
+                throw std::runtime_error(SDL_GetError());
+        } else {
+            window=SDL_CreateWindow("Open Tourist 3 Vulkan 1.4",1280,720,SDL_WINDOW_VULKAN);
+            if(!window)throw std::runtime_error(SDL_GetError());
+        }
         SDL_HideCursor();
         gt3vk::Context context;context.init(window,validation);
         std::vector<uint8_t> capture;VkExtent2D size=context.extent();bool correct=false;

@@ -52,6 +52,33 @@ void ClutBuffer::load(const TexSpace &space, const Tex0 &t, const TexClut *texcl
 
     bool changed = !loaded_;
     loaded_ = true;
+    if (t.csm == 0 && (ct32 || t.cpsm == PSMCT16 || t.cpsm == PSMCT16S)) {
+        // In CSM1 each 16-entry bank occupies two rows of eight pixels in
+        // one block. CT16 uses the same word ordering as CT32 with the
+        // selected halfword already included in the address of entry zero.
+        static constexpr uint8_t wordOrder[] = {0,1,4,5,8,9,12,13,2,3,6,7,10,11,14,15};
+        static constexpr uint8_t emptyBlock[GS_BLOCK_BYTES] = {};
+        for (uint32_t i = 0; i < n; i += 16) {
+            uint32_t p = clut_csm1_position(i);
+            uint32_t byte = pixel_bit_address(ct32 ? PSMCT32 : t.cpsm, t.cbp, 1, p & 15, p >> 4) >> 3;
+            const uint8_t *block = space.block(byte / GS_BLOCK_BYTES);
+            const uint8_t *bank = (block ? block : emptyBlock) + byte % GS_BLOCK_BYTES;
+            uint32_t first = (base + i) & (ct32 ? 255 : 511);
+            for (unsigned j = 0; j < 16; ++j) {
+                const uint8_t *color = bank + 4 * wordOrder[j];
+                uint16_t low = color[0] | ((uint16_t)color[1] << 8);
+                changed |= words_[first + j] != low;
+                words_[first + j] = low;
+                if (ct32) {
+                    uint16_t high = color[2] | ((uint16_t)color[3] << 8);
+                    changed |= words_[256 + first + j] != high;
+                    words_[256 + first + j] = high;
+                }
+            }
+        }
+        if (changed) ++revision_;
+        return;
+    }
     for (uint32_t i = 0; i < n; i++) {
         uint32_t x, y, bw;
         if (t.csm == 0) {
