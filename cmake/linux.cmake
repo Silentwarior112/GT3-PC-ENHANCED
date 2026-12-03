@@ -1,4 +1,4 @@
-# Native Linux game targets. Both architectures support the direct Vulkan backend.
+# Native Linux game targets.
 find_package(Threads REQUIRED)
 add_subdirectory(${GT3PC_ROOT}/tools/schedtest ${CMAKE_BINARY_DIR}/tools/schedtest)
 include(${GT3PC_ROOT}/cmake/linux-dependencies.cmake)
@@ -41,11 +41,8 @@ target_link_libraries(gt3_render_vk PUBLIC gt3_platform_vk)
 add_executable(gt3pc_vk main/linux_main.cpp main/static_inits.cpp
     $<TARGET_OBJECTS:gt3_game> $<TARGET_OBJECTS:gt3_engine>)
 target_link_libraries(gt3pc_vk PRIVATE -Wl,--start-group gt3_platform_vk gt3_media_vk gt3_render_vk -Wl,--end-group)
-target_link_options(gt3pc_vk PRIVATE -rdynamic)
-if(GT3PC_X64_GAME)
-    # The EE address space also names built-in packets and static game data.
-    target_link_options(gt3pc_vk PRIVATE -no-pie)
-endif()
+# The EE address space also names built-in packets and static game data.
+target_link_options(gt3pc_vk PRIVATE -rdynamic -no-pie)
 add_dependencies(gt3pc_vk gt3_vulkan_shaders)
 add_custom_command(TARGET gt3pc_vk POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${GT3PC_ROOT}/lang" "$<TARGET_FILE_DIR:gt3pc_vk>/lang")
@@ -79,9 +76,7 @@ if(BUILD_TESTING)
         target_sources(${target} PRIVATE main/static_inits.cpp
             $<TARGET_OBJECTS:gt3_game> $<TARGET_OBJECTS:gt3_engine>)
         target_link_libraries(${target} PRIVATE -Wl,--start-group gt3_platform_vk gt3_media_vk gt3_render_vk -Wl,--end-group)
-        if(GT3PC_X64_GAME)
-            target_link_options(${target} PRIVATE -no-pie)
-        endif()
+        target_link_options(${target} PRIVATE -no-pie)
     endfunction()
     add_executable(sndgame ${sound_tools}/sndgame.cpp ${sound_tools}/banks.cpp $<TARGET_OBJECTS:sndgame_driver>)
     link_game_driver(sndgame)

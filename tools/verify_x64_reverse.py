@@ -175,8 +175,8 @@ def check_replay(log, binary, step, ticks):
 
 def compare_presentation(folder, stage, tick, size):
     images = []
-    for arch in ('i686', 'x64'):
-        path = folder / arch / f'{stage}-{tick}.rgb'
+    for label in ('reference', 'candidate'):
+        path = folder / label / f'{stage}-{tick}.rgb'
         data = path.read_bytes()
         if len(data) != size[0] * size[1] * 3:
             raise RuntimeError(f'{path}: incomplete RGB readback')
@@ -227,7 +227,7 @@ def verify_fades(folder, targets, fades, step, keep):
 
 def verify(binaries, disc, folder, detail, step, keep):
     ticks = sorted({48, 92, 620, *(tick + delta for tick in PRESSES for delta in (0, step, 2*step))})
-    results = [capture(binary, disc, folder / arch, detail, step, ticks) for arch, binary in binaries]
+    results = [capture(binary, disc, folder / label, detail, step, ticks) for label, binary in binaries]
     if results[0] != results[1]:
         raise RuntimeError('camera history, target cars or fade timers differ between builds')
     compare(folder, keep, ticks)
@@ -238,13 +238,13 @@ def verify(binaries, disc, folder, detail, step, keep):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('install', type=Path, help='US v1.10 disc-image installation')
-    parser.add_argument('--reference', type=Path, default=Path('build/linux/bin/gt3pc_vk'))
+    parser.add_argument('--reference', type=Path, required=True, help='reference gt3pc_vk executable')
     parser.add_argument('--candidate', type=Path, default=Path('build/linux-x64-game/bin/gt3pc_vk'))
     parser.add_argument('--recording', type=Path, help='reuse recording.bin produced by a previous run')
     parser.add_argument('--detail', choices=DETAILS, default='normal')
     parser.add_argument('--output', type=Path, help='keep the recording, captures and logs in a new directory')
     args = parser.parse_args()
-    binaries = [('i686', args.reference.resolve()), ('x64', args.candidate.resolve())]
+    binaries = [('reference', args.reference.resolve()), ('candidate', args.candidate.resolve())]
     with TemporaryDirectory(prefix='gt3-reverse-') as temp:
         output = args.output.resolve() if args.output else Path(temp) / 'captures'
         output.mkdir(parents=True)

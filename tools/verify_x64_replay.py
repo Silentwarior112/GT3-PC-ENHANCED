@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the wet S-5 disc replay in the two Linux Vulkan games (KMS, GDB and Pillow)."""
+"""Compare the wet S-5 disc replay across Linux Vulkan builds (KMS, GDB and Pillow)."""
 import argparse
 import hashlib
 import os
@@ -193,9 +193,9 @@ def compare(output, keep, ticks=TICKS):
         samples = []
         for stage in ('before', 'after', 'scene'):
             name = f'{stage}-{tick}'
-            a, b = [(output / arch / f'{name}.rgba').read_bytes() for arch in ('i686', 'x64')]
+            a, b = [(output / label / f'{name}.rgba').read_bytes() for label in ('reference', 'candidate')]
             if len(a) != SIZE[0] * SIZE[1] * 4 or a != b:
-                raise RuntimeError(f'{name}: i686 and x64 GS buffers differ or are incomplete')
+                raise RuntimeError(f'{name}: reference and candidate GS buffers differ or are incomplete')
             image = Image.frombytes('RGBA', SIZE, a).convert('RGB')
             if keep:
                 image.save(output / f'{name}.png')
@@ -219,7 +219,7 @@ def compare(output, keep, ticks=TICKS):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('install', type=Path, help='game install containing a disc-image gt3pc_install.txt')
-    parser.add_argument('--reference', type=Path, default=Path('build/linux/bin/gt3pc_vk'))
+    parser.add_argument('--reference', type=Path, required=True, help='reference gt3pc_vk executable')
     parser.add_argument('--candidate', type=Path, default=Path('build/linux-x64-game/bin/gt3pc_vk'))
     parser.add_argument('--detail', choices=DETAILS, help='check a single reflection resolution (default: all three)')
     parser.add_argument('--release', choices=('us-v1.10', 'pal-v1.00'), default='us-v1.10')
@@ -240,9 +240,9 @@ def main():
         for detail in ((args.detail,) if args.detail else DETAILS):
             folder = output / detail
             eyes = []
-            for arch, binary in [('i686', args.reference), ('x64', args.candidate)]:
-                print(f'Playing S-5 on {arch} at {detail} reflection resolution ...', flush=True)
-                eyes.append(capture(binary.resolve(), disc, folder / arch, detail, replay, ticks, cuts))
+            for label, binary in [('reference', args.reference), ('candidate', args.candidate)]:
+                print(f'Playing S-5 on {label} at {detail} reflection resolution ...', flush=True)
+                eyes.append(capture(binary.resolve(), disc, folder / label, detail, replay, ticks, cuts))
             if eyes[0] != eyes[1]:
                 raise RuntimeError(f'replay car cockpit geometry differs: {eyes}')
             images = compare(folder, bool(args.output), ticks)

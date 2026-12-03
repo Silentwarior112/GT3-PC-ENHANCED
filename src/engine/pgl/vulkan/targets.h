@@ -34,6 +34,7 @@ public:
     RenderTarget &get_native(uint32_t base,VkExtent2D extent,bool depth=false);
     RenderTarget *find(uint32_t base,bool depth=false);
     RenderTarget *peek(uint32_t base,bool depth=false)const;
+    RenderTarget &depth_texture_view(RenderTarget &active,uint32_t fbw,VkExtent2D textureSize);
     void erase(uint32_t base);
     void mark_freed(uint32_t base);
     void stats(int *alive,unsigned *created,unsigned *retired)const;

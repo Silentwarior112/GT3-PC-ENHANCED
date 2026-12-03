@@ -1,12 +1,9 @@
 # Open Tourist 3: the game, the engine, the platform layer and the executable.
 
 set(GT3_DECOMP_OPTIONS -include ${GT3PC_ROOT}/include/pc_prelude.h
-    -fno-threadsafe-statics -fpermissive -Wno-narrowing -w)
-
-# LLVM cannot lower vector operations on mixed-width EE address fields.
-if(GT3PC_X64_GAME)
-    list(APPEND GT3_DECOMP_OPTIONS -fno-vectorize -fno-slp-vectorize)
-endif()
+    -fno-threadsafe-statics -fpermissive -Wno-narrowing -w
+    # LLVM cannot lower vector operations on mixed-width EE address fields.
+    -fno-vectorize -fno-slp-vectorize)
 
 # ---- the game: the decompiled C++ of src/game --------------------------------
 file(GLOB_RECURSE GT3_GAME_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/game/*.cpp)

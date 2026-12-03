@@ -125,6 +125,8 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
     if(!target && gstex::psm_depth(t.psm) && !memory_.written(t.tbp0))target=&targets_.get(t.tbp0,{t.width(),t.height()},true);
     if(sourceSpace_ && (regs.reg[gs::REG_TEX0]&~(7ull<<61))==sourceTex0_)target=nullptr;
     if(target){
+        if(gstex::psm_depth(t.psm) && target->base==t.tbp0 && (target->image.aspect&VK_IMAGE_ASPECT_DEPTH_BIT))
+            target=&targets_.depth_texture_view(*target,t.tbw,{t.width(),t.height()});
         targetTexture_=true;
         const auto &copy=(target==color || target==depth)?targets_.sample(*target):targets_.sample_direct(*target);
         ps.texInvW=1.0f/target->gsExtent.width;ps.texInvH=1.0f/target->gsExtent.height;

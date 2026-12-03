@@ -24,7 +24,7 @@ Use the D-pad to navigate and **Cross (×)** to select. Holding the PS button fo
 
 ## Native Linux port
 
-The Linux port is under development. The standalone Vulkan game runs on x86-64 and i686.
+The Linux port is under development. The standalone Vulkan game runs on x86-64.
 The x64 build selects **native Wayland** in a Wayland session and **direct KMS/DRM**
 on a text console. Both use the same Vulkan renderer, settings, saves and controller
 bindings. On Wayland, drag a window edge to resize or use **F2 → Display → Screen
@@ -35,10 +35,14 @@ input devices. SDL3 handles display, input and audio. **`gt3pc_vk` runs the game
 command also starts this renderer. Fonts use FreeType and mod media uses FFmpeg.
 The standalone ARM64 port targets the M4 Pro MacBook first and the Retroid Pocket Nova second. [Port roadmap](ROADMAP.md)
 
-Build the native x86-64 game with Clang and the native development libraries.
+Build the native x86-64 game with CMake 3.25+, Ninja, Make, Clang and `patch`.
+Install the native development files for Vulkan 1.4, EGL, libdrm, GBM and zlib,
+plus glslc, DXC and spirv-val for shader compilation. CMake verifies and unpacks
+the pinned dependencies into `third_party/`.
 For Wayland, install the development files for wayland-client, wayland-cursor,
 wayland-egl, EGL and xkbcommon, plus the host `wayland-scanner` tool.
-`-DGT3PC_WAYLAND=OFF` builds a console-only package. This is the i686 default.
+`-DGT3PC_WAYLAND=OFF` builds a console-only package. The `linux` and
+`linux-x64-game` presets use the same x86-64 game build directory.
 
 ```sh
 cmake --preset linux-x64-game
@@ -69,27 +73,13 @@ the Vulkan registry, GLM, OpenSSL, libdrm_amdgpu and SPIRV-Tools. Configure with
 
 The tested disc, race results and remaining compatibility checks are in the [x64 port tracker](x64_port.md).
 
-The i686 build requires CMake 3.25+, Ninja, GCC/G++ with 32-bit multilib support,
-Make, EGL headers, Vulkan 1.4 headers, glslc, DXC (the
-`directx-shader-compiler` package on Arch), spirv-val, and 32-bit libdrm, GBM,
-zlib and C/C++ runtime development libraries. Runtime needs a 32-bit Vulkan loader/driver,
-DRM/GBM, and an SDL-supported audio backend. The build uses `patch` for the bundled SDL KMS driver. CMake downloads the remaining
-pinned dependencies with SHA-256 verification into `third_party/`.
-
-```sh
-cmake --preset linux
-cmake --build --preset linux -j
-ctest --test-dir build/linux --output-on-failure
-build/linux/bin/gt3pc --video-info
-```
-
 The direct Vulkan backend has a separate KMS test executable. Run it from the text console:
 
 ```sh
-build/linux/bin/vulkan_test --game-shaders
-build/linux/bin/vulkan_test --commands
-build/linux/bin/vulkan_test --vu1
-build/linux/bin/vulkan_test --effects
+build/linux-x64-game/bin/vulkan_test --game-shaders
+build/linux-x64-game/bin/vulkan_test --commands
+build/linux-x64-game/bin/vulkan_test --vu1
+build/linux-x64-game/bin/vulkan_test --effects
 ```
 
 The first test checks the game's shared shaders with texture sampling and
@@ -99,8 +89,8 @@ alpha tests, blending, channel write masks, target copies and resize retirement.
 It also checks recorded Tex1 uploads and texture sources against live tables
 that have moved since recording. The third checks the VU1 model shaders and
 executes an original-format VIF model packet through the command executor.
-All verify GPU pixel readback and enable Vulkan synchronization validation by
-default; install the 32-bit validation layers for this 32-bit executable.
+All verify GPU pixel readback and enable synchronization validation by default
+using the system's x86-64 Vulkan validation layers.
 The effects test includes palette planes, flare visibility, depth framebuffer
 copies, overlapping uploads and region-repeat point/bilinear addressing. The
 command/model checks also exercise internal resolution changes, field-height
@@ -136,8 +126,7 @@ build/linux-x64-game/bin/gt3launcher --install /path/to/game.iso
 ```
 
 ISO and CHD images are supported. From a Wayland terminal or active text console, run
-`build/linux-x64-game/bin/gt3launcher --play`. The i686 launcher accepts the same
-options. F2 opens the game's settings and bindings. `gt3pc --video-info` lists the
+`build/linux-x64-game/bin/gt3launcher --play`. F2 opens the game's settings and bindings. `gt3pc --video-info` lists the
 compiled drivers and the driver requested for this session. To select a backend
 explicitly, run `SDL_VIDEO_DRIVER=wayland gt3launcher --play` in a Wayland session
 or `SDL_VIDEO_DRIVER=kmsdrm gt3launcher --play` on the console.
@@ -162,8 +151,8 @@ existing installed data folder and `--shared` selects a settings folder.
 
 `cmake --install build/linux-x64-game --prefix /your/prefix` installs the x64 game,
 launcher, compiled SPIR-V shaders, native libraries, language catalogues, demo
-overrides and licence notices. Use `build/linux` for an i686 package. Each needs
-the system Vulkan driver and DRM/audio libraries for its architecture.
+overrides and licence notices. The package uses the system's x86-64 Vulkan
+driver and DRM/audio libraries.
 
 For diagnostics, `gt3pc --renderer-test --run-for 10` loads the packaged
 shaders, verifies an overlay pixel through GPU readback, presents a Vulkan frame,

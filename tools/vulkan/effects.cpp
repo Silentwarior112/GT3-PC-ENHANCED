@@ -113,6 +113,15 @@ std::vector<uint8_t> effects_test(gt3vk::Context &context,bool &correct)
         add<ir::CmdReadback>(read,ir::CMD_READBACK)={0x2c00,1,0,0,0,3,1,visibility,nullptr,0,0,0};renderer.execute(read);
         verify("half-visible flare",visibility[0],0x80808080);verify("visible flare",visibility[1],0xffffffff);verify("occluded flare",visibility[2],0);
 
+        // The rally renderer shares the scene Z address with small effect targets.
+        // Leave the smaller attachment active before sampling the full scene.
+        ir::CmdList scratch;
+        add<ir::CmdTarget>(scratch,ir::CMD_TARGET)={0x3200,1,0,32,32,0,0};
+        reg(scratch,gs::REG_FRAME,(1ull<<16)|(0x3200/32));
+        reg(scratch,gs::REG_ZBUF,0x2800/32);reg(scratch,gs::REG_TEST,(1ull<<16)|(1ull<<17));
+        sprite(scratch,32,32,0,0x20000000);
+        renderer.execute(scratch);
+
         ir::CmdList depthCopy;
         add<ir::CmdTarget>(depthCopy,ir::CMD_TARGET)={0x3400,1,0x30,64,64,0,0};
         reg(depthCopy,gs::REG_FRAME,(1ull<<16)|(0x3400/32)|(0x30ull<<24));
@@ -122,6 +131,11 @@ std::vector<uint8_t> effects_test(gt3vk::Context &context,bool &correct)
         uint32_t copiedDepth=0;
         add<ir::CmdReadback>(depthCopy,ir::CMD_READBACK)={0x3400,1,0x30,16,16,1,1,&copiedDepth,nullptr,0,0,0};
         renderer.execute(depthCopy);verify("depth framebuffer copy",copiedDepth,0xc0000000);
+        ir::CmdList scratchCopy;
+        ztex.tw=ztex.th=5;
+        reg(scratchCopy,gs::REG_TEX0,ztex.encode());sprite(scratchCopy,32,32,0x80808080,0,pgl::prim::PRIM_TME|pgl::prim::PRIM_FST);
+        add<ir::CmdReadback>(scratchCopy,ir::CMD_READBACK)={0x3400,1,0x30,16,16,1,1,&copiedDepth,nullptr,0,0,0};
+        renderer.execute(scratchCopy);verify("shared-address small depth copy",copiedDepth,0x20000000);
         ir::CmdList depthClear;sprite(depthClear,64,64,0x40000000);
         add<ir::CmdReadback>(depthClear,ir::CMD_READBACK)={0x3400,1,0x30,16,16,1,1,&copiedDepth,nullptr,0,0,0};
         renderer.execute(depthClear);verify("depth framebuffer color clear",copiedDepth,0x40000000);

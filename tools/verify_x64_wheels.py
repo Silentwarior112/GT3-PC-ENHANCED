@@ -279,9 +279,9 @@ def capture(binary, disc, folder, mode, replay='demo/L0S0008'):
 
 
 def compare_pair(folder, filename):
-    a, b = [(folder / arch / filename).read_bytes() for arch in ('i686', 'x64')]
+    a, b = [(folder / label / filename).read_bytes() for label in ('reference', 'candidate')]
     if a != b:
-        raise RuntimeError(f'{folder.name}/{filename} differs between architectures')
+        raise RuntimeError(f'{folder.name}/{filename} differs between builds')
     return a
 
 
@@ -374,7 +374,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('install', type=Path, help='directory containing the disc-image install marker')
     parser.add_argument('--release', choices=('us-v1.10', 'pal-v1.00'), default='us-v1.10')
-    parser.add_argument('--reference', type=Path, default=Path('build/linux/bin/gt3pc_vk'))
+    parser.add_argument('--reference', type=Path, required=True, help='reference gt3pc_vk executable')
     parser.add_argument('--candidate', type=Path, default=Path('build/linux-x64-game/bin/gt3pc_vk'))
     parser.add_argument('--output', type=Path, help='keep framebuffers and logs in a new directory')
     args = parser.parse_args()
@@ -386,9 +386,9 @@ def main():
         output = args.output.resolve() if args.output else Path(temp) / 'captures'
         output.mkdir(parents=True)
         for mode in MODES:
-            for arch, binary in [('i686', args.reference), ('x64', args.candidate)]:
-                print(f'Capturing {mode} on {arch} ...', flush=True)
-                capture(binary.resolve(), disc, output / mode / arch, mode, replay)
+            for label, binary in [('reference', args.reference), ('candidate', args.candidate)]:
+                print(f'Capturing {mode} on {label} ...', flush=True)
+                capture(binary.resolve(), disc, output / mode / label, mode, replay)
         compare(output, bool(args.output), args.release)
 
 

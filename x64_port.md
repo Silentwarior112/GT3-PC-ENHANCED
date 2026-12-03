@@ -1,6 +1,6 @@
 # Open Tourist 3 native x64 port tracker
 
-The `linux-x64-game` preset builds the full Linux Vulkan game as an x86-64 process. The US v1.10 disc boots, the Arcade menus accept keyboard input, and a six-car race runs with player input and native rendering. The `linux` preset provides the i686 comparison build. The `linux-x64` preset provides asset tools and component tests. The standalone ARM64 targets are the M4 Pro MacBook first and the Retroid Pocket Nova second. [Project roadmap](ROADMAP.md)
+The `linux-x64-game` preset builds the full Linux Vulkan game as an x86-64 process. The US v1.10 disc boots, the Arcade menus accept keyboard input, and a six-car race runs with player input and native rendering. The `linux` preset selects the same x86-64 game. The i686 results below record earlier porting checks. The `linux-x64` preset provides asset tools and component tests. The standalone ARM64 targets are the M4 Pro MacBook first and the Retroid Pocket Nova second. [Project roadmap](ROADMAP.md)
 
 ## Standalone x64 game
 
@@ -21,7 +21,7 @@ The standalone executable links the game, Linux scheduler, media libraries and V
 
 | Subsystem | Status | Current evidence | Next acceptance check |
 | --- | --- | --- | --- |
-| Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. Both installed packages boot the US disc through the launcher. The full i686 and x64 builds each pass 14 tests. The x64 component build passes nine. | Repeat on a second Linux installation. |
+| Linux build and dependencies | Verified for standalone Vulkan | LP64 Clang links the full game with native Vulkan, SDL3, libchdr, SQLite and FFmpeg. The installed x64 package boots the US disc through the launcher. The game build passes 14 tests and the component build passes nine. | Repeat on a second Linux installation. |
 | Native Wayland presentation | Verified on headless Sway with RADV on the RX 9070 XT | The renderer passed GS and overlay pixel readback at 60 Hz. The PAL Mid-Field replay completed with FSR 4.1.2 Quality on a 120 Hz output. Screenshots followed a window resize from 960×640 to 800×513, Alt+Enter to 1600×1000 fullscreen and back, then 2× desktop scaling to 1600×1026. Vulkan validation recorded zero errors and warnings. | Measure physical desktop latency and frame pacing alongside direct KMS on the same monitor. |
 | File addresses and fixed layouts | Verified for the sampled US v1.10 and PAL v1.00 layouts | The i686 and x64 loaders matched on 260 US and 262 PAL files at each of two addresses, including every byte of both realtime-language files. | Exercise additional GCF section contents. |
 | VIF model inspection | Verified for sampled US and PAL formats | The PAL car, wheel, UK course, course preview, pylon and flare exports matched the original i686 exporter. | Extend the runtime-generated model packet comparisons. |
@@ -237,6 +237,8 @@ The PCSX2 scalar VIF unpacker also provides an independent check on which lanes 
 
 ## Reproduce the component checks
 
+For comparisons between releases, build the reference revision in a separate x86-64 checkout with the same presets. Pass its executable or tools directory to the comparison runner with `--reference`. The examples below use `/path/to/reference` for that checkout. Game replay captures use a build with debug symbols.
+
 On x86-64 Linux, use CMake 3.25+, Ninja, a native C/C++ toolchain, libdrm/GBM development files, EGL headers, the Vulkan 1.4 headers and loader, glslc, DXC and spirv-val. The GPU checks also need a KMS console, a compatible driver and native Vulkan validation layers.
 
 ```sh
@@ -260,12 +262,8 @@ To compare the wheel assemblies, point `A` and `B` at distinct extracted cars an
 A=/path/to/cars/day/am0006
 B=/path/to/cars/day/lo0024
 BRAKES=/path/to/race/brake.bin
-for target in linux linux-x64; do
-    build/$target/bin/vulkan_test --cars "$A" "$B" --brakes "$BRAKES" --output "/tmp/gt3-$target-am.ppm" || exit 1
-    build/$target/bin/vulkan_test --cars "$B" "$A" --brakes "$BRAKES" --output "/tmp/gt3-$target-lo.ppm" || exit 1
-done
-cmp /tmp/gt3-linux-am.ppm /tmp/gt3-linux-x64-am.ppm
-cmp /tmp/gt3-linux-lo.ppm /tmp/gt3-linux-x64-lo.ppm
+build/linux-x64/bin/vulkan_test --cars "$A" "$B" --brakes "$BRAKES" --output /tmp/gt3-am.ppm
+build/linux-x64/bin/vulkan_test --cars "$B" "$A" --brakes "$BRAKES" --output /tmp/gt3-lo.ppm
 ```
 
 For model parity, run the reference and candidate versions of `mdldump` on the **same input path**, using `--exact` and the same output basename in separate directories. Compare the OBJ, MTL and statistics files. The OBJ embeds the input path and the material filename.
@@ -296,7 +294,7 @@ For model parity, run the reference and candidate versions of `mdldump` on the *
 - All seven sampled assets still produced byte-identical OBJ, MTL and statistics files against the original i686 exporter at `4f06ae8`. The additional car `ho0022` contributed 48 packets, 10,239 vertices and 7,781 triangles with zero decoder warnings.
 - The T448 regression spans three VIF blocks for one 130-vertex strip, followed by a separate four-vertex brake-style packet. The i686 adapter matched all 4,624 compared bytes from the original writer, including VIF payloads and the part tables with addresses normalized for comparison. The native test moves the completed packets before decoding them.
 - A separate x64 harness ran the upstream PCSX2 scalar UNPACK functions on those four VIF blocks with the fixture’s mask and external brake positions. The game decoder matched all 138 emitted vertices in position, normal and texture coordinates, plus the GIF primitive and strip lengths. The repeated vertices join adjacent strip blocks. This comparison covers the unpack stage. A full PCSX2 race or GS capture comparison is open.
-- Both Linux presets pass seven CTests, including the generated packet, car bounds and command lifetime checks. The x64 strip and asset tests also pass under AddressSanitizer and UndefinedBehaviorSanitizer.
+- Both Linux presets passed seven CTests, including the generated packet, car bounds and command lifetime checks. The x64 strip and asset tests also pass under AddressSanitizer and UndefinedBehaviorSanitizer.
 
 ### 2026-12-02 — generated tires and posed brakes
 
@@ -305,7 +303,7 @@ For model parity, run the reference and candidate versions of `mdldump` on the *
 - An independent x64 harness passed those 42 race models through the scalar UNPACK functions from the pinned PCSX2 source. Across 72 VIF blocks, all 2,130 vertices matched the native decoder for position, normals or colors, and textured UVs. GIF primitive settings and strip lengths also matched. The brake quads used captured i686 XYZ inputs. [PCSX2 scalar VIF unpacker](https://github.com/PCSX2/pcsx2/blob/3428caf4004baaba2563d28d4e48b17d87877d3a/pcsx2/Vif_Unpack.cpp#L22-L96)
 - At 1920×1080 on the same RADV GPU, x64 and i686 produced byte-identical captures of six US v1.10 cars with zero Vulkan validation errors and warnings. The samples were `am0006`, `ho0022`, `lo0024` (F1), `li0002` (mirrored, separate axle models), `cs0003` (rear disc without a caliper) and `ho0068` (side-selected wheel variation). The previously relocated copies of `am0006` and `ho0022` also matched their originals on x64.
 - Enabling brakes on `am0006` changed 22,977 pixels in the front wheel view and 21,626 in the rear, while the body view matched exactly. Both axle views also changed on `li0002` and `cs0003`. Each fixture run checks the stationary and rotating poses separately so a cached wheel image cannot pass the spin check.
-- Both Linux presets pass eight CTests. The x64 geometry and asset bounds checks pass under AddressSanitizer and UndefinedBehaviorSanitizer. [Wheel geometry regression](tools/vulkan/wheel_geometry_test.cpp) · [Native car fixture](tools/vulkan/car.cpp)
+- Both Linux presets passed eight CTests. The x64 geometry and asset bounds checks pass under AddressSanitizer and UndefinedBehaviorSanitizer. [Wheel geometry regression](tools/vulkan/wheel_geometry_test.cpp) · [Native car fixture](tools/vulkan/car.cpp)
 
 For each subsequent port, update the affected row and append the build, content or fixture, and observed comparison to the verification history.
 
@@ -335,12 +333,11 @@ The source disc was US PBPX-95503 v1.10. The installed PCSX2 2.8.2 game database
 
 Each movie trace records display order, loop index, picture PTS, presentation time in microseconds and cumulative decoded audio frames. Both decoders reported zero demux errors, concealed macroblocks and skipped pictures. These measurements cover the game’s media timeline. Display scanout and audio-device latency require an external measurement. The Linux host test also opened a generated one-second H.264/AAC replacement and checked 30 ordered video frames and stereo AAC decoding on both architectures. [Movie decoder and timing output](tools/pssdump/main.cpp) · [Sound driver harness](tools/sndtest/game_side.cpp)
 
-To repeat the disc comparison, build both Linux game presets with testing enabled, then pass an extracted `GT3.VOL` from this revision. The script extracts its fixtures into a temporary directory and checks both executables. The `disc_layout` and `movie_decoder` CTests can also run without a disc.
+To repeat the disc comparison, build the game with testing enabled in each checkout, then pass an extracted `GT3.VOL` from this revision. The script extracts its fixtures into a temporary directory and checks both executables. The `disc_layout` and `movie_decoder` CTests can also run without a disc.
 
 ```sh
-cmake --build --preset linux --target disc_layout_test sndgame pssdump
 cmake --build --preset linux-x64-game --target disc_layout_test sndgame pssdump
-python3 tools/verify_x64_disc.py /path/to/GT3.VOL
+python3 tools/verify_x64_disc.py --reference /path/to/reference/build/linux-x64-game/bin /path/to/GT3.VOL
 ```
 
 ### 2026-12-02 — game model loading and drawing
@@ -365,9 +362,8 @@ The race also exposed a wheel-face register read before initialization. The leve
 To repeat the image comparison, build the two game drivers, then run them sequentially on a KMS console with Vulkan validation installed. Pass `--output DIRECTORY` to keep all captures.
 
 ```sh
-cmake --build --preset linux --target model_draw_test
 cmake --build --preset linux-x64-game --target model_draw_test
-python3 tools/verify_x64_models.py /path/to/GT3.VOL
+python3 tools/verify_x64_models.py --reference /path/to/reference/build/linux-x64-game/bin/model_draw_test /path/to/GT3.VOL
 build/linux-x64/bin/vulkan_test --vu1
 build/linux-x64/bin/vulkan_test --effects
 ```
@@ -392,12 +388,11 @@ The director reused camera type 1 at both cuts. The first draw of each new shot 
 
 The cockpit camera now reads each four-byte body packet address before decoding the geometry for the driver’s head. Both builds recovered the same eye position (0.35, 0.90, 0.07 m) in the S-5 car. A separate live x64 Arcade run on the wet course reached the mirrored car and lamp draws. A 38-second x64 run of the stock two-car Grand Valley recording (`demo/replay_demo01`) also reached director cuts, captured a frame and exited normally.
 
-Run the comparison on a KMS console with GDB, Python 3, Pillow, and the Vulkan validation layer for both architectures. Supply the directory containing the US v1.10 disc-image installation marker. The runner uses a clean copy of the marker so loose replacement files cannot override the recording. Pass `--output` with a new directory to keep raw buffers, PNGs and logs. The default run checks all three reflection resolutions. Use `--detail normal`, `--detail half` or `--detail full` for a single setting. To play the wet recording interactively, use the final command.
+Run the comparison on a KMS console with GDB, Python 3, Pillow and the native Vulkan validation layer. Supply the directory containing the US v1.10 disc-image installation marker. The runner uses a clean copy of the marker so loose replacement files cannot override the recording. Pass `--output` with a new directory to keep raw buffers, PNGs and logs. The default run checks all three reflection resolutions. Use `--detail normal`, `--detail half` or `--detail full` for a single setting. To play the wet recording interactively, use the final command.
 
 ```sh
-cmake --build --preset linux --target gt3pc_vk replay_camera_test
 cmake --build --preset linux-x64-game --target gt3pc_vk replay_camera_test
-python3 tools/verify_x64_replay.py /path/to/installed-game
+python3 tools/verify_x64_replay.py --reference /path/to/reference/build/linux-x64-game/bin/gt3pc_vk /path/to/installed-game
 build/linux-x64-game/bin/gt3pc_vk --data /path/to/installed-game --new-game --test-replay demo/L0S0005
 ```
 
@@ -420,8 +415,8 @@ On each replay run, the test compares the 640×448 RGBA scene before reflections
 Run on a KMS console with the two game builds, GDB, Pillow and Vulkan validation. By default the runner creates a disposable x64 Arcade recording and checks the original reflection setting at both tick rates. Use `--detail half` or `--detail full` for another resolution. Use `--recording` to play the same saved input again. The runner uses isolated settings and save directories throughout.
 
 ```sh
-python3 tools/verify_x64_reverse.py /path/to/installed-game --output /tmp/gt3-reverse
-python3 tools/verify_x64_reverse.py /path/to/installed-game --detail full --recording /tmp/gt3-reverse/live/recording.bin
+python3 tools/verify_x64_reverse.py --reference /path/to/reference/build/linux-x64-game/bin/gt3pc_vk /path/to/installed-game --output /tmp/gt3-reverse
+python3 tools/verify_x64_reverse.py --reference /path/to/reference/build/linux-x64-game/bin/gt3pc_vk /path/to/installed-game --detail full --recording /tmp/gt3-reverse/live/recording.bin
 ```
 
 ### 2026-12-02 — textures, palettes and fonts
@@ -441,18 +436,18 @@ Two fixes affect the rendered text. Selecting another palette on an open face no
 
 The extended capture also exposed an exit race. The music worker could append to a sound queue while the main thread destroyed it. The queue now has the same process lifetime as the Linux game workers. Both architectures closed normally after the bitmap and replacement runs. The S-5 regression at normal reflection resolution matched all 21 scene buffers around both camera cuts.
 
-Build the two game presets and the x64 component preset. To repeat the comparisons on a KMS console with GDB and Pillow, build the i686 texture tool and supply the disc installation and its extracted volume. The two optional font arguments enable the replacement pass.
+Build the game and the x64 component preset in each checkout. Supply the disc installation and its extracted volume on a KMS console with GDB and Pillow. The two optional font arguments enable the replacement pass.
 
 ```sh
-cmake -S tools/texdump -B build/texdump-i686 -G Ninja -DCMAKE_CXX_FLAGS=-m32 -DCMAKE_BUILD_TYPE=Release
-cmake --build build/texdump-i686
-python3 tools/verify_x64_textures.py /path/to/installed-game /path/to/GT3.VOL \
+cmake --build --preset linux-x64 --target texdump
+python3 tools/verify_x64_textures.py --reference /path/to/reference/build/linux-x64-game/bin/gt3pc_vk \
+  --reference-texdump /path/to/reference/build/linux-x64/bin/texdump /path/to/installed-game /path/to/GT3.VOL \
   --latin-font /path/to/DejaVuSans.ttf --kanji-font /path/to/NotoSansCJK-Regular.ttc
 ```
 
 ### 2026-12-02 — standalone Vulkan packages
 
-The Linux build retired the DXVK renderer and its vkd3d shader compiler. Both architectures now install `gt3pc_vk`, the `gt3launcher` disc installer and a relative `gt3pc` symlink for existing shortcuts. Each package includes the 18 compiled Vulkan shaders and its architecture's SDL3 and FFmpeg shared libraries. [Linux install rules](cmake/linux-install.cmake)
+The Linux build retired the DXVK renderer and its vkd3d shader compiler. Both architectures then installed `gt3pc_vk`, the `gt3launcher` disc installer and a relative `gt3pc` symlink for existing shortcuts. Each package included the 18 compiled Vulkan shaders and its architecture's SDL3 and FFmpeg shared libraries. [Linux install rules](cmake/linux-install.cmake)
 
 Installed each build into a separate prefix. On the RX 9070 XT, the installed `gt3pc --renderer-test` passed GPU readback on x64 and i686. The installed `gt3launcher --disc … --play` mounted US disc PBPX-95503 v1.10, entered the game and exited normally on both. The loader resolved SDL3 and the FFmpeg libraries from the corresponding install prefix.
 
@@ -485,10 +480,10 @@ The replay built nine dial packets across its HUD objects. Seven HUD framebuffer
 
 Both game builds passed all thirteen CTests, and the x64 component build passed nine. Replaying wet Route 5 at normal reflection resolution after these changes produced 21 matching scene buffers, including the frames immediately before and after camera cuts 302 and 663.
 
-Build the two full game presets. Run the live comparison on a KMS console with GDB, Pillow and the US v1.10 disc installation. The optional output directory keeps the RGBA buffers, normalized packet fingerprints and debugger logs. [Replay comparison](tools/verify_x64_wheels.py)
+Build the x64 game in each checkout. Run the live comparison on a KMS console with GDB, Pillow and the US v1.10 disc installation. The optional output directory keeps the RGBA buffers, normalized packet fingerprints and debugger logs. [Replay comparison](tools/verify_x64_wheels.py)
 
 ```sh
-python3 tools/verify_x64_wheels.py /path/to/installed-game --output /tmp/gt3-s8-wheels
+python3 tools/verify_x64_wheels.py --reference /path/to/reference/build/linux-x64-game/bin/gt3pc_vk /path/to/installed-game --output /tmp/gt3-s8-wheels
 ```
 
 ### Retail software-renderer comparison
@@ -533,11 +528,28 @@ The European disc identifies itself as SCES-50294, version 1.00, with PAL video 
 
 **Retail timing and framing.** PCSX2 2.8.2 booted the same ISO (ELF CRC `B590CE04`) with its software GS renderer. It reported 640×512 interlaced at 50 Hz. A 284-frame lossless capture was tagged 50/1 fps. The native game advanced 599–601 simulation ticks per 10 seconds in the settled Arcade race on a 60 Hz display. The retail first-boot language screen offered all five languages. The native game defaulted to English (UK) and accepted the other four through its language setting.
 
-The English title screens placed the yellow Arcade Mode lettering at the same bounds (x 264–385 and y 312–331) after box-filtering the native 720×540 image to the reference's 640×512. The white copyright lettering differed by one pixel at the right edge. The moving background was excluded. A matched PAL race recording is still needed to measure replay speed, later camera cuts, and wet-road framing against retail.
+The English title screens placed the yellow Arcade Mode lettering at the same bounds (x 264–385 and y 312–331) after box-filtering the native 720×540 image to the reference's 640×512. The white copyright lettering differed by one pixel at the right edge. The moving background was excluded. The R-2 comparison below measures camera timing on a dry course. PAL wet-road framing and timing over a complete lap remain open.
 
 The native launcher uses the disc serial to select data. Both regions enter the same compiled `gt3_main` and the scheduler uses a nominal vblank period of 1001/60000 seconds. The dynamics code advances the running race clock by 50 thirds of a millisecond per update. A 50 Hz display mode alone would leave those timing assumptions in place. Compare elapsed race time, car position and camera transitions at matching points on the retail recording before changing the simulation rate. [Linux entry point](src/main/linux_main.cpp) · [Scheduler](src/platform/scheduler.cpp) · [Race clock](src/game/race/dynamics/T308_race_progress.cpp)
 
-To repeat the asset tests, extract `GT3.VOL` from SCES-50294 and register the disc with the launcher. Use `--release pal-v1.00` with the disc, model, texture, S-5 and S-8 comparison runners. The texture and replay runners copy the install marker into a private folder so the recordings come from the disc. [Disc and media](tools/verify_x64_disc.py) · [Models](tools/verify_x64_models.py) · [Textures](tools/verify_x64_textures.py) · [S-5](tools/verify_x64_replay.py) · [S-8](tools/verify_x64_wheels.py)
+**Race-menu Demo comparison, 2026-12-03.** The x64 KMS build at `af89e8b` and PCSX2 2.8.2's software GS played the PAL Smokey Mountain R-2 demonstration. PCSX2 started from a state at the license menu on the European disc. A debugger opened the same event on native. Both runs selected **Demo** with a controller or keyboard. The real-time measurements used the normal game clocks. PCSX2 recorded one lossless frame per 50 Hz field.
+
+| Successive R-2 camera cuts | PCSX2 field interval | PCSX2 elapsed | Native with installed demos, 640×480/60 Hz |
+| --- | ---: | ---: | ---: |
+| First to second | 372–565 | 3.860 s | 3.854 s |
+| Second to third | 565–704 | 2.780 s | 2.720 s |
+
+Both recordings held a close-up of the Corolla after the third cut. The front wheel and headlight filled the PCSX2 view. The native shot showed the rear wheel and the door. Dust was visible around the native wheels as the car passed the Peugeot sign. From the first cut to the return of the menu, native took about 41.2 seconds and PCSX2 took 36.9 seconds. These endpoints use entry to the native menu routine and the first visible PCSX2 menu field. The launcher supplies its own R-2 input recording (8,064 bytes). The disc's plain and PAL-suffixed files are 8,576 and 8,000 bytes respectively. Supplying the PAL-suffixed file to the native menu in isolation changed the later shots and return time again. A single change to playback speed cannot account for those differences. [Launcher demo installation](src/launcher/install.cpp)
+
+**Title-screen rally attract.** Letting the PAL title sit idle started the Subaru and Mitsubishi rally sequence on both systems. Both directors selected the camera facing the Citroën banner. At 0.4 and 2.0 seconds after the cut, both cars were visible in the PCSX2 software capture. Dark dust obscured both cars in the native capture. PCSX2 showed this shot in near-monochrome and returned to colour on the next shot. Native chose a colour treatment. The director randomizes colour and frame effects at cuts. [Replay camera effects](src/game/camera/T390_camera_mode1.cpp)
+
+The game reuses one GS depth-buffer address for the 640×448 scene and a 64×64 effects buffer. When the dust pass copied the scene depth, Vulkan sampled the last-bound 64×64 buffer. Its depth was zero throughout, so dust behind either car could cover the body. Vulkan now uses the GS texture pitch and dimensions to find the matching depth buffer at that address. A GPU regression writes distinct depths to two buffers sharing an address and checks which one the texture copy reads. [Vulkan depth selection](src/engine/pgl/vulkan/targets.cpp) · [GPU regression](tools/vulkan/effects.cpp)
+
+With the camera seed fixed and one simulation tick per draw, the old and corrected builds emitted byte-identical dust draw packets at all six checkpoints, 135–315 ticks after the first particle. In the corrected banner shot both cars remain visible as they approach, with dust trailing behind them, as in the PCSX2 software recording. A separate run from the PAL title screen exercised FSR Performance at 1920×1080 input and 3840×2160/120 Hz KMS output. The installed Smokey Mountain R-2 race-menu Demo also played through to the menu. Its first two camera-cut intervals were 3.852 and 2.720 seconds with the fix.
+
+On the US S-5 wet race, the first two cuts remained 361 NTSC fields apart in the existing PCSX2 recording. Selecting Demo on native at 3840×2160/120 Hz with 2× MSAA and full reflections put those cuts 6.026 seconds apart by the monotonic clock (6.023 seconds in PCSX2). An independent 640×480 fixed-tick run toggled replay depth of field. Turning it off changed the native post-effect field by 0.45–2.43 levels per 8-bit RGB channel across seven checkpoints. The matched PCSX2 images retained differences in both settings. [US replay comparison](tools/verify_pcsx2_replay.py)
+
+To repeat the asset tests, extract `GT3.VOL` from SCES-50294 and register the disc with the launcher. Use `--release pal-v1.00` with the reference-build arguments in the disc, model, texture, S-5 and S-8 examples above. The texture and replay runners copy the install marker into a private folder so the recordings come from the disc. [Disc and media](tools/verify_x64_disc.py) · [Models](tools/verify_x64_models.py) · [Textures](tools/verify_x64_textures.py) · [S-5](tools/verify_x64_replay.py) · [S-8](tools/verify_x64_wheels.py)
 
 ### PAL sector-time car icons on Linux Vulkan
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare retail textures, palettes, disc fonts and optional replacements on i686 and x64 Linux."""
+"""Compare retail textures, palettes, disc fonts and optional replacements across Linux builds."""
 import argparse
 import struct
 import subprocess
@@ -235,9 +235,9 @@ def different_pixels(a, b):
 
 def compare(output, keep, bitmap=None):
     def read(name):
-        a, b = [(output / arch / (name + '.rgba')).read_bytes() for arch in ('i686', 'x64')]
+        a, b = [(output / label / (name + '.rgba')).read_bytes() for label in ('reference', 'candidate')]
         if len(a) != SIZE[0]*SIZE[1]*4 or a != b:
-            raise ValueError(f'{name}: different or incomplete i686 and x64 framebuffers')
+            raise ValueError(f'{name}: different or incomplete reference and candidate framebuffers')
         im = Image.frombytes('RGBA', SIZE, a)
         if keep:
             im.convert('RGB').save(output / (name + '.png'))
@@ -318,8 +318,8 @@ def check_packs(volume, texdumps):
             pack.write_bytes(data)
             count, = struct.unpack_from('<I', data, 8)
             outputs = []
-            for arch, exe in zip(('i686', 'x64'), texdumps):
-                directory = root / arch
+            for label, exe in zip(('reference', 'candidate'), texdumps):
+                directory = root / label
                 subprocess.run([exe, 'imgs', pack, directory, '--raw-alpha'], check=True,
                                stdout=subprocess.DEVNULL)
                 outputs.append({p.name: p for p in directory.glob('*.png')})
@@ -328,7 +328,7 @@ def check_packs(volume, texdumps):
                 raise ValueError(f'{name}: expected {count} named images, got {len(a)} and {len(b)}')
             for filename in a:
                 if a[filename].read_bytes() != b[filename].read_bytes():
-                    raise ValueError(f'{name}/{filename}: i686 and x64 PNGs differ')
+                    raise ValueError(f'{name}/{filename}: reference and candidate PNGs differ')
             num_packs += 1
             num_images += count
     if num_packs != 23:
@@ -352,8 +352,8 @@ def check_kanji(volume, texdumps):
         font.write_bytes(data)
         for palette in (0, 1):
             sheets = []
-            for arch, exe in zip(('i686', 'x64'), texdumps):
-                dest = root / arch
+            for label, exe in zip(('reference', 'candidate'), texdumps):
+                dest = root / label
                 subprocess.run([exe, 'kanji', font, dest, '0', '--raw-alpha', '--palette', str(palette)],
                                check=True, stdout=subprocess.DEVNULL)
                 sheets.append((dest / f'system_kf_pal{palette}.png').read_bytes())
@@ -378,10 +378,10 @@ def main():
     parser.add_argument('install', type=Path, help='disc-image installation')
     parser.add_argument('volume', type=Path, help='extracted GT3.VOL from the same disc')
     parser.add_argument('--release', choices=('us-v1.10', 'pal-v1.00'), default='us-v1.10')
-    parser.add_argument('--reference', type=Path, default=Path('build/linux/bin/gt3pc_vk'))
+    parser.add_argument('--reference', type=Path, required=True, help='reference gt3pc_vk executable')
     parser.add_argument('--candidate', type=Path, default=Path('build/linux-x64-game/bin/gt3pc_vk'))
-    parser.add_argument('--texdump32', type=Path, default=Path('build/texdump-i686/texdump'))
-    parser.add_argument('--texdump64', type=Path, default=Path('build/linux-x64/bin/texdump'))
+    parser.add_argument('--reference-texdump', type=Path, required=True, help='texdump from the reference build')
+    parser.add_argument('--candidate-texdump', type=Path, default=Path('build/linux-x64/bin/texdump'))
     parser.add_argument('--latin-font', type=Path, help='also test this TrueType/OpenType Latin replacement')
     parser.add_argument('--kanji-font', type=Path, help='Japanese replacement to exercise with --latin-font')
     parser.add_argument('--output', type=Path, help='keep buffers and logs in a new directory')
@@ -395,12 +395,12 @@ def main():
         copyfile(args.install / 'gt3pc_install.txt', disc / 'gt3pc_install.txt')
         output = args.output.resolve() if args.output else root / 'captures'
         volume = Volume(args.volume)
-        texdumps = [args.texdump32.resolve(), args.texdump64.resolve()]
+        texdumps = [args.reference_texdump.resolve(), args.candidate_texdump.resolve()]
         check_packs(volume, texdumps)
         check_kanji(volume, texdumps)
-        for arch, exe in [('i686', args.reference), ('x64', args.candidate)]:
-            print(f'Drawing disc textures and fonts on {arch} ...', flush=True)
-            capture(exe.resolve(), disc, output / arch, volume, release=args.release)
+        for label, exe in [('reference', args.reference), ('candidate', args.candidate)]:
+            print(f'Drawing disc textures and fonts on {label} ...', flush=True)
+            capture(exe.resolve(), disc, output / label, volume, release=args.release)
         bitmap = compare(output, bool(args.output))
         if args.latin_font:
             for folder, name, font in (('system', 'default', args.latin_font), ('menu', 'default', args.latin_font),
@@ -408,9 +408,9 @@ def main():
                 dest = disc / 'font' / folder
                 dest.mkdir(parents=True, exist_ok=True)
                 copyfile(font, dest / (name + font.suffix.lower()))
-            for arch, exe in [('i686', args.reference), ('x64', args.candidate)]:
-                print(f'Drawing replacement fonts on {arch} ...', flush=True)
-                capture(exe.resolve(), disc, output / 'vector' / arch, volume, vector=True, release=args.release)
+            for label, exe in [('reference', args.reference), ('candidate', args.candidate)]:
+                print(f'Drawing replacement fonts on {label} ...', flush=True)
+                capture(exe.resolve(), disc, output / 'vector' / label, volume, vector=True, release=args.release)
             compare(output / 'vector', bool(args.output), bitmap)
 
 

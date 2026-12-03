@@ -3,11 +3,8 @@
   "configurePresets": [
     {
       "name": "linux",
-      "displayName": "Native Linux (32-bit x86)",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/linux",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-x86.cmake",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
+      "displayName": "Native Linux game",
+      "inherits": "linux-x64-game"
     },
     {
       "name": "linux-x64",
@@ -24,8 +21,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "CMAKE_C_COMPILER": "clang",
-        "CMAKE_CXX_COMPILER": "clang++",
-        "GT3PC_X64_GAME": "ON"
+        "CMAKE_CXX_COMPILER": "clang++"
       }
     }
   ],

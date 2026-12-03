@@ -3,7 +3,7 @@ include(${GT3PC_ROOT}/cmake/linux-fetch.cmake)
 gt3_linux_fetch(SDL3-source
     https://github.com/libsdl-org/SDL/releases/download/release-3.2.26/SDL3-3.2.26.tar.gz
     dad488474a51a0b01d547cd2834893d6299328d2e30f479a3564088b5476bae2 CMakeLists.txt)
-# Keep the pinned download pristine and isolate parallel architecture builds.
+# Keep the pinned download pristine when applying the KMS patch.
 set(kms_patch "${CMAKE_CURRENT_LIST_DIR}/patches/sdl3-kms-refresh.patch")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${kms_patch}")
 file(SHA256 "${kms_patch}" patch_hash)
@@ -23,12 +23,7 @@ set(SDL_TESTS OFF CACHE BOOL "" FORCE)
 set(SDL_KMSDRM ON CACHE BOOL "" FORCE)
 set(SDL_UNIX_CONSOLE_BUILD ON CACHE BOOL "" FORCE)
 set(SDL_X11 OFF CACHE BOOL "" FORCE)
-if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-    set(wayland_default ON)
-else()
-    set(wayland_default OFF)
-endif()
-option(GT3PC_WAYLAND "Include the native Wayland desktop backend" ${wayland_default})
+option(GT3PC_WAYLAND "Include the native Wayland desktop backend" ON)
 set(SDL_WAYLAND ${GT3PC_WAYLAND} CACHE BOOL "" FORCE)
 set(SDL_OFFSCREEN OFF CACHE BOOL "" FORCE)
 set(SDL_DUMMYVIDEO OFF CACHE BOOL "" FORCE)

@@ -1,4 +1,4 @@
-/* Reserve the same test addresses at ELF load time on i686 and x86-64.
+/* Reserve the same test addresses at ELF load time across builds.
    NOLOAD reserves virtual space without adding asset-sized data to the binary. */
 SECTIONS
 {

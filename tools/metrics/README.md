@@ -5,7 +5,7 @@ exporter serves Prometheus text on **127.0.0.1:9470/metrics**; Grafana reads
 Prometheus. No HTTP server or network thread runs inside the game.
 
 ```sh
-GT3PC_METRICS_FILE=/tmp/gt3pc-metrics.json build/linux/bin/gt3pc_vk
+GT3PC_METRICS_FILE=/tmp/gt3pc-metrics.json build/linux-x64-game/bin/gt3pc_vk
 python3 tools/metrics/gt3-exporter.py --snapshot /tmp/gt3pc-metrics.json
 ```
 

@@ -37,6 +37,29 @@ RenderTarget *TargetStore::peek(uint32_t base,bool depth)const
 {
     auto found=targets_.find((base&0x3fff)|(depth?0x4000:0));return found==targets_.end()?nullptr:found->second.get();
 }
+RenderTarget &TargetStore::depth_texture_view(RenderTarget &active,uint32_t fbw,VkExtent2D textureSize)
+{
+    // TEX0 declares the GS pitch and rounds the logical dimensions up to powers
+    // of two. The last attachment at this address may be a much smaller effect
+    // buffer. Sample the matching scene without changing the bound variant.
+    auto matches=[&](const RenderTarget &target){
+        auto size=target.gsExtent;
+        return target.gsFbw==fbw &&
+               size.width<=textureSize.width && size.width*2>textureSize.width &&
+               size.height<=textureSize.height && size.height*2>textureSize.height;
+    };
+    if(matches(active))return active;
+    const uint32_t key=active.base|0x4000;
+    RenderTarget *newest=nullptr;
+    for(auto it=variants_.lower_bound({key,0,0});it!=variants_.end() && std::get<0>(it->first)==key;++it){
+        auto &candidate=*it->second;
+        if(!candidate.freedAt && matches(candidate) && (!newest || candidate.generation>newest->generation))
+            newest=&candidate;
+    }
+    if(!newest)return active;
+    newest->lastUse=frame_;
+    return *newest;
+}
 RenderTarget &TargetStore::get(uint32_t base,VkExtent2D logical,bool depth,float detailX,float detailY)
 {
     return acquire(base,logical,extent_for(logical,detailX,detailY),depth);

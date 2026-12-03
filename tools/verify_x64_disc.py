@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the Linux i686 and x64 game loaders, sound mixer and PSS decoder on a retail GT3.VOL."""
+"""Compare the game loaders, sound mixer and PSS decoder from two Linux builds on a retail GT3.VOL."""
 import argparse
 import csv
 import hashlib
@@ -72,7 +72,7 @@ def verify(vol_path, bins, work, release='us-v1.10'):
     course_region = 'UK' if pal else 'US'
     names = [p for p, _, typ, *_ in vol.walk() if typ != 1]
     inputs = work / 'inputs'
-    outputs = [work / 'i686', work / 'x64']
+    outputs = [work / 'reference', work / 'candidate']
     for d in outputs:
         d.mkdir()
 
@@ -176,7 +176,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('volume', type=Path)
     ap.add_argument('--release', choices=('us-v1.10', 'pal-v1.00'), default='us-v1.10')
-    ap.add_argument('--reference', type=Path, default=Path('build/linux/bin'))
+    ap.add_argument('--reference', type=Path, required=True, help='reference bin directory with disc_layout_test, sndgame and pssdump')
     ap.add_argument('--candidate', type=Path, default=Path('build/linux-x64-game/bin'))
     args = ap.parse_args()
     with tempfile.TemporaryDirectory(prefix='gt3-disc-') as temp:
