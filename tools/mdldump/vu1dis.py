@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """vu1dis.py - disassembler for GT3's VU1 microcode (g_gsVu1Microcode).
 
-The microcode is the initialiser of g_gsVu1Microcode in the decomp
-(src/engine/pgl/vu1_microcode.inc): 0x3DA8 bytes, XOR-scrambled with the low
-byte of successive values of the LCG of gs_driver.c (lcg_rand 0x0025A1B8:
-state = state * 0x5D588B65 + 1, initial state 0x32277070); gfx_init
-(0x00250820) unscrambles it in place and uploads it to VU1 micro memory 0.
+The original game stores its VU1 program in CORE.GT3 on the disc. The native
+renderer implements the operations in C++ and shaders. This tool reads a local
+copy when a developer wants the original disassembly.
 
 A VU instruction is 64 bits: the lower instruction in bits 0..31, the upper
 in bits 32..63.  Addresses below are instruction indices (VIF MSCAL / ITOP
@@ -13,23 +11,68 @@ units: byte address / 8).  The opcode tables follow the field layout of the
 VU instruction set (upper: OP 0..5, FD 6..10, FS 11..15, FT 16..20, dest
 21..24 = w z y x, flags I E M D T in 31..27; lower: OP 25..31).
 
-  python vu1dis.py [--inc path/vu1_microcode.inc] [--bin out.bin] [-o listing.txt]
+  python vu1dis.py --disc game.iso -o build/vu1-listing.txt
+  python vu1dis.py --core /path/to/CORE.GT3
 """
 import argparse
-import os
+import hashlib
+from pathlib import Path
 import re
 import struct
+import subprocess
 import sys
+import zlib
 
-DEFAULT_INC = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'decomp',
-                           'core_gt3enhanced', 'src', 'engine', 'pgl', 'vu1_microcode.inc')
+# Offsets within the inflated CORE.GT3 body, indexed by its declared size.
+# The payload checksum also identifies the program if a modified core has the same size.
+CORE_OFFSETS = {
+    0x2532F7: 0x1F7554,  # US PBPX-95503 v1.10
+    0x254C97: 0x1F8B94,  # PAL SCES-50294
+}
+PROGRAM_SIZE = 0x3DA8
+STORED_SHA256 = 'f3be431ef5e6b8db9dc58bfc35c81e439fa185da1f98709156590c4fbd520e34'
 
 
-def load_microcode(inc_path):
-    """Bytes of the .inc initialiser, unscrambled."""
-    text = open(inc_path, encoding='utf-8').read()
-    text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
-    data = bytearray(int(x, 16) for x in re.findall(r'0x([0-9A-Fa-f]{2})\b', text))
+def read_core(stream):
+    header = stream.read(6)
+    if len(header) != 6:
+        raise ValueError('missing CORE.GT3 header')
+    size = struct.unpack_from('<I', header, 2)[0]
+    if size not in CORE_OFFSETS:
+        raise ValueError('unrecognized CORE.GT3 revision (supported: PAL SCES-50294 and US PBPX-95503 v1.10)')
+    inflater = zlib.decompressobj(-zlib.MAX_WBITS)
+    # Both retail compressed files are smaller than their declared output size.
+    body = inflater.decompress(stream.read(size), size + 1)
+    if len(body) != size or not inflater.eof:
+        raise ValueError('damaged or truncated CORE.GT3')
+    offset = CORE_OFFSETS[size]
+    program = body[offset:offset + PROGRAM_SIZE]
+    if hashlib.sha256(program).hexdigest() != STORED_SHA256:
+        raise ValueError('VU1 program checksum mismatch for this CORE.GT3')
+    return program
+
+
+def read_disc(path):
+    try:
+        reader = subprocess.Popen(['bsdtar', '-xqOf', path, 'CORE.GT3'], stdout=subprocess.PIPE)
+    except FileNotFoundError:
+        raise ValueError('reading an ISO requires bsdtar, or use --core with an extracted CORE.GT3') from None
+    with reader:
+        with reader.stdout as stream:
+            program = read_core(stream)
+        if reader.wait() != 0:
+            raise ValueError('failed to read CORE.GT3 from the disc image')
+    return program
+
+
+def read_initializer(path):
+    # Keep the explicit --inc input for developers with an external initializer.
+    text = re.sub(r'/\*.*?\*/', '', path.read_text(encoding='utf-8'), flags=re.S)
+    return bytes(int(x, 16) for x in re.findall(r'0x([0-9A-Fa-f]{2})\b', text))
+
+
+def unscramble(program):
+    data = bytearray(program)
     state = 0x32277070
     for i in range(len(data)):
         state = (state * 0x5D588B65 + 1) & 0xFFFFFFFF
@@ -347,12 +390,25 @@ ENTRIES = {
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--inc', default=DEFAULT_INC)
+    source = ap.add_mutually_exclusive_group(required=True)
+    source.add_argument('--disc', type=Path, metavar='ISO', help='GT3 disc image (uses bsdtar)')
+    source.add_argument('--core', type=Path, metavar='CORE.GT3', help='core extracted from the disc')
+    source.add_argument('--inc', type=Path, help='external C initializer')
     ap.add_argument('--bin', help='write the unscrambled microcode here')
     ap.add_argument('-o', '--out', help='listing file (default stdout)')
     a = ap.parse_args()
-    code = load_microcode(a.inc)
-    if len(code) != 0x3DA8:
+    try:
+        if a.disc:
+            program = read_disc(a.disc)
+        elif a.core:
+            with a.core.open('rb') as stream:
+                program = read_core(stream)
+        else:
+            program = read_initializer(a.inc)
+    except (OSError, ValueError, zlib.error) as exc:
+        ap.error(str(exc))
+    code = unscramble(program)
+    if len(code) != PROGRAM_SIZE:
         print('warning: %d bytes (expected 0x3DA8)' % len(code), file=sys.stderr)
     if a.bin:
         open(a.bin, 'wb').write(code)

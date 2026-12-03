@@ -377,6 +377,16 @@ Inside the plugin's folder is `engine.txt`, this allows you to set the mod's tit
 
 # Technical
 
+## Inspect the original VU1 program
+
+The VU1 disassembler can read a PAL (SCES-50294) or US v1.10 (PBPX-95503) disc image. The ISO command uses Python 3 and `bsdtar`.
+
+```sh
+python tools/mdldump/vu1dis.py --disc "path/to/game.iso" -o vu1-listing.txt
+```
+
+If you already extracted `CORE.GT3`, use `--core path/to/CORE.GT3`. The game build and runtime do not require a VU1 dump.
+
 ## File jumping + References in source code
 
 ### 1. Install the C/C++ extension in VS Code
