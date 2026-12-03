@@ -101,6 +101,8 @@ Existing ISO and CHD installations read the original recordings directly from th
 
 ### Vulkan renderer checks
 
+To inspect the original VU1 instructions, run `python3 tools/mdldump/vu1dis.py --disc /path/to/game.iso -o build/vu1-listing.txt`. The tool reads a PAL or US v1.10 ISO with `bsdtar`. Use `--core /path/to/CORE.GT3` with an already extracted file. The native game builds and runs without a VU1 dump.
+
 The direct Vulkan backend has a separate KMS test executable. Run it from the text console:
 
 ```sh

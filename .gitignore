@@ -6,6 +6,7 @@
 
 # The user's game data (never shipped)
 /gt3_disc/
+/src/engine/pgl/vu1_microcode.inc
 gt3.vol
 memcard1/
 memcard2/
