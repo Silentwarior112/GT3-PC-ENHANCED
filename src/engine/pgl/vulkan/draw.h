@@ -65,6 +65,10 @@ private:
     VkSampler sampler(SamplerState state);
     VkDescriptorPool descriptor_pool();
     VkDescriptorSet descriptor_set();
+    using DescriptorKey=std::tuple<VkBuffer,VkDeviceSize,VkBuffer,VkDeviceSize,VkImageView,VkImageView,VkImageView,VkSampler>;
+    VkDescriptorSet draw_descriptors(const DescriptorKey &key);
+    // Only used while recording. The frame pool owns the sets until its fence signals.
+    std::map<DescriptorKey,VkDescriptorSet> drawDescriptors_;
     void record(VkCommandBuffer commands,const PipelineState &state,const void *vertices,size_t vertexBytes,
                 size_t vertexCount,const void *constants,size_t constantBytes,const void *pixelConstants,size_t pixelBytes,
                 const Image &texture,const Image *destination,SamplerState sampler,

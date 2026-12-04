@@ -65,7 +65,7 @@ private:
     void fsr_resolve(const pglr::CmdFsrResolve &command);
 #endif
     struct TargetSize {int w=0,h=0;float detailX=1,detailY=1;};
-    struct Texture {Image image;gstex::Rect rect;uint64_t lastUse=0;};
+    struct Texture {Image image;gstex::Rect rect;uint64_t firstUse=0,lastUse=0;};
     struct Draw {
         pgl::gs::DrawState state;
         RenderTarget *color,*depth;
@@ -80,7 +80,8 @@ private:
     };
     std::optional<Draw> prepare(uint32_t prim,uint32_t flags=0);
     static void bound_vertices(Draw &draw,const std::vector<pglr::GsVtx> &vertices);
-    void passes(Draw &draw,const std::function<void(PipelineState,const pglr::CbPs &)> &submit);
+    void passes(Draw &draw,const std::function<void(PipelineState,const pglr::CbPs &)> &submit,
+                const VkRect2D *feedbackArea=nullptr);
     void write_register(uint32_t address,uint64_t value);
     void raw_register(uint32_t address,uint64_t value);
     void raw_vertex(uint16_t x,uint16_t y,uint32_t z,uint8_t fog,bool kick);
@@ -101,7 +102,8 @@ private:
     void tri16(const pglr::CmdTri16 &command);
     void model(const pglr::CmdModel &command, const pglr::CmdList &list);
     void vu1(const PglrVu1 &vu,uint32_t prim,const gt3vif::Vertex *vertices,size_t vertexCount,
-              const uint32_t *indices,size_t indexCount,const PglrModelPart *part=nullptr,int format=0,int layer=0);
+              const uint32_t *indices,size_t indexCount,const PglrModelPart *part=nullptr,int format=0,int layer=0,
+              const gt3vif::Batch *batch=nullptr);
     void upload(const pglr::CmdUpload &command);
     void uploaded(const gstex::Transfer &transfer);
     void written(RenderTarget &target,uint8_t channels=15,const VkRect2D *area=nullptr);

@@ -519,11 +519,49 @@ static bool check_block_upload(const Transfer &t, size_t bytes)
     return consumed == pixels;
 }
 
+static bool check_indexed_decode()
+{
+    TexSpace pixels(0x3ff8, 48), colors(0, 32);
+    for (unsigned y = 0; y < 64; ++y)
+        for (unsigned x = 0; x < 128; ++x)
+            pixels.write(PSMCT32, 0x3ff8, 2, x, y, (x + 137 * y) * 2654435761u);
+    for (uint32_t cpsm : {PSMCT32, PSMCT16}) {
+        for (unsigned i = 0; i < 256; ++i)
+            colors.write(cpsm, 0, 1, i & 15, i >> 4, i * 2654435761u);
+        for (uint32_t psm : {PSMT4, PSMT8}) {
+            Tex0 t{};
+            t.psm = psm; t.cpsm = cpsm; t.csa = 7; t.cld = 1;
+            ClutBuffer clut;
+            clut.load(colors, pgl_clut_load(t));
+            Texa alpha{};
+            alpha.ta0 = 31; alpha.ta1 = 127; alpha.aem = 1;
+            const ClutBuffer *palettes[] = {&clut, nullptr};
+            for (const ClutBuffer *palette : palettes) {
+                // Partial blocks, a page boundary, wrapped VRAM, absent blocks and row padding.
+                constexpr unsigned w = 147, h = 115, stride = w + 5;
+                std::vector<uint32_t> actual(stride * h, 0xdeadbeef), expected = actual;
+                decode_rect(pixels, t, 0x3ff8, 2, 5, 11, w, h, palette, alpha, actual.data(), stride);
+                for (unsigned y = 0; y < h; ++y)
+                    for (unsigned x = 0; x < w; ++x) {
+                        unsigned raw = pixels.read(psm, 0x3ff8, 2, x + 5, y + 11);
+                        expected[y * stride + x] = palette ? palette->lookup(t, raw, alpha) : raw * 0x01010101u;
+                    }
+                if (actual != expected) return false;
+            }
+        }
+    }
+    return true;
+}
+
 int cmd_selftest()
 {
     int r = layout_self_test();
     if (r != 0) {
         std::printf("layout self test FAILED (%d)\n", r);
+        return 1;
+    }
+    if (!check_indexed_decode()) {
+        std::printf("indexed block decode FAILED\n");
         return 1;
     }
     for (uint32_t psm : {PSMCT32, PSMZ32}) {

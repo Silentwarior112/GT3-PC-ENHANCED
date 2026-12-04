@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <stdexcept>
 
 namespace gt3vk {
@@ -57,9 +58,55 @@ void strip_indices(std::vector<uint32_t> &indices,unsigned first,unsigned count)
         indices.push_back(first+i-((i&1)?2:1));
     }
 }
+
+// DATE and destination-alpha blending sample the old target at the pixel
+// being drawn. Bound that read without changing the VU1 clipper or scissor.
+VkRect2D feedback_bounds(const gt3vif::Batch &batch, const pglr::CbVu1 &vs,
+                         VkExtent2D target, VkRect2D scissor)
+{
+    if (!batch.hasBounds) return scissor;
+    double lo[4]{}, hi[4]{};
+    for (unsigned c : {0u,1u,3u}) {
+        lo[c]=hi[c]=vs.C[3][c];
+        double magnitude=std::abs(lo[c]);
+        for (unsigned i=0; i<3; ++i) {
+            const double m=vs.C[i][c];
+            const double a=m*batch.bmin[i], b=m*batch.bmax[i];
+            lo[c]+=std::min(a,b);
+            hi[c]+=std::max(a,b);
+            magnitude+=std::max(std::abs(a),std::abs(b));
+        }
+        // Allow for the float transform and the six clip-space lerps.
+        if (!(magnitude<std::numeric_limits<float>::max()/4)) return scissor;
+        const double error=64*std::numeric_limits<float>::epsilon()*std::max(1.0,magnitude);
+        lo[c]-=error;
+        hi[c]+=error;
+    }
+    if (!(lo[3]>0)) return scissor;
+    VkRect2D result=scissor;
+    auto bound=[&](unsigned axis, unsigned extent, int32_t &start, uint32_t &size) {
+        const double scale=vs.ndcMap[2*axis], offset=vs.ndcMap[2*axis+1];
+        double a=scale*lo[axis], b=scale*hi[axis];
+        if (a>b) std::swap(a,b);
+        const double low=a/(a<0?lo[3]:hi[3]), high=b/(b>0?lo[3]:hi[3]);
+        if (!(std::max(std::abs(a),std::abs(b))+(1+std::abs(offset))*hi[3]<std::numeric_limits<float>::max()/2 &&
+              std::isfinite(low) && std::isfinite(high))) return;
+        // Include projection/viewport rounding and raster subpixel snapping.
+        const double slack=2+16*std::numeric_limits<float>::epsilon()*extent*
+                              (1+std::abs(offset)+std::max(std::abs(low),std::abs(high)));
+        const int end=start+size;
+        const double from=std::floor((low+offset)*extent*0.5-slack);
+        const double to=std::ceil((high+offset)*extent*0.5+slack);
+        start=static_cast<int32_t>(std::clamp(from,double(start),double(end)));
+        size=static_cast<uint32_t>(std::clamp(to,double(start),double(end))-start);
+    };
+    bound(0,target.width,result.offset.x,result.extent.width);
+    bound(1,target.height,result.offset.y,result.extent.height);
+    return result;
+}
 }
 void GsRenderer::vu1(const PglrVu1 &vu,uint32_t prim,const gt3vif::Vertex *vertices,size_t vertexCount,
-    const uint32_t *indices,size_t indexCount,const PglrModelPart *part,int format,int layer)
+    const uint32_t *indices,size_t indexCount,const PglrModelPart *part,int format,int layer,const gt3vif::Batch *batch)
 {
     if(!vu.prog || !indexCount)return;
     raw_register(0,prim);
@@ -91,12 +138,16 @@ void GsRenderer::vu1(const PglrVu1 &vu,uint32_t prim,const gt3vif::Vertex *verti
     const unsigned offset=vu.prog>=0x33e?vu.prog-0x33e:vu.prog-0x320;
     unsigned cull=offset==0x0a?1:offset==0x14?2:0;
     if((vu.viewScale[0]<0)!=(vu.viewScale[1]>0))if(cull)cull=3-cull;
+    VkRect2D feedback=draw->scissor;
+    if (batch && !draw->depthFrame && (state.date || (draw->ps.flags&pglr::PSF_BLEND_AD)) &&
+        format!=1 && format!=2 && vs.program!=pglr::VU1P_FLARE)
+        feedback=feedback_bounds(*batch,vs,draw->color->image.extent,draw->scissor);
     passes(*draw,[&](PipelineState pipeline,const pglr::CbPs &constants){
         auto ps=constants;ps.flags|=pglr::PSF_INST_RECT;pipeline.flat=!state.prim.iip;
         pipeline.cull=cull==1?VK_CULL_MODE_BACK_BIT:cull==2?VK_CULL_MODE_FRONT_BIT:VK_CULL_MODE_NONE;
         draw_.draw_vu1(context_.commands(),pipeline,vertices,vertexCount,indices,indexCount,vs,instance,ps,
             *draw->image,draw->destination,draw->sampler,flare);
-    });
+    },&feedback);
 }
 void GsRenderer::strip(const pglr::CmdStrip &command)
 {
@@ -185,7 +236,7 @@ void GsRenderer::model(const pglr::CmdModel &command, const pglr::CmdList &list)
         for(unsigned i=0;i<batch.indexCount;i++)indices[i]=mesh->indices[batch.firstIndex+i]-batch.firstVertex;
         auto prim=(batch.prim&~command.part.primMask)|(command.part.primAttr&command.part.primMask);
         vu1(command.vu,prim,mesh->vertices.data()+batch.firstVertex,batch.vertexCount,indices.data(),indices.size(),
-            &command.part,mesh->mode>>5,layer);
+            &command.part,mesh->mode>>5,layer,&batch);
     }
 }
 }

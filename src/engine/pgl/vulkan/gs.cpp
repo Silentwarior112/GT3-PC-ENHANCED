@@ -45,11 +45,23 @@ void GsRenderer::trim_textures()
 {
     constexpr uint64_t budget=128ull*1024*1024;
     if(textureBytes_<=budget && textures_.size()<=2048)return;
-    std::vector<decltype(textures_)::iterator> oldest;
-    for(auto entry=textures_.begin();entry!=textures_.end();++entry)oldest.push_back(entry);
-    std::sort(oldest.begin(),oldest.end(),[](auto a,auto b){return a->second.lastUse<b->second.lastUse;});
-    for(auto entry:oldest){
+    // Animated textures can fill the entry limit between two replay cuts.
+    // Give new entries two frames to find reuse, and retain the materials
+    // seen across multiple ticks. Within each group evict the oldest first.
+    struct Candidate {bool keep;uint64_t lastUse;decltype(textures_)::iterator entry;};
+    std::vector<Candidate> candidates;
+    candidates.reserve(textures_.size());
+    for(auto entry=textures_.begin();entry!=textures_.end();++entry){
+        const auto &t=entry->second;
+        bool keep=textureFrame_-t.lastUse<=2 || t.lastUse-t.firstUse>=8;
+        candidates.push_back({keep,t.lastUse,entry});
+    }
+    std::sort(candidates.begin(),candidates.end(),[](const Candidate &a,const Candidate &b){
+        return std::tie(a.keep,a.lastUse)<std::tie(b.keep,b.lastUse);
+    });
+    for(const auto &candidate:candidates){
         if(textureBytes_<=budget && textures_.size()<=2048)break;
+        auto entry=candidate.entry;
         auto &image=entry->second.image;textureBytes_-=uint64_t(image.extent.width)*image.extent.height*4;
         targets_.defer(image);textures_.erase(entry);
     }
@@ -149,7 +161,7 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
                     effect(decoded,Effect::Plane,&constants,sizeof(constants),copy,&pal);targets_.end_rendering();
                     image_barrier(context_.commands(),decoded.image,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
                     Texture entry;entry.image=std::exchange(decoded.image,{});entry.rect={0,0,entry.image.extent.width,entry.image.extent.height};
-                    found=textures_.emplace(key,entry).first;
+                    entry.firstUse=textureFrame_;found=textures_.emplace(key,entry).first;
                     textureBytes_+=uint64_t(entry.image.extent.width)*entry.image.extent.height*4;
                 }catch(...){targets_.end_rendering();targets_.defer(decoded.image);targets_.defer(pal);throw;}
                 targets_.defer(pal);
@@ -178,7 +190,7 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
         decoded.image=context_.create_image({r.w,r.h},VK_FORMAT_R8G8B8A8_UNORM,VK_IMAGE_USAGE_TRANSFER_DST_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
         try{draw_.upload_rgba(context_.commands(),decoded.image,(const uint8_t *)pixels.data());}
         catch(...){targets_.defer(decoded.image);throw;}
-        found=textures_.emplace(key,decoded).first;
+        decoded.firstUse=textureFrame_;found=textures_.emplace(key,decoded).first;
         textureBytes_+=uint64_t(r.w)*r.h*4;
     }
     found->second.lastUse=textureFrame_;
@@ -259,7 +271,8 @@ void GsRenderer::bound_vertices(Draw &draw,const std::vector<pglr::GsVtx> &verti
     r.offset.y=std::max(r.offset.y,(int)std::floor(y0*draw.scaleY)-1);
     r.extent={(unsigned)std::max(0,right-r.offset.x),(unsigned)std::max(0,bottom-r.offset.y)};
 }
-void GsRenderer::passes(Draw &draw,const std::function<void(PipelineState,const pglr::CbPs &)> &submit)
+void GsRenderer::passes(Draw &draw,const std::function<void(PipelineState,const pglr::CbPs &)> &submit,
+                        const VkRect2D *feedbackArea)
 {
     const auto &state=draw.state;
     if(!draw.scissor.extent.width || !draw.scissor.extent.height)return;
@@ -268,7 +281,7 @@ void GsRenderer::passes(Draw &draw,const std::function<void(PipelineState,const 
         // DATE and Ad equations with no Cd term read only the stored alpha.
         auto s=state.blend.selectors;
         bool readsRgb=ad && ((s&3)==1 || ((s>>2)&3)==1 || ((s>>6)&3)==1);
-        draw.destination=&targets_.sample(*draw.color,!readsRgb,&draw.scissor);
+        draw.destination=&targets_.sample(*draw.color,!readsRgb,feedbackArea?feedbackArea:&draw.scissor);
     }
     if(draw.depthFrame)targets_.bind_depth(*draw.color);else targets_.bind(*draw.color,draw.depth);
     viewport(context_.commands(),draw.color->image.extent,draw.scissor);

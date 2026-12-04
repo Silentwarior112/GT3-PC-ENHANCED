@@ -168,8 +168,7 @@ struct Batch {
     uint16_t nloop;         /* the GIF tag's NLOOP */
     uint32_t regs;          /* the GIF tag's REGS (low word) */
     uint32_t flags;         /* BATCH_* */
-    /* PC: its vertices' box (pos and pos2), filled by the renderer after the
-     * decode (pgl_models.cpp: where a draw lands on screen) */
+    /* Bounds of the decoded positions, including both morph endpoints. */
     float bmin[3], bmax[3];
     bool hasBounds;
     /* PC (2026-11-04): the least and greatest vertex alpha (rgba and rgba2)

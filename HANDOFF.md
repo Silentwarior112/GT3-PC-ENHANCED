@@ -1,0 +1,36 @@
+# Linux replay performance handoff
+
+The installed PAL launcher (`opentourist3-pal`) runs the optimized x86-64 Vulkan build. The renderer changes are in the working tree on top of `v0.1.1`. The published v0.1.1 AppImage predates them. The measurements below use the PAL disc on a Ryzen 7 9800X3D and Radeon RX 9070 XT, with a 3840×2160, 120 Hz KMS output.
+
+## What changed
+
+- The slow Seattle shot spent most of its GPU time in the 3D scene. Restricting framebuffer copies to the screen area a model can touch reduced the average copied area from 770 million to 44 million pixels per frame. Uncertain projections retain the full copy. The raster scissor and clipping shaders still draw the original geometry.
+- Reusing descriptors brought updates from 5,720 to 633 per frame in that shot. Tighter Vulkan barriers and skipping an unused CPU flare download let the CPU and GPU overlap more work. The flare query and the draws that consume it still use the same GPU result strip.
+- Overlapping textures now share hashes of unchanged GS blocks. Wet replay camera cuts also revealed that short-lived textures were evicting materials immediately before their next use. The new eviction order keeps the existing 128 MiB and 2,048-entry limits.
+- The Grand Valley camera cut near tick 282 spent 5.0 ms decoding 40 indexed textures. Resolving the address once per block row and expanding the palette once per texture brought the worst nearby frame from 20.41 to 14.50 ms.
+
+The slow Seattle shot improved from 39.6 to 89.0 FPS and the wet replay from 83.8 to 109.4 FPS with FSR Performance. The six-car Midfield stress case improved from 55.7 to 92.1 FPS with FSR Quality and 300% draw distance. The ten PAL attract entries had four frames over 16.67 ms in 22,732 measured frames. The longest was 17.39 ms. Grand Valley’s later shot near tick 1165 had two late frames and reproduced across runs. [Timing windows, percentiles, and settings](x64_port.md#replay-frame-times-on-4k-kms)
+
+## Verification and reproduction
+
+All 24 game CTest cases passed, including nine retail-reference regressions. The separate texture decoder regression also passed under AddressSanitizer and UBSan. Four physical KMS Vulkan checks passed with zero validation errors or warnings. The new mirrored model fixture checks destination alpha. Fixed-tick comparisons cover final pictures, FSR scene color, depth, motion vectors and the S-8 sun visibility strip. All 51 captures matched the previous renderer byte for byte on the installed build. They include 11 S-5 and Seattle screenshots, 36 FSR inputs across those scenes, two S-8 screenshots and two readbacks of the sun visibility strip.
+
+```sh
+cmake --preset linux-x64-game
+cmake --build --preset linux-x64-game
+ctest --test-dir build/linux-x64-game --output-on-failure
+cmake --preset linux-x64
+cmake --build build/linux-x64 --target texdump
+ctest --test-dir build/linux-x64 -R texture_decoder --output-on-failure
+```
+
+The local evidence is under `build/replay-performance/`. Each benchmark directory contains frame times, sampled GPU counters, settings, and a game log. From this checkout on a free KMS console, the following commands repeat two cases with the saved PAL settings and isolated benchmark saves. Each run uses a different output directory. The measurements include simulated audio with dummy output. The [retail replay regression instructions](README.md#retail-replay-regression) describe how to set up the PCSX2 comparison fixtures on another machine.
+
+```sh
+python build/replay-performance/measure.py handoff-seattle attract0 installed
+python build/replay-performance/measure.py handoff-wet attract3 installed
+```
+
+For the remaining Grand Valley dip, the local run directories are `gv2-repeat` (Vulkan call timings), `indexed-gv2-natural` (real-time repeat) and `final-slot-8` (installed build). Graphics utilization reached 100% in the sampled section. The last verified executable has SHA-256 `4797f709bc975e831a09147a5154e8b7555bd1996746fa9edc7fc48446d1de42`.
+
+The pre-install executable is at `build/replay-performance/preinstall-gt3pc_vk`. The installed candidate is `~/.local/bin/gt3pc_vk`. Hardware timing coverage is limited to this machine. The 120 Hz display exposes headroom above 60 FPS, and some camera angles still fall short of 120 FPS.

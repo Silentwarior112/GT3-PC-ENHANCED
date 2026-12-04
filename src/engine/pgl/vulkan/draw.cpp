@@ -55,8 +55,8 @@ void DrawRenderer::init(const std::vector<uint32_t> &vertex,const std::vector<ui
 {
     auto device=context_.device();vertex_=module(device,vertex);fragment_=module(device,fragment);
     VkDescriptorSetLayoutBinding bindings[]={
-        {0,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,1,VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_GEOMETRY_BIT,nullptr},
-        {4,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,1,VK_SHADER_STAGE_FRAGMENT_BIT,nullptr},
+        {0,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,1,VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_GEOMETRY_BIT,nullptr},
+        {4,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,1,VK_SHADER_STAGE_FRAGMENT_BIT,nullptr},
         {32,VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,1,VK_SHADER_STAGE_FRAGMENT_BIT,nullptr},
         {33,VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,1,VK_SHADER_STAGE_FRAGMENT_BIT,nullptr},
         {64,VK_DESCRIPTOR_TYPE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT,nullptr},
@@ -95,12 +95,13 @@ void DrawRenderer::init_depth(const std::vector<uint32_t> &copy,const std::vecto
 void DrawRenderer::begin_frame()
 {
     auto &frame=frames_[context_.frame_index()];
+    drawDescriptors_.clear();
     for(auto pool:frame.pools)check(vkResetDescriptorPool(context_.device(),pool,0),"reset frame descriptors");
     frame.pool=frame.sets=frame.chunk=0;frame.offset=0;
 }
 VkDescriptorPool DrawRenderer::descriptor_pool()
 {
-    VkDescriptorPoolSize sizes[]={{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,8192},{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,12288},
+    VkDescriptorPoolSize sizes[]={{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,8192},{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,12288},
         {VK_DESCRIPTOR_TYPE_SAMPLER,4096},{VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER,8192}};
     VkDescriptorPoolCreateInfo info{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};info.maxSets=4096;info.poolSizeCount=4;info.pPoolSizes=sizes;
     VkDescriptorPool pool;check(vkCreateDescriptorPool(context_.device(),&info,nullptr,&pool),"create frame descriptor pool");return pool;
@@ -117,8 +118,12 @@ VkDescriptorSet DrawRenderer::descriptor_set()
 DrawRenderer::Upload DrawRenderer::upload(size_t size,VkDeviceSize alignment)
 {
     auto &frame=frames_[context_.frame_index()];
-    auto aligned=(frame.offset+alignment-1)/alignment*alignment;
-    while(frame.chunk<frame.chunks.size() && aligned+size>frame.chunks[frame.chunk].size){++frame.chunk;frame.offset=aligned=0;}
+    auto aligned=(frame.offset+alignment-1)&~(alignment-1);
+    // Dynamic uniform offsets are 32-bit even when a large texture upload
+    // required a bigger staging chunk.
+    while(frame.chunk<frame.chunks.size() && (aligned>UINT32_MAX || aligned+size>frame.chunks[frame.chunk].size)){
+        ++frame.chunk;frame.offset=aligned=0;
+    }
     if(frame.chunk==frame.chunks.size()){
         auto capacity=std::max<VkDeviceSize>(8u<<20,size);
         frame.chunks.push_back(context_.create_buffer(capacity,
@@ -262,6 +267,30 @@ void DrawRenderer::draw_overlay(VkCommandBuffer commands,VkFormat format,const O
     const uint32_t dummy[4]{};PipelineState state;state.colorFormat=format;state.overlay=true;
     record(commands,state,vertices,count*sizeof(*vertices),count,dummy,sizeof(dummy),dummy,sizeof(dummy),dummyImage,nullptr,{});
 }
+VkDescriptorSet DrawRenderer::draw_descriptors(const DescriptorKey &key)
+{
+    auto [entry,inserted]=drawDescriptors_.try_emplace(key,VK_NULL_HANDLE);
+    if(!inserted)return entry->second;
+    const auto &[vs,vsBytes,ps,psBytes,texture,destination,vertexTexture,sampler]=key;
+    const VkDescriptorBufferInfo buffers[2]={{vs,0,vsBytes},{ps,0,psBytes}};
+    const VkDescriptorImageInfo images[3]={{VK_NULL_HANDLE,texture,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+        {VK_NULL_HANDLE,destination,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},{sampler,VK_NULL_HANDLE,VK_IMAGE_LAYOUT_UNDEFINED}};
+    const VkDescriptorImageInfo vertexImage{VK_NULL_HANDLE,vertexTexture,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    VkDescriptorSet set=descriptor_set();
+    VkWriteDescriptorSet writes[8]{};
+    for(auto &write:writes){write.sType=VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;write.dstSet=set;write.descriptorCount=1;}
+    writes[0].dstBinding=0;writes[0].descriptorType=VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;writes[0].pBufferInfo=&buffers[0];
+    writes[1].dstBinding=4;writes[1].descriptorType=VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;writes[1].pBufferInfo=&buffers[1];
+    writes[2].dstBinding=32;writes[2].descriptorType=VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;writes[2].pImageInfo=&images[0];
+    writes[3].dstBinding=33;writes[3].descriptorType=VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;writes[3].pImageInfo=&images[1];
+    writes[4].dstBinding=64;writes[4].descriptorType=VK_DESCRIPTOR_TYPE_SAMPLER;writes[4].pImageInfo=&images[2];
+    writes[5].dstBinding=96;writes[5].descriptorType=VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;writes[5].pImageInfo=&vertexImage;
+    writes[6].dstBinding=97;writes[6].descriptorType=VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER;writes[6].pTexelBufferView=&dummyUint_;
+    writes[7].dstBinding=98;writes[7].descriptorType=VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER;writes[7].pTexelBufferView=&dummyFloat_;
+    vkUpdateDescriptorSets(context_.device(),8,writes,0,nullptr);
+    entry->second=set;
+    return set;
+}
 void DrawRenderer::record(VkCommandBuffer commands,const PipelineState &state,const void *vertices,size_t vertexBytes,
     size_t vertexCount,const void *constants,size_t constantBytes,const void *pixels,size_t pixelBytes,
     const Image &texture,const Image *destination,SamplerState samplerState,
@@ -274,7 +303,7 @@ void DrawRenderer::record(VkCommandBuffer commands,const PipelineState &state,co
     // Copy handles/offsets before further uploads can grow the chunk vector.
     VkBuffer vb=vertexBytes?vertexData.buffer->buffer:VK_NULL_HANDLE;VkDeviceSize vertexOffset=vertexData.offset;
     auto vertexConstants=upload(constantBytes,alignment);memcpy(vertexConstants.data,constants,constantBytes);
-    VkDescriptorBufferInfo buffers[2]={{vertexConstants.buffer->buffer,vertexConstants.offset,constantBytes},{}};
+    const VkBuffer vsBuffer=vertexConstants.buffer->buffer;
     struct GsPixelConstants {pglr::CbPs base;uint32_t regionU,regionV,linear,pad;} gsPixel{};
     if(state.effect==Effect::None && !state.overlay){
         memcpy(&gsPixel.base,pixels,sizeof(gsPixel.base));
@@ -282,25 +311,11 @@ void DrawRenderer::record(VkCommandBuffer commands,const PipelineState &state,co
         pixels=&gsPixel;pixelBytes=sizeof(gsPixel);
     }
     auto pixelConstants=upload(pixelBytes,alignment);memcpy(pixelConstants.data,pixels,pixelBytes);
-    buffers[1]={pixelConstants.buffer->buffer,pixelConstants.offset,pixelBytes};
-    VkDescriptorSet set=descriptor_set();
-    VkDescriptorImageInfo images[3]={{VK_NULL_HANDLE,texture.view,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-        {VK_NULL_HANDLE,destination?destination->view:texture.view,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-        {sampler(samplerState),VK_NULL_HANDLE,VK_IMAGE_LAYOUT_UNDEFINED}};
-    VkDescriptorImageInfo vertexImage{VK_NULL_HANDLE,vertexTexture?vertexTexture->view:texture.view,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-    VkWriteDescriptorSet writes[8]{};
-    for(auto &write:writes){write.sType=VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;write.dstSet=set;write.descriptorCount=1;}
-    writes[0].dstBinding=0;writes[0].descriptorType=VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;writes[0].pBufferInfo=&buffers[0];
-    writes[1].dstBinding=4;writes[1].descriptorType=VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;writes[1].pBufferInfo=&buffers[1];
-    writes[2].dstBinding=32;writes[2].descriptorType=VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;writes[2].pImageInfo=&images[0];
-    writes[3].dstBinding=33;writes[3].descriptorType=VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;writes[3].pImageInfo=&images[1];
-    writes[4].dstBinding=64;writes[4].descriptorType=VK_DESCRIPTOR_TYPE_SAMPLER;writes[4].pImageInfo=&images[2];
-    writes[5].dstBinding=96;writes[5].descriptorType=VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;writes[5].pImageInfo=&vertexImage;
-    writes[6].dstBinding=97;writes[6].descriptorType=VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER;writes[6].pTexelBufferView=&dummyUint_;
-    writes[7].dstBinding=98;writes[7].descriptorType=VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER;writes[7].pTexelBufferView=&dummyFloat_;
-    vkUpdateDescriptorSets(context_.device(),8,writes,0,nullptr);
+    const uint32_t offsets[]={static_cast<uint32_t>(vertexConstants.offset),static_cast<uint32_t>(pixelConstants.offset)};
+    VkDescriptorSet set=draw_descriptors({vsBuffer,constantBytes,pixelConstants.buffer->buffer,pixelBytes,
+        texture.view,destination?destination->view:texture.view,vertexTexture?vertexTexture->view:texture.view,sampler(samplerState)});
     vkCmdBindPipeline(commands,VK_PIPELINE_BIND_POINT_GRAPHICS,pipeline(state));
-    vkCmdBindDescriptorSets(commands,VK_PIPELINE_BIND_POINT_GRAPHICS,layout_,0,1,&set,0,nullptr);
+    vkCmdBindDescriptorSets(commands,VK_PIPELINE_BIND_POINT_GRAPHICS,layout_,0,1,&set,2,offsets);
     if(vertexBytes)vkCmdBindVertexBuffers(commands,0,1,&vb,&vertexOffset);
     if(instance){
         auto data=upload(sizeof(*instance)+sizeof(uint32_t),4);memcpy(data.data,instance,sizeof(*instance));

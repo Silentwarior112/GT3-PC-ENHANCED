@@ -48,7 +48,8 @@ void GsRenderer::pfx_color(const pglr::CmdPfxColor &command)
 {
     targets_.end_rendering();auto source=targets_.find(command.src);if(!source)return;
     auto &target=targets_.get(command.dst,{(uint32_t)command.w,(uint32_t)command.h});
-    const auto &image=targets_.sample(*source);uint8_t pixels[256*4];
+    const auto &image=source==&target?targets_.sample(*source):targets_.sample_direct(*source);
+    uint8_t pixels[256*4];
     for(unsigned i=0;i<256;i++){memcpy(pixels+4*i,command.curve+3*i,3);pixels[4*i+3]=255;}
     auto curve=context_.create_image({256,1},VK_FORMAT_R8G8B8A8_UNORM,VK_IMAGE_USAGE_TRANSFER_DST_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
     try{
@@ -141,7 +142,7 @@ void GsRenderer::flare_query(const PglrFlareQuery &command)
     auto &target=targets_.get_native(command.resultBlock,{64,(uint32_t)command.resultH});
     const Image *depth=&white_;float scaleX=1,scaleY=1;
     if(command.ztest>=2){
-        auto &z=targets_.get(command.zBlock,{(uint32_t)command.frameW,(uint32_t)command.frameH},true);depth=&targets_.sample(z);
+        auto &z=targets_.get(command.zBlock,{(uint32_t)command.frameW,(uint32_t)command.frameH},true);depth=&targets_.sample_direct(z);
         scaleX=(float)z.image.extent.width/z.gsExtent.width;scaleY=(float)z.image.extent.height/z.gsExtent.height;
     }
     pglr::CbFlare constants{};constants.box[0]=command.box[0];constants.box[1]=command.box[1];
@@ -160,6 +161,7 @@ void GsRenderer::flare_query(const PglrFlareQuery &command)
     VkViewport vp{(float)x,(float)y+1,1,-1,0,1};VkRect2D scissor{{x,y},{1,1}};
     vkCmdSetViewport(context_.commands(),0,1,&vp);vkCmdSetScissor(context_.commands(),0,1,&scissor);
     PipelineState pipeline;pipeline.colorFormat=target.image.format;
-    draw_.draw_effect(context_.commands(),Effect::Flare,pipeline,&constants,sizeof(constants),*depth);written(target);
+    draw_.draw_effect(context_.commands(),Effect::Flare,pipeline,&constants,sizeof(constants),*depth);
+    written(target,15,&scissor);
 }
 }

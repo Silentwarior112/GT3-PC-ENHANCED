@@ -184,13 +184,15 @@ void pglr_readback_flare(void)
 void pglr_readback(uint32_t sbp, uint32_t sbw, uint32_t spsm, int sx, int sy, int w, int h, void *dst,
                    PglrReadbackFunc callback, uint32_t madr, uint32_t arg)
 {
-    CmdReadback *c = (CmdReadback *)g_rec->add(CMD_READBACK, sizeof(CmdReadback));
-    c->flags = g_nextReadbackFlare ? READBACK_FLARE : 0;
+    const bool flare = g_nextReadbackFlare;
     g_nextReadbackFlare = false;
-    /* PC: a readback the game reads (or calls back for) executes the frame
-     * at the kick (the flare strip's is read on the GPU, unless logged) */
-    if (!(c->flags & READBACK_FLARE) || callback != nullptr || flare_log(false))
-        g_frameReadback = true;
+    // Flare draws sample the result strip on the GPU. Only a callback or
+    // the diagnostic CPU copy needs to download it and wait for completion.
+    if (flare && !callback && !flare_log(false))
+        return;
+    CmdReadback *c = (CmdReadback *)g_rec->add(CMD_READBACK, sizeof(CmdReadback));
+    c->flags = flare ? READBACK_FLARE : 0;
+    g_frameReadback = true;
     c->sbp = sbp;
     c->sbw = sbw;
     c->spsm = spsm;

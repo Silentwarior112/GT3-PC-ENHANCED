@@ -2,6 +2,7 @@
 #pragma once
 #include "engine/pgl/native/gs_tex_decode.h"
 #include <array>
+#include <bitset>
 
 namespace gt3vk {
 using TextureKey=std::array<uint64_t,5>;
@@ -12,7 +13,7 @@ uint64_t palette_hash(const gstex::Tex0 &texture,const gstex::ClutBuffer &clut);
 class TexelHashCache {
 public:
     void wrote_block(unsigned block);
-    void reset() { resetRevision_ = ++revision_; }
+    void reset() { resetRevision_ = ++revision_; validBlocks_.reset(); }
     uint64_t get(const gstex::TexSpace &space, const gstex::Tex0 &texture, const gstex::Clamp &clamp);
     uint64_t hits() const { return hits_; }
     uint64_t misses() const { return misses_; }
@@ -24,6 +25,8 @@ private:
     };
     static constexpr unsigned blocksPerPage = 32;
     std::array<uint64_t, gstex::GS_MEM_BLOCKS / blocksPerPage> pages_{};
+    std::array<uint64_t, gstex::GS_MEM_BLOCKS> blockHashes_{};
+    std::bitset<gstex::GS_MEM_BLOCKS> validBlocks_;
     std::array<Entry, 256> entries_{};
     uint64_t revision_ = 1, resetRevision_ = 1, hits_ = 0, misses_ = 0;
 };

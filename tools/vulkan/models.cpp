@@ -69,6 +69,39 @@ bool overlay_pixels(gt3vk::GsRenderer &renderer, pglr::CmdModel draw, const std:
     renderer.model_loaded(packets[0]);
     return true;
 }
+// Prime the destination-alpha snapshot with a transparent target, then
+// change its alpha and read it again with an off-centre, mirrored model.
+bool model_feedback_pixels(gt3vk::GsRenderer &renderer, pglr::CmdModel draw)
+{
+    using namespace pglr;
+    namespace gs=pgl::gs;
+    CmdList list;
+    auto reg=[&](unsigned id,uint64_t value){
+        auto *r=static_cast<CmdRegs *>(list.add(CMD_REGS,sizeof(CmdRegs)));
+        *r={};r->mask=1ull<<id;r->reg[id]=value;
+    };
+    reg(gs::REG_FRAME,(5ull<<16)|(0x2400/32));
+    reg(gs::REG_ZBUF,1ull<<32);
+    draw.vu.viewCenter[0]=250;draw.vu.viewCenter[1]=38;
+    draw.vu.viewScale[0]=-16;draw.vu.viewScale[1]=10;
+    draw.vu.m[10]=0;
+    draw.part.primMask=gt3vif::PRIM_TME;draw.part.primAttr=0;
+    const uint64_t alphaSet=(1u<<14)|(1u<<15);
+    for(unsigned pass=0;pass<3;++pass){
+        reg(gs::REG_TEST,pass==1?0:alphaSet);
+        draw.part.light[0][0]=pass==1?0:1;
+        draw.part.light[0][1]=pass==1?1:0;
+        draw.part.light[0][2]=0;
+        *static_cast<CmdModel *>(list.add(CMD_MODEL,sizeof(draw)))=draw;
+    }
+    uint32_t pixel=0;
+    auto *read=static_cast<CmdReadback *>(list.add(CMD_READBACK,sizeof(CmdReadback)));
+    *read={0x2400,5,0,250,38,1,1,&pixel,nullptr,0,0,0};
+    renderer.execute(list);
+    const bool match=pixel==0x80000080;
+    fprintf(stderr,"Vulkan model destination alpha: %08x%s\n",pixel,match?"":" FAILED");
+    return match;
+}
 std::vector<uint8_t> model_commands(gt3vk::Context &context,bool &correct)
 {
     // A small VifModel in the original 32-bit file layout. Its packet
@@ -129,8 +162,10 @@ std::vector<uint8_t> model_commands(gt3vk::Context &context,bool &correct)
         draw->part.light[0][0]=0.5f;draw->part.light[0][1]=1;draw->part.light[0][2]=0.25f;draw->part.light[0][3]=1;
         for(auto &v:draw->part.light[1])v=255;
         renderer.execute(commands);
-        if (frame == 0)
+        if (frame == 0) {
             correct &= overlay_pixels(renderer, *draw, asset);
+            correct &= model_feedback_pixels(renderer,*draw);
+        }
         renderer.display(0);result=context.end_frame(true);
         auto size=context.extent();
         const int expected[4][3]={{127,0,0},{0,0,0},{0,0,63},{0,0,0}};

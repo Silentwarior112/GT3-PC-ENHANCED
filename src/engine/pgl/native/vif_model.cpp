@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <cstring>
 #include <algorithm>
+#include <cmath>
 
 namespace gt3vif {
 
@@ -333,6 +334,7 @@ void emitBatch(const VuImage &img, uint8_t mode, uint16_t tex, uint16_t partInde
     /* the vertices */
     uint32_t nv = std::min<uint32_t>(nloop, 64);
     bool unwritten = false;
+    b.hasBounds = nv != 0;
     for (uint32_t i = 0; i < nv; i++) {
         Vertex v = {};
         /* xyz */
@@ -377,6 +379,12 @@ void emitBatch(const VuImage &img, uint8_t mode, uint16_t tex, uint16_t partInde
         }
         if (!img.qwordWritten(VU_RGBA + i))
             unwritten = true;
+        for (int c = 0; c < 3; ++c) {
+            const float lo = std::min(v.pos[c], v.pos2[c]), hi = std::max(v.pos[c], v.pos2[c]);
+            b.bmin[c] = i ? std::min(b.bmin[c],lo) : lo;
+            b.bmax[c] = i ? std::max(b.bmax[c],hi) : hi;
+            b.hasBounds &= std::isfinite(v.pos[c]) && std::isfinite(v.pos2[c]);
+        }
         out.vertices.push_back(v);
     }
     if (unwritten) {

@@ -25,6 +25,7 @@ struct Image {
     VkImageAspectFlags aspect=VK_IMAGE_ASPECT_COLOR_BIT;
     VkExtent2D extent{};
     VkImageLayout layout=VK_IMAGE_LAYOUT_UNDEFINED;
+    VkPipelineStageFlags2 samplingStages=VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT|VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
 };
 
 // Record outside a rendering scope. Layout and access dependencies belong to
@@ -99,6 +100,7 @@ private:
     VkDevice device_=VK_NULL_HANDLE;
     VkQueue queue_=VK_NULL_HANDLE;
     uint32_t queueFamily_=0;
+    VkQueueFlags queueFlags_=0;
     VkSurfaceKHR surface_=VK_NULL_HANDLE;
     VkSwapchainKHR swapchain_=VK_NULL_HANDLE;
     VkFormat format_=VK_FORMAT_UNDEFINED;

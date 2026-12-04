@@ -27,9 +27,20 @@ gstex::Rect texture_region(const gstex::Tex0 &texture,const gstex::Clamp &clamp)
     if(clamp.wmt==3){rectangle.y=clamp.maxv;rectangle.h=(clamp.minv|clamp.maxv)-rectangle.y+1;}
     return rectangle;
 }
-template<class Visit>
-static uint64_t texel_hash(const gstex::TexSpace &space, const gstex::Tex0 &texture,
-                           const gstex::Clamp &clamp, Visit visit)
+static uint64_t block_hash(const gstex::TexSpace &space, unsigned address)
+{
+    const auto *block = space.block(address);
+    uint64_t hash = seed;
+    for(unsigned offset = 0; offset < gstex::GS_BLOCK_BYTES; offset += sizeof(uint64_t)){
+        uint64_t word = 0;
+        if(block) memcpy(&word,block+offset,sizeof(word));
+        hash = mix(hash,word);
+    }
+    return hash;
+}
+
+template<class BlockHash>
+static uint64_t texel_hash(const gstex::Tex0 &texture, const gstex::Clamp &clamp, BlockHash hashBlock)
 {
     auto rectangle=texture_region(texture,clamp);
     auto geometry=gstex::psm_geom(texture.psm);
@@ -41,18 +52,16 @@ static uint64_t texel_hash(const gstex::TexSpace &space, const gstex::Tex0 &text
         for(unsigned y=rectangle.y/geometry.blockH*geometry.blockH;y<rectangle.y+rectangle.h;y+=geometry.blockH)
             for(unsigned x=rectangle.x/geometry.blockW*geometry.blockW;x<rectangle.x+rectangle.w;x+=geometry.blockW){
                 auto address = gstex::block_number(texture.psm,texture.tbp0,texture.tbw,x,y) & (gstex::GS_MEM_BLOCKS-1);
-                visit(address);
-                auto block=space.block(address);
-                for(unsigned offset=0;offset<gstex::GS_BLOCK_BYTES;offset+=8){
-                    uint64_t word=0;if(block)memcpy(&word,block+offset,sizeof(word));hash=mix(hash,word);
-                }
+                hash=mix(hash,hashBlock(address));
             }
     return hash;
 }
 
 void TexelHashCache::wrote_block(unsigned block)
 {
-    pages_[(block & (gstex::GS_MEM_BLOCKS-1)) / blocksPerPage] = ++revision_;
+    block &= gstex::GS_MEM_BLOCKS-1;
+    validBlocks_.reset(block);
+    pages_[block / blocksPerPage] = ++revision_;
 }
 
 uint64_t TexelHashCache::get(const gstex::TexSpace &space, const gstex::Tex0 &texture,
@@ -74,10 +83,15 @@ uint64_t TexelHashCache::get(const gstex::TexSpace &space, const gstex::Tex0 &te
     }
 
     unsigned first = pages_.size()-1, last = 0;
-    auto hash = texel_hash(space, texture, clamp, [&](unsigned block) {
+    auto hash = texel_hash(texture, clamp, [&](unsigned block) {
         unsigned page = block / blocksPerPage;
         first = std::min(first, page);
         last = std::max(last, page);
+        if (!validBlocks_[block]) {
+            blockHashes_[block] = block_hash(space, block);
+            validBlocks_.set(block);
+        }
+        return blockHashes_[block];
     });
     // Including gaps or a wrapped range can cause an extra hash after a write.
     entry = {layout, region, revision_, hash, std::min(first, last), last};
@@ -108,6 +122,6 @@ TextureKey texture_key(const gstex::TexSpace &space,const gstex::Tex0 &texture,
                        const gstex::ClutBuffer &clut)
 {
     return texture_key(texture, clamp, texa, palette_hash(texture, clut),
-                       texel_hash(space, texture, clamp, [](unsigned) {}));
+                       texel_hash(texture, clamp, [&](unsigned block) { return block_hash(space, block); }));
 }
 }

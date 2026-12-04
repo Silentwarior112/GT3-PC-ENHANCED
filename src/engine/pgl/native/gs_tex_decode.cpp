@@ -3,6 +3,7 @@
 #include "engine/pgl/native/gs_tex_layout.h"
 
 #include <algorithm>
+#include <array>
 
 namespace gstex {
 
@@ -135,11 +136,60 @@ Tex0 pgl_clut_load(const Tex0 &tex0)
 
 /* ------------------------------------------------------------------------ */
 
+// Indexed textures use the same pixel order within every 256-byte GS block.
+// Resolve one block per row segment and expand each palette entry once.
+template<uint32_t Psm>
+static void decode_indexed(const TexSpace &space, const Tex0 &t, uint32_t tbp, uint32_t tbw,
+                           uint32_t x0, uint32_t y0, uint32_t w, uint32_t h,
+                           const ClutBuffer *clut, const Texa &texa, uint32_t *out, size_t stride)
+{
+    constexpr unsigned blockWidth = Psm == PSMT4 ? 32 : 16;
+    static const auto positions = [] {
+        std::array<uint16_t, blockWidth * 16> table{};
+        for (unsigned y = 0; y < 16; ++y)
+            for (unsigned x = 0; x < blockWidth; ++x)
+                table[y * blockWidth + x] = Psm == PSMT4 ? column_index4(x, y) : column_index8(x, y);
+        return table;
+    }();
+    std::array<uint32_t, Psm == PSMT4 ? 16 : 256> palette;
+    for (unsigned i = 0; i < palette.size(); ++i)
+        palette[i] = clut ? clut->lookup(t, i, texa) : i * 0x01010101u;
+
+    for (uint32_t y = 0; y < h; ++y) {
+        const auto *columns = positions.data() + ((y0 + y) & 15) * blockWidth;
+        uint32_t *row = out + size_t(y) * stride;
+        for (uint32_t x = 0; x < w;) {
+            const unsigned first = (x0 + x) & (blockWidth - 1);
+            const unsigned count = std::min(w - x, blockWidth - first);
+            const auto *block = space.block(block_number(Psm, tbp, tbw, x0 + x, y0 + y));
+            if (block) {
+                for (unsigned i = 0; i < count; ++i) {
+                    const unsigned offset = columns[first + i];
+                    if constexpr (Psm == PSMT4)
+                        row[x + i] = palette[(block[offset >> 1] >> ((offset & 1) * 4)) & 15];
+                    else
+                        row[x + i] = palette[block[offset]];
+                }
+            } else {
+                std::fill_n(row + x, count, palette[0]);
+            }
+            x += count;
+        }
+    }
+}
+
 void decode_rect(const TexSpace &space, const Tex0 &t, uint32_t tbp, uint32_t tbw,
                  uint32_t x0, uint32_t y0, uint32_t w, uint32_t h,
                  const ClutBuffer *clut, const Texa &texa,
                  uint32_t *out, size_t stride)
 {
+    // Tiny regions are cheaper to sample directly than to expand a palette.
+    if (uint64_t(w) * h >= 256) {
+        if (t.psm == PSMT4)
+            return decode_indexed<PSMT4>(space, t, tbp, tbw, x0, y0, w, h, clut, texa, out, stride);
+        if (t.psm == PSMT8)
+            return decode_indexed<PSMT8>(space, t, tbp, tbw, x0, y0, w, h, clut, texa, out, stride);
+    }
     bool indexed = psm_indexed(t.psm);
     for (uint32_t y = 0; y < h; y++) {
         uint32_t *row = out + (size_t)y * stride;

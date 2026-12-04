@@ -211,6 +211,47 @@ On the RX 9070 XT, both builds used the PAL disc, Always Best, 300% render dista
 
 The block upload accounted for most of the frame-rate gain. Sustained 120 fps remains open. In eight driver-view captures with FSR off, the right side of the main straight matched the previous high-detail build byte for byte. Holding course animation at the same pose also gave identical full-frame RGBA captures immediately before and after the original visibility boundary. The texture tests compare whole blocks, written flags, wrapped addresses and both palette planes against individual GS accesses. [Transfer regression](tools/texdump/main.cpp) · [Palette regression](tools/vulkan/texture_key_test.cpp)
 
+#### Replay frame times on 4K KMS
+
+On 2026-12-04, the stock Seattle attract demo reproduced a sustained dip on the Ryzen 7 9800X3D and Radeon RX 9070 XT. Over ticks 995–1089 the v0.1.1 renderer averaged 39.6 fps. Vulkan call counts showed roughly 770 million pixels copied and 5,720 descriptor updates per presented frame in that shot. A GPU timestamp run placed most of the rendering time in the 3D scene. In the six-car Midfield recording, texture hashing accounted for about 10% of sampled CPU cycles. The game also waited for a CPU download of the flare visibility strip even though its flare models already sample the strip on the GPU.
+
+The renderer now limits destination-color and destination-alpha copies to a conservative screen rectangle calculated from each eligible model batch. Draws crossing the camera plane, morphs, flares and uncertain bounds retain the full GS scissor for the copy. Vulkan image barriers use the stages that access each image. Draws can share descriptors while supplying their own uniform offsets, and overlapping textures reuse hashes of unchanged GS memory blocks. In the Seattle shot this reduced the copied area to 44 million pixels and descriptor updates to 633 per frame. Reading flare visibility directly on the GPU removed one fence wait per frame. Explicit readbacks, callbacks and the flare diagnostic still receive their CPU data. [Model feedback bounds](src/engine/pgl/vulkan/models.cpp) · [Vulkan barriers](src/platform/vulkan/context.cpp) · [Flare readback recording](src/engine/pgl/native/pgl_record.inc)
+
+On Special Stage Route 5 Wet II, two camera cuts each triggered a burst of more than 200 texture cache misses. At least 201 textures in each burst had already been decoded and evicted. When the cache reaches its existing limit of 128 MiB or 2,048 entries, it now evicts older short-lived textures first. The camera cuts near ticks 1309 and 1780 stayed within the 16.67 ms frame budget in the instrumented run. [Texture eviction](src/engine/pgl/vulkan/gs.cpp)
+
+On Grand Valley Speedway II, decoding 40 newly visible four-bit textures took 5.0 ms during the cut near tick 282. The indexed decoder now resolves a GS block once per row segment and expands each palette entry once per texture. In matched real-time runs, the worst frame around the cut fell from 20.41 to 14.50 ms. The Route 11 cut near tick 387 fell from 17.86 to 16.29 ms. The decoder regression compares every output texel against individual GS memory reads across partial blocks, wrapped and absent memory, padded rows, two palette formats, and raw indices. [Indexed texture decoder](src/engine/pgl/native/gs_tex_decode.cpp) · [Decoder regression](tools/texdump/main.cpp)
+
+| Replay section | Average fps before → after | 95th-percentile frame time before → after |
+| --- | ---: | ---: |
+| Seattle attract, ticks 100–1399 | 74.9 → 104.3 | 28.28 → 12.52 ms |
+| Seattle slow shot, ticks 995–1089 | 39.6 → 89.0 | 28.75 → 12.25 ms |
+| Special Stage Route 5 Wet II attract, ticks 100–1399 | 83.8 → 109.4 | 21.00 → 11.21 ms |
+| Six-car Midfield recording, ticks 100–949 | 67.6 → 97.4 | 15.29 → 10.62 ms |
+| Same Midfield recording, FSR Quality and 300% draw distance | 55.7 → 92.1 | 18.46 → 11.20 ms |
+
+These are presented frames on the physical 3840×2160, 120 Hz HDMI output with a 120 fps cap. The saved settings used FSR Performance at 1920×1080 input, full reflections, all car reflections, original replay depth of field, Always Best LOD and 100% draw distance. The Quality test used 2560×1440 input. Frame times came from the game's frame monitor during real-time playback. The sampler read the simulation tick every 75 ms. Both builds used a fixed camera seed, full audio simulation, dummy audio output and validation disabled. Loading was outside the sampled windows. The Seattle window had 323 frames above the 16.67 ms budget before and one of 2,261 after. The wet window had 392 before and zero of 2,373 after. In the Midfield Quality stress case, all 789 baseline frames exceeded the budget and all 1,306 frames on the installed build met it.
+
+Separate fixed-tick captures of v0.1.1 and the installed build compared four 1280×720 frames of PAL S-5 across a camera cut with FSR off and again with FSR Performance. Three 3840×2160 Seattle frames used FSR Performance. All eleven RGBA game screenshots matched v0.1.1 byte for byte with matched temporal inputs. The scene color, depth and motion-vector buffers supplied to FSR also matched at six sampled frames in each scene.
+
+In PAL S-8, the sun first appeared at tick 654. Both the RGBA frame and the entire flare visibility strip matched the baseline at ticks 654 and 655. The mirrored destination-alpha model fixture read the expected pixel value `0x80000080`. [Vulkan model regression](tools/vulkan/models.cpp)
+
+#### PAL attract rotation
+
+Each of the ten PAL attract entries ran from its original title-screen entry point on the installed build, using the same 4K FSR Performance settings. The table covers ticks 100–1399 of each event after loading, with 22,732 presented frames in total. Four frames exceeded the 16.67 ms budget. Seattle and Tahiti Maze each had one. Grand Valley Speedway II had two near tick 1165, measuring 16.96 and 16.71 ms. The longest frame across the ten windows was 17.39 ms on Tahiti Maze.
+
+| Event | Average FPS | p95 frame time | Frames over 16.67 ms |
+| --- | ---: | ---: | ---: |
+| Seattle Circuit (Formula) | 104.3 | 12.52 ms | 1 / 2,261 |
+| Swiss Alps | 120.0 | 8.52 ms | 0 / 2,603 |
+| Tokyo R246 | 115.7 | 10.11 ms | 0 / 2,509 |
+| Special Stage Route 5 Wet II | 109.4 | 11.21 ms | 0 / 2,373 |
+| Seattle Circuit | 96.5 | 13.70 ms | 0 / 2,091 |
+| Tahiti Maze | 92.7 | 12.75 ms | 1 / 2,011 |
+| Special Stage Route 11 | 111.2 | 12.64 ms | 0 / 2,412 |
+| Côte d’Azur | 119.3 | 8.93 ms | 0 / 2,587 |
+| Grand Valley Speedway II | 85.2 | 13.53 ms | 2 / 1,847 |
+| Trial Mountain Circuit | 94.0 | 13.29 ms | 0 / 2,038 |
+
 ### Repeated texture hashing and PAL rally dust
 
 The Linux Vulkan renderer reuses a texel hash across draws while the pages covering that texture are unchanged. An overlapping upload or a replacement Tex1 source triggers a fresh scan. Palette hashes follow the shared GS CLUT revision and palette bank. Rebased textures still reach the same decoded image when their contents match. The texture-key suite covers packed writes through another format, wraparound at 4 MiB, unrelated uploads, region-repeat, source replacement and palette changes. [Vulkan texture keys](src/engine/pgl/vulkan/texture_key.cpp) · [Regression checks](tools/vulkan/texture_key_test.cpp)

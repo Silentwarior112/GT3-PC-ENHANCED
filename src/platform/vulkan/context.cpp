@@ -13,14 +13,43 @@ void check(VkResult result,const char *operation)
     if(result!=VK_SUCCESS)throw std::runtime_error(std::string(operation)+": Vulkan result "+std::to_string(result));
 }
 
+namespace {
+struct ImageAccess {
+    VkPipelineStageFlags2 stages;
+    VkAccessFlags2 access;
+};
+
+ImageAccess image_access(VkImageLayout layout, VkPipelineStageFlags2 samplingStages)
+{
+    switch(layout) {
+    case VK_IMAGE_LAYOUT_UNDEFINED:
+        return {VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE};
+    case VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL:
+        return {VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_READ_BIT};
+    case VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL:
+        return {VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT};
+    case VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL:
+        return {VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT};
+    case VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL:
+        return {VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+                VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT};
+    case VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:
+        return {samplingStages, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT};
+    default:
+        // GENERAL includes images handed to the external FSR provider.
+        return {VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT};
+    }
+}
+}
+
 void image_barrier(VkCommandBuffer commands,Image &image,VkImageLayout layout)
 {
     VkImageMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
-    const bool initialized=image.layout!=VK_IMAGE_LAYOUT_UNDEFINED;
-    barrier.srcStageMask=initialized?VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT:VK_PIPELINE_STAGE_2_NONE;
-    barrier.srcAccessMask=initialized?VK_ACCESS_2_MEMORY_READ_BIT|VK_ACCESS_2_MEMORY_WRITE_BIT:0;
-    barrier.dstStageMask=VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
-    barrier.dstAccessMask=VK_ACCESS_2_MEMORY_READ_BIT|VK_ACCESS_2_MEMORY_WRITE_BIT;
+    const auto source=image_access(image.layout,image.samplingStages);
+    const auto destination=image_access(layout,image.samplingStages);
+    barrier.srcStageMask=source.stages;barrier.srcAccessMask=source.access;
+    barrier.dstStageMask=destination.stages;barrier.dstAccessMask=destination.access;
     barrier.oldLayout=image.layout;barrier.newLayout=layout;
     barrier.srcQueueFamilyIndex=barrier.dstQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED;
     barrier.image=image.image;barrier.subresourceRange={image.aspect,0,1,0,1};
@@ -93,7 +122,7 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
         std::vector<VkQueueFamilyProperties> queues(families);vkGetPhysicalDeviceQueueFamilyProperties(candidate,&families,queues.data());
         for(uint32_t i=0;i<families;i++){
             VkBool32 present=VK_FALSE;check(vkGetPhysicalDeviceSurfaceSupportKHR(candidate,i,surface_,&present),"query surface presentation support");
-            if((queues[i].queueFlags&VK_QUEUE_GRAPHICS_BIT) && present){physical_=candidate;properties_=props;queueFamily_=i;break;}
+            if((queues[i].queueFlags&VK_QUEUE_GRAPHICS_BIT) && present){physical_=candidate;properties_=props;queueFamily_=i;queueFlags_=queues[i].queueFlags;break;}
         }
         if(physical_)break;
     }
@@ -146,9 +175,7 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
         opt(VK_EXT_SHADER_FLOAT8_EXTENSION_NAME,float8);
         opt(VK_EXT_COOPERATIVE_MATRIX_MAINTENANCE_1_EXTENSION_NAME,matrixConversions);
         f11.pNext=&features12; features.pNext=&f11; vkGetPhysicalDeviceFeatures2(physical_,&features);
-        uint32_t n=0;vkGetPhysicalDeviceQueueFamilyProperties(physical_,&n,nullptr);
-        std::vector<VkQueueFamilyProperties> q(n);vkGetPhysicalDeviceQueueFamilyProperties(physical_,&n,q.data());
-        fsrFeatures_=(q[queueFamily_].queueFlags & VK_QUEUE_COMPUTE_BIT) && features14.pushDescriptor &&
+        fsrFeatures_=(queueFlags_ & VK_QUEUE_COMPUTE_BIT) && features14.pushDescriptor &&
             features12.shaderFloat16 && features12.shaderInt8 && features13.shaderIntegerDotProduct &&
             features.features.shaderStorageImageReadWithoutFormat && features.features.shaderStorageImageWriteWithoutFormat &&
             features.features.shaderStorageImageExtendedFormats && features13.subgroupSizeControl &&
@@ -400,6 +427,7 @@ void Context::destroy_buffer(Buffer &buffer)
 Image Context::create_image(VkExtent2D extent,VkFormat format,VkImageUsageFlags usage,VkImageAspectFlags aspect)
 {
     Image image;image.extent=extent;image.format=format;image.aspect=aspect;
+    if(queueFlags_&VK_QUEUE_COMPUTE_BIT)image.samplingStages|=VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
     try{
         VkImageCreateInfo info{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};info.imageType=VK_IMAGE_TYPE_2D;info.format=format;
         info.extent={extent.width,extent.height,1};info.mipLevels=info.arrayLayers=1;info.samples=VK_SAMPLE_COUNT_1_BIT;
