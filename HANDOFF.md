@@ -1,6 +1,6 @@
 # Linux replay performance handoff
 
-The installed PAL launcher (`opentourist3-pal`) runs the optimized x86-64 Vulkan build. The renderer changes are in the working tree on top of `v0.1.1`. The published v0.1.1 AppImage predates them. The measurements below use the PAL disc on a Ryzen 7 9800X3D and Radeon RX 9070 XT, with a 3840×2160, 120 Hz KMS output.
+The installed PAL launcher (`opentourist3-pal`) runs the optimized x86-64 Vulkan build. The v0.1.2 Linux x86-64 AppImage includes these renderer changes. The measurements below use the PAL disc on a Ryzen 7 9800X3D and Radeon RX 9070 XT, with a 3840×2160, 120 Hz KMS output.
 
 ## What changed
 
