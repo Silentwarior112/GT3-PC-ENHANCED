@@ -66,6 +66,8 @@ public:
     // A draw can read its own attachments at the pixel it shades, and the
     // attachments of one pass can have different write masks.
     bool local_read()const{return localRead_;}
+    // True when this context turned RADV's hierarchical Z off (RDNA 4).
+    bool hiz_disabled()const{return hizDisabled_;}
     VkDevice device()const{return device_;}
     VkQueue queue()const{return queue_;}
     uint32_t queue_family()const{return queueFamily_;}
@@ -114,7 +116,7 @@ private:
     std::vector<VkSemaphore> presented_;
     std::vector<bool> initialized_;
     unsigned frame_=0,image_=0;
-    bool fsrFeatures_=false,localRead_=false;
+    bool fsrFeatures_=false,localRead_=false,hizDisabled_=false;
     bool vsync_=true,recording_=false,rendering_=false,acquireConsumed_=false;
     std::atomic<unsigned> validationErrors_{0},validationWarnings_{0};
 };

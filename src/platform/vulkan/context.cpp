@@ -3,6 +3,7 @@
 #include <SDL3/SDL_vulkan.h>
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <stdexcept>
 #include <string>
@@ -45,6 +46,38 @@ ImageAccess image_access(VkImageLayout layout, VkPipelineStageFlags2 samplingSta
         // GENERAL includes images handed to the external FSR provider.
         return {VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT};
     }
+}
+
+// Mesa 26.3.1: with RADV's hierarchical Z on RDNA 4, 16-pixel blocks of the picture change
+// between runs of the same frame. RADV reads RADV_DEBUG each time an instance is created.
+bool disable_radv_hiz(VkInstance instance)
+{
+    const char *choice=std::getenv("GT3PC_RADV_HIZ");
+    if(choice && strcmp(choice,"native")==0)return false;
+    const char *current=std::getenv("RADV_DEBUG");
+    std::string options=current ? current : "";
+    for(size_t at=0;at<options.size();){
+        const auto end=std::min(options.find(',',at),options.size());
+        if(options.compare(at,end-at,"nohiz")==0)return false;
+        at=end+1;
+    }
+    uint32_t count=0;
+    check(vkEnumeratePhysicalDevices(instance,&count,nullptr),"enumerate physical devices");
+    std::vector<VkPhysicalDevice> devices(count);
+    check(vkEnumeratePhysicalDevices(instance,&count,devices.data()),"enumerate physical devices");
+    devices.resize(count);
+    const bool affected=std::any_of(devices.begin(),devices.end(),[](VkPhysicalDevice device){
+        VkPhysicalDeviceProperties base;vkGetPhysicalDeviceProperties(device,&base);
+        if(base.apiVersion<VK_API_VERSION_1_4)return false;
+        VkPhysicalDeviceDriverProperties driver{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES};
+        VkPhysicalDeviceProperties2 properties{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};properties.pNext=&driver;
+        vkGetPhysicalDeviceProperties2(device,&properties);
+        return driver.driverID==VK_DRIVER_ID_MESA_RADV && strstr(base.deviceName,"RADV GFX12");
+    });
+    if(!affected)return false;
+    if(!options.empty())options+=',';
+    options+="nohiz";
+    return setenv("RADV_DEBUG",options.c_str(),1)==0;
 }
 }
 
@@ -109,6 +142,10 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
     instanceInfo.enabledLayerCount=(uint32_t)layers.size();instanceInfo.ppEnabledLayerNames=layers.data();
     if(validation)instanceInfo.pNext=&debugInfo;
     check(vkCreateInstance(&instanceInfo,nullptr,&instance_),"create Vulkan 1.4 instance");
+    if((hizDisabled_=disable_radv_hiz(instance_))){
+        vkDestroyInstance(instance_,nullptr);instance_=VK_NULL_HANDLE;
+        check(vkCreateInstance(&instanceInfo,nullptr,&instance_),"create Vulkan 1.4 instance");
+    }
     // The validation settings are part of instance creation, not messenger creation.
     debugInfo.pNext=nullptr;
     if(validation){

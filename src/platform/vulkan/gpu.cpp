@@ -101,6 +101,8 @@ bool init(void *window)
 #endif
         configure_resolution(4.0f/3);
         pclog::write("Vulkan: direct 1.4 backend, %s",context->properties().deviceName);
+        if(context->hiz_disabled())
+            pclog::write("Vulkan: hierarchical Z is off for RADV on RDNA 4 (GT3PC_RADV_HIZ=native keeps the driver's default)");
         return true;
     }catch(const std::exception &error){pclog::write("Vulkan initialization: %s",error.what());gameRenderer.reset();context.reset();return false;}
 }

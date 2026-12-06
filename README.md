@@ -173,6 +173,9 @@ The log records the KMS scanout rate or the Wayland output rate.
 On KMS, Mesa uses linear scanout buffers by default to avoid a tiled-framebuffer
 rejection observed with 32-bit RADV on the RX 9070 XT. Scene rendering stays
 on the GPU. `GT3PC_KMS_SCANOUT=native` selects the driver's usual scanout path.
+On RDNA 4 cards (Radeon RX 9000) with RADV the game adds `nohiz` to `RADV_DEBUG`.
+With Mesa 26.3.1, hierarchical Z left 16-pixel blocks that changed between runs
+of the same frame. `GT3PC_RADV_HIZ=native` keeps the driver's default.
 
 Settings are in `$XDG_CONFIG_HOME/gt3pc/gt3pc.ini` (normally
 `~/.config/gt3pc/gt3pc.ini`). Data, saves, screenshots and logs are in
