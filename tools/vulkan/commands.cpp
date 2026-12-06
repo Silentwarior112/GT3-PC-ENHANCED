@@ -164,6 +164,7 @@ ir::CmdList fixture(unsigned w,unsigned h,unsigned uploadKind,Readback &readback
 std::vector<uint8_t> command_test(gt3vk::Context &context,bool &correct)
 {
     gt3vk::GsRenderer renderer(context);renderer.init(code("vs_gs.spv"),code("ps_main.spv"));
+    renderer.init_feedback(code("vs_full.spv"),code("ps_main_fb.spv"),code("ps_main_flat_fb.spv"),code("ps_snapshot.spv"));
     std::vector<uint8_t> result;correct=true;callbacks=0;
     const int expected[8][3]={{200,100,20},{0,200,200},{128,128,0},{128,128,0},
         {200,200,0},{200,200,0},{104,255,92},{50,255,60}};

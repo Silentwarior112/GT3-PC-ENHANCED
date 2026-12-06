@@ -9,7 +9,8 @@
 #include <tuple>
 
 namespace gt3vk {
-enum class Effect : uint8_t {None,Present,Color,Plane,Flare,Fxaa};
+// Snapshot: copies the target, read as an input attachment, into the snapshot attached beside it.
+enum class Effect : uint8_t {None,Present,Color,Plane,Flare,Fxaa,Snapshot};
 struct OverlayVertex {float x,y;uint32_t color;};
 struct PipelineState {
     VkFormat colorFormat=VK_FORMAT_UNDEFINED;
@@ -24,6 +25,9 @@ struct PipelineState {
     bool half=false;
     bool overlay=false;
     bool depthFrame=false,depthColor=false;
+    // The pass has the target's snapshot as a second colour attachment.
+    // feedback: the draw reads the destination there, as an input attachment.
+    bool snapshotAttached=false,feedback=false;
 };
 struct SamplerState {
     bool linear=false;
@@ -36,10 +40,21 @@ public:
     ~DrawRenderer();
     void init(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &fragment);
     void init_vu1(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &geometry,
-                  const std::vector<uint32_t> &direct,const std::vector<uint32_t> &flat);
+                  const std::vector<uint32_t> &direct,const std::vector<uint32_t> &flat,
+                  const std::vector<uint32_t> &smooth={});
+    // smooth: the pixel shader of smooth-shaded models. With it a batch inside
+    // the clip planes can skip the geometry stage and still give the same pixels.
+    bool direct_ready()const{return smooth_!=VK_NULL_HANDLE;}
     void init_effects(const std::vector<uint32_t> &vertex,const std::map<Effect,std::vector<uint32_t>> &fragments);
     void init_overlay(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &fragment);
     void init_depth(const std::vector<uint32_t> &copy,const std::vector<uint32_t> &color);
+    // vertex: the full-screen triangle the snapshot copy draws (also init_effects').
+    void init_feedback(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &fragment,
+                       const std::vector<uint32_t> &flat,const std::vector<uint32_t> &snapshot,
+                       const std::vector<uint32_t> &smooth={});
+    bool feedback_ready()const{return feedback_ && feedbackFlat_ && snapshot_ && full_;}
+    // Inside a pass with the snapshot attached: copy the target's pixels under the current scissor into it.
+    void draw_snapshot(VkCommandBuffer commands,PipelineState state,const Image &target,const Image &dummy);
     void shutdown();
     // Call after Context::begin_frame has waited for this frame's fence.
     void begin_frame();
@@ -65,7 +80,8 @@ private:
     VkSampler sampler(SamplerState state);
     VkDescriptorPool descriptor_pool();
     VkDescriptorSet descriptor_set();
-    using DescriptorKey=std::tuple<VkBuffer,VkDeviceSize,VkBuffer,VkDeviceSize,VkImageView,VkImageView,VkImageView,VkSampler>;
+    // The last two: the snapshot and the target as input attachments, when a shader reads them.
+    using DescriptorKey=std::tuple<VkBuffer,VkDeviceSize,VkBuffer,VkDeviceSize,VkImageView,VkImageView,VkImageView,VkSampler,VkImageView,VkImageView>;
     VkDescriptorSet draw_descriptors(const DescriptorKey &key);
     // Only used while recording. The frame pool owns the sets until its fence signals.
     std::map<DescriptorKey,VkDescriptorSet> drawDescriptors_;
@@ -80,9 +96,11 @@ private:
     VkPipelineLayout layout_=VK_NULL_HANDLE;
     VkShaderModule vertex_=VK_NULL_HANDLE,fragment_=VK_NULL_HANDLE;
     VkShaderModule vu1_=VK_NULL_HANDLE,geometry_=VK_NULL_HANDLE,direct_=VK_NULL_HANDLE,flat_=VK_NULL_HANDLE;
+    VkShaderModule smooth_=VK_NULL_HANDLE,feedbackSmooth_=VK_NULL_HANDLE;
     VkShaderModule full_=VK_NULL_HANDLE;
     VkShaderModule overlayVertex_=VK_NULL_HANDLE,overlay_=VK_NULL_HANDLE;
     VkShaderModule depthCopy_=VK_NULL_HANDLE,depthColor_=VK_NULL_HANDLE;
+    VkShaderModule feedback_=VK_NULL_HANDLE,feedbackFlat_=VK_NULL_HANDLE,snapshot_=VK_NULL_HANDLE;
     std::map<Effect,VkShaderModule> effects_;
     Buffer dummy_;
     VkBufferView dummyUint_=VK_NULL_HANDLE,dummyFloat_=VK_NULL_HANDLE;

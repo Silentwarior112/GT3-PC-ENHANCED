@@ -189,7 +189,12 @@ Vu1Clip vs_vu1(Vu1In i)
     float2 ST = i.st;
     float4 c = float4(i.rgba);
     if (format == 1 || format == 2) {
+#ifdef GT3_VULKAN
+        /* (as o.pc below: the difference scaled and added in one fused step) */
+        P = mad(morph, i.pos2 - i.pos, i.pos);
+#else
         P = lerp(i.pos, i.pos2, morph);
+#endif
         N = lerp(i.nrm, i.nrm2, morph);
         ST = lerp(i.st, i.st2, morph);
         if (format == 1)
@@ -263,7 +268,16 @@ Vu1Clip vs_vu1(Vu1In i)
             return o;
         }
     }
+#ifdef GT3_VULKAN
+    /* The y and z products each fused onto the sum, then the translation:
+     * what the compiler makes of the expression below when a geometry stage
+     * follows.  Written out, because a vertex stage that produces the
+     * position itself (vs_vu1_direct) is held to the unfused products and
+     * would place the same vertex a rounding step away. */
+    o.pc = mad(P.zzzz, C[2], mad(P.yyyy, C[1], P.x * C[0])) + C[3];
+#else
     o.pc = P.x * C[0] + P.y * C[1] + P.z * C[2] + C[3];
+#endif
     o.st = ST * texWH;
     o.color = c;
     o.zw = i.inst1;
@@ -432,6 +446,14 @@ FullOut vs_full(uint id : SV_VertexID)
 #ifdef SEC_PS
 Texture2D tex0 : register(t0);
 Texture2D dstCopy : register(t1);           /* DATE, C = Ad: the target as the draw state found it */
+#ifdef FB_INPUT
+/* Vulkan: the same copy, attached to the pass beside the target (TargetStore::bind)
+ * and read at the pixel being drawn - no pass ends to refresh it */
+[[vk::input_attachment_index(1)]] [[vk::binding(34)]] SubpassInput<float4> dstInput;
+#define DST_LOAD(p) dstInput.SubpassLoad()
+#else
+#define DST_LOAD(p) dstCopy.Load(int3((p).xy, 0))
+#endif
 SamplerState samp0 : register(s0);
 cbuffer CbPs : register(b0) {
     float4 texRect;                 /* x0, y0, 1 / w, 1 / h (GS texels) */
@@ -645,11 +667,22 @@ PsOut ps_body(float4 pos, float3 stq, float4 col, float fog, float4 tclamp, floa
     if (fl & (1u << 20)) {
         /* DATE: bit 7 of the destination alpha must equal DATM, else the
          * pixel is not written (colour nor depth) */
-        bool set = round(dstCopy.Load(int3(pos.xy, 0)).a * 255.0) >= 128.0;
+        bool set = round(DST_LOAD(pos).a * 255.0) >= 128.0;
         if (set != ((fl & (1u << 21)) != 0))
             discard;
     }
+#ifdef MODEL_PS
+    /* A model's smooth colours (ps_model): the bias is added to the
+     * interpolated colour, here.  Unmarked, a driver linking this shader
+     * straight to a vertex shader may add it to the vertices' colours
+     * instead and interpolate the sums, which rounds differently from the
+     * same draw with the clipper's geometry stage in between (vs_vu1_direct
+     * and gs_vu1 must give the same pixels). */
+    precise float4 biased = col + 0.001;
+    float4 c = floor(biased);
+#else
     float4 c = floor(col + 0.001);
+#endif
     if (fl & 1) {
         float2 tc = clamp(stq.xy / stq.z, tclamp.xy, tclamp.zw);
         /* PC: a VU1 draw's rectangle from its record (PSF_INST_RECT) */
@@ -723,7 +756,7 @@ PsOut ps_body(float4 pos, float3 stq, float4 col, float fog, float4 tclamp, floa
     if (fl & (1u << 22)) {
         /* C = Ad (AdMode::Shader, blending off): the GS's ((A - B) Ad >> 7)
          * + D, clamped, with Cd and Ad from the copy of the target (t1) */
-        float4 d = round(dstCopy.Load(int3(pos.xy, 0)) * 255.0);
+        float4 d = round(DST_LOAD(pos) * 255.0);
         uint s = (uint)ta1.y;
         uint sa = s & 3, sb = (s >> 2) & 3, sd = (s >> 6) & 3;
         float3 A = sa == 0 ? c.rgb : (sa == 1 ? d.rgb : 0);
@@ -786,6 +819,18 @@ PsOut ps_main_flat(PsInFlat i)
 {
     return ps_body(i.pos, i.stq, i.color, i.fog, i.tclamp, i.rect, i.tsel, i.rep, i.hide);
 }
+#ifdef FB_INPUT
+PsOut ps_main_fb(PsIn i) { return ps_body(i.pos, i.stq, i.color, i.fog, i.tclamp, i.rect, i.tsel, i.rep, i.hide); }
+PsOut ps_main_flat_fb(PsInFlat i)
+{
+    return ps_body(i.pos, i.stq, i.color, i.fog, i.tclamp, i.rect, i.tsel, i.rep, i.hide);
+}
+#endif
+#ifdef MODEL_PS
+/* Vulkan: the smooth-shaded VU1 draws' (the bias above) */
+PsOut ps_model(PsIn i) { return ps_body(i.pos, i.stq, i.color, i.fog, i.tclamp, i.rect, i.tsel, i.rep, i.hide); }
+PsOut ps_model_fb(PsIn i) { return ps_body(i.pos, i.stq, i.color, i.fog, i.tclamp, i.rect, i.tsel, i.rep, i.hide); }
+#endif
 /* PC (2026-11-04): the alpha mirror brought up to date from the target's
  * copy (t1): a pixel whose alpha has bit 7 set is kept (the stencil op
  * writes 1 there), the others discarded (the stencil cleared to 0 before) */
@@ -810,6 +855,17 @@ float ps_depth_color(PsIn i) : SV_Depth
     if (bits == 24) z &= 0xFFFFFF;
     if (bits == 16) z = (c.r >> 3) | ((c.g >> 3) << 5) | ((c.b >> 3) << 10) | ((c.a >> 7) << 15);
     return (float)z * exp2(-(float)bits);
+}
+#endif
+
+/* ---- The snapshot of a target, refreshed inside its pass (Vulkan) ---------- */
+#ifdef SEC_SNAPSHOT
+/* The target read at this pixel, written to the snapshot attached beside it
+ * (location 1): the bytes a copy of the same rectangle would hold. */
+[[vk::input_attachment_index(0)]] [[vk::binding(35)]] SubpassInput<float4> targetInput;
+float4 ps_snapshot(float4 pos : SV_Position) : SV_Target1
+{
+    return targetInput.SubpassLoad();
 }
 #endif
 

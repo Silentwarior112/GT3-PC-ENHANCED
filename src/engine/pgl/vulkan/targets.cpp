@@ -101,7 +101,7 @@ RenderTarget &TargetStore::acquire(uint32_t base,VkExtent2D logical,VkExtent2D e
         end_rendering();
         Image replacement=context_.create_image(extent,depth?VK_FORMAT_D32_SFLOAT:VK_FORMAT_R8G8B8A8_UNORM,
             VK_IMAGE_USAGE_TRANSFER_SRC_BIT|VK_IMAGE_USAGE_TRANSFER_DST_BIT|VK_IMAGE_USAGE_SAMPLED_BIT|
-            (depth?VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT:VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT),
+            (depth?VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT:VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT),
             depth?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT);
         if(target->image.image)++retiredCount_;
         defer(target->image);defer(target->copy);target->image=replacement;++created_;
@@ -166,28 +166,44 @@ void TargetStore::initialize(RenderTarget &target)
     }
     target.initialized=true;
 }
-void TargetStore::bind(RenderTarget &color,RenderTarget *depth)
+void TargetStore::bind(RenderTarget &color,RenderTarget *depth,const Image *sampled,const Image *auxiliary)
 {
-    if(color_==&color && depth_==depth)return;
+    // Callers may hold their own record of the snapshot: compare the image itself.
+    auto samples=[&](const Image *texture){return texture && texture->image==color.copy.image;};
+    const bool attach=context_.local_read() && color.copy.image && (color.image.aspect&VK_IMAGE_ASPECT_COLOR_BIT) &&
+        !samples(sampled) && !samples(auxiliary);
+    if(color_==&color && depth_==depth && attached_==attach)return;
     end_rendering();
     if(depth && (depth->image.extent.width!=color.image.extent.width || depth->image.extent.height!=color.image.extent.height))
         throw std::runtime_error("GS color and depth attachments must have the same size");
     initialize(color);if(depth)initialize(*depth);
-    image_barrier(context_.commands(),color.image,VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+    // Both images of such a pass are attachments that its fragment shaders may read.
+    image_barrier(context_.commands(),color.image,attach?VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ:VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+    if(attach)image_barrier(context_.commands(),color.copy,VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ);
     if(depth)image_barrier(context_.commands(),depth->image,VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
-    VkRenderingAttachmentInfo colorInfo{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
-    colorInfo.imageView=color.image.view;colorInfo.imageLayout=color.image.layout;
-    colorInfo.loadOp=VK_ATTACHMENT_LOAD_OP_LOAD;colorInfo.storeOp=VK_ATTACHMENT_STORE_OP_STORE;
+    VkRenderingAttachmentInfo colors[2]{{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO},{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO}};
+    colors[0].imageView=color.image.view;colors[0].imageLayout=color.image.layout;
+    colors[0].loadOp=VK_ATTACHMENT_LOAD_OP_LOAD;colors[0].storeOp=VK_ATTACHMENT_STORE_OP_STORE;
+    if(attach){colors[1]=colors[0];colors[1].imageView=color.copy.view;colors[1].imageLayout=color.copy.layout;}
     VkRenderingAttachmentInfo depthInfo{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
     if(depth){depthInfo.imageView=depth->image.view;depthInfo.imageLayout=depth->image.layout;
         depthInfo.loadOp=VK_ATTACHMENT_LOAD_OP_LOAD;depthInfo.storeOp=VK_ATTACHMENT_STORE_OP_STORE;}
     VkRenderingInfo info{VK_STRUCTURE_TYPE_RENDERING_INFO};info.renderArea.extent=color.image.extent;info.layerCount=1;
-    info.colorAttachmentCount=1;info.pColorAttachments=&colorInfo;if(depth)info.pDepthAttachment=&depthInfo;
-    vkCmdBeginRendering(context_.commands(),&info);color_=&color;depth_=depth;
+    info.colorAttachmentCount=attach?2:1;info.pColorAttachments=colors;if(depth)info.pDepthAttachment=&depthInfo;
+    vkCmdBeginRendering(context_.commands(),&info);color_=&color;depth_=depth;attached_=attach;
+}
+void TargetStore::local_barrier()
+{
+    VkMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+    barrier.srcStageMask=VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;barrier.srcAccessMask=VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;
+    barrier.dstStageMask=VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;barrier.dstAccessMask=VK_ACCESS_2_INPUT_ATTACHMENT_READ_BIT;
+    VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};dependency.dependencyFlags=VK_DEPENDENCY_BY_REGION_BIT;
+    dependency.memoryBarrierCount=1;dependency.pMemoryBarriers=&barrier;
+    vkCmdPipelineBarrier2(context_.commands(),&dependency);
 }
 void TargetStore::end_rendering()
 {
-    if(color_ || depth_){vkCmdEndRendering(context_.commands());color_=depth_=nullptr;}
+    if(color_ || depth_){vkCmdEndRendering(context_.commands());color_=depth_=nullptr;attached_=false;}
 }
 void TargetStore::bind_depth(RenderTarget &depth)
 {
@@ -198,7 +214,7 @@ void TargetStore::bind_depth(RenderTarget &depth)
     attachment.imageView=depth.image.view;attachment.imageLayout=depth.image.layout;
     attachment.loadOp=VK_ATTACHMENT_LOAD_OP_LOAD;attachment.storeOp=VK_ATTACHMENT_STORE_OP_STORE;
     VkRenderingInfo info{VK_STRUCTURE_TYPE_RENDERING_INFO};info.renderArea.extent=depth.image.extent;info.layerCount=1;info.pDepthAttachment=&attachment;
-    vkCmdBeginRendering(context_.commands(),&info);depth_=&depth;
+    vkCmdBeginRendering(context_.commands(),&info);depth_=&depth;attached_=false;
 }
 const Image &TargetStore::sample_direct(RenderTarget &target)
 {
@@ -226,22 +242,54 @@ void TargetStore::written(RenderTarget &target,uint8_t channels,const VkRect2D *
     target.dirty=d.extent.width?rectangle(std::min(d.offset.x,r.offset.x),std::min(d.offset.y,r.offset.y),
                              std::max(right(d),right(r)),std::max(bottom(d),bottom(r))):r;
 }
-const Image &TargetStore::sample(RenderTarget &target,bool alphaOnly,const VkRect2D *area)
+VkRect2D TargetStore::stale(RenderTarget &target,bool alphaOnly,const VkRect2D *area)
 {
-    if(target.copyGeneration==target.generation || (alphaOnly && target.copyAlphaGeneration==target.alphaGeneration))return target.copy;
-    auto dirty=target.dirty,copy=dirty;
+    if(target.copyGeneration==target.generation || (alphaOnly && target.copyAlphaGeneration==target.alphaGeneration))return {};
     // Allocate and populate the first snapshot in full. Later reads need
     // only pixels touched by both an intervening write and the current draw.
-    if(!target.copy.image)copy=dirty={{0,0},target.image.extent};
-    else if(area)copy=rectangle(std::max(dirty.offset.x,area->offset.x),std::max(dirty.offset.y,area->offset.y),
-                                std::min(right(dirty),right(*area)),std::min(bottom(dirty),bottom(*area)));
+    if(!target.copy.image)return target.dirty={{0,0},target.image.extent};
+    const auto dirty=target.dirty;
+    if(!area)return dirty;
+    return rectangle(std::max(dirty.offset.x,area->offset.x),std::max(dirty.offset.y,area->offset.y),
+                     std::min(right(dirty),right(*area)),std::min(bottom(dirty),bottom(*area)));
+}
+void TargetStore::refreshed(RenderTarget &target,VkRect2D copied)
+{
+    if(copied.extent.width==target.dirty.extent.width && copied.extent.height==target.dirty.extent.height){
+        target.copyGeneration=target.generation;target.copyAlphaGeneration=target.alphaGeneration;target.dirty={};
+    }
+}
+const Image &TargetStore::sample(RenderTarget &target,bool alphaOnly,const VkRect2D *area)
+{
+    const auto copy=stale(target,alphaOnly,area);
     if(copy.extent.width && copy.extent.height){
-        copy_into(target,target.copy,copy);
-        if(copy.extent.width==dirty.extent.width && copy.extent.height==dirty.extent.height){
-            target.copyGeneration=target.generation;target.copyAlphaGeneration=target.alphaGeneration;target.dirty={};
-        }
+        copy_into(target,target.copy,copy);refreshed(target,copy);
+    }else if(target.copy.image && target.copy.layout!=VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL){
+        // Current, but last used as an attachment: this caller samples it as a texture.
+        end_rendering();image_barrier(context_.commands(),target.copy,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     }
     return target.copy;
+}
+Image TargetStore::create_snapshot(const RenderTarget &target)
+{
+    // A colour snapshot can also be attached beside its target (bind).
+    VkImageUsageFlags usage=VK_IMAGE_USAGE_TRANSFER_SRC_BIT|VK_IMAGE_USAGE_TRANSFER_DST_BIT|VK_IMAGE_USAGE_SAMPLED_BIT;
+    if(target.image.aspect&VK_IMAGE_ASPECT_COLOR_BIT)usage|=VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT;
+    return context_.create_image(target.image.extent,target.image.format,usage,target.image.aspect);
+}
+const Image &TargetStore::snapshot_storage(RenderTarget &target)
+{
+    if(!target.copy.image){
+        end_rendering(); // the pass that follows may attach it
+        target.copy=create_snapshot(target);
+        // Nothing has been copied yet: the next sample() must fetch whatever it reads.
+        target.dirty={{0,0},target.image.extent};target.copyGeneration=target.copyAlphaGeneration=0;
+    }
+    return target.copy;
+}
+void TargetStore::refresh(RenderTarget &target,const VkRect2D *areas,size_t count)
+{
+    if(count)copy_into(target,target.copy,areas,count);
 }
 Image TargetStore::snapshot(RenderTarget &target)
 {
@@ -249,18 +297,23 @@ Image TargetStore::snapshot(RenderTarget &target)
     try{copy_into(target,result,{{0,0},target.image.extent});}catch(...){defer(result);throw;}
     return result;
 }
-void TargetStore::copy_into(RenderTarget &target,Image &copy,VkRect2D area)
+void TargetStore::copy_into(RenderTarget &target,Image &copy,const VkRect2D *areas,size_t count)
 {
     end_rendering();initialize(target);
-    if(!copy.image)copy=context_.create_image(target.image.extent,target.image.format,
-        VK_IMAGE_USAGE_TRANSFER_SRC_BIT|VK_IMAGE_USAGE_TRANSFER_DST_BIT|VK_IMAGE_USAGE_SAMPLED_BIT,target.image.aspect);
+    if(!copy.image)copy=create_snapshot(target);
     auto commands=context_.commands();
     image_barrier(commands,target.image,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
     image_barrier(commands,copy,VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    VkImageCopy region{};region.srcSubresource=region.dstSubresource={target.image.aspect,0,0,1};
-    region.srcOffset=region.dstOffset={area.offset.x,area.offset.y,0};
-    region.extent={area.extent.width,area.extent.height,1};
-    vkCmdCopyImage(commands,target.image.image,target.image.layout,copy.image,copy.layout,1,&region);
+    regions_.clear();
+    for(size_t i=0;i<count;i++){
+        const auto &area=areas[i];if(!area.extent.width || !area.extent.height)continue;
+        VkImageCopy region{};region.srcSubresource=region.dstSubresource={target.image.aspect,0,0,1};
+        region.srcOffset=region.dstOffset={area.offset.x,area.offset.y,0};
+        region.extent={area.extent.width,area.extent.height,1};
+        regions_.push_back(region);
+    }
+    if(!regions_.empty())
+        vkCmdCopyImage(commands,target.image.image,target.image.layout,copy.image,copy.layout,(uint32_t)regions_.size(),regions_.data());
     image_barrier(commands,copy,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
 void TargetStore::shutdown()

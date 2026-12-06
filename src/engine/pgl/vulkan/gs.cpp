@@ -98,6 +98,7 @@ void GsRenderer::upload(const pglr::CmdUpload &command)
     if(command.w<=0 || command.h<=0)return;
     if(command.dx<0 || command.dy<0 || !command.data || !gstex::psm_valid(command.dpsm))
         throw std::runtime_error("Invalid GS texture upload");
+    flush_deferred(); // an upload can take a surface's memory away from it
     sourceSpace_.reset();
     gstex::Transfer transfer;
     transfer.dbp=command.dbp;transfer.dbw=command.dbw;transfer.dpsm=command.dpsm;
@@ -140,7 +141,10 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
         if(gstex::psm_depth(t.psm) && target->base==t.tbp0 && (target->image.aspect&VK_IMAGE_ASPECT_DEPTH_BIT))
             target=&targets_.depth_texture_view(*target,t.tbw,{t.width(),t.height()});
         targetTexture_=true;
-        const auto &copy=(target==color || target==depth)?targets_.sample(*target):targets_.sample_direct(*target);
+        // A queued primitive samples the snapshot once its wave has refreshed it.
+        selfTexture_=deferSelf_ && target==color;
+        const auto &copy=selfTexture_?targets_.snapshot_storage(*target):
+            (target==color || target==depth)?targets_.sample(*target):targets_.sample_direct(*target);
         ps.texInvW=1.0f/target->gsExtent.width;ps.texInvH=1.0f/target->gsExtent.height;
         // A framebuffer usually covers only part of TEX0's power-of-two
         // address space. Its physical edge must not wrap to the other side.
@@ -197,7 +201,17 @@ const Image &GsRenderer::texture(const gs::Regs &regs,pglr::CbPs &ps,SamplerStat
     const auto &r=found->second.rect;ps.texX0=(float)r.x;ps.texY0=(float)r.y;ps.texInvW=1.0f/r.w;ps.texInvH=1.0f/r.h;
     return found->second.image;
 }
-std::optional<GsRenderer::Draw> GsRenderer::prepare(uint32_t prim,uint32_t flags)
+bool GsRenderer::samples_own_target(const gs::Regs &regs,const RenderTarget &target,bool alphaOnly)
+{
+    // The same tests, in the same order, by which texture() reaches a target's snapshot.
+    auto t=gstex::Tex0::decode(regs.reg[gs::REG_TEX0]);
+    if(gstex::psm_indexed(t.psm) || gstex::psm_depth(t.psm))return false;
+    if(t.tbw==0 && t.psm==gstex::PSMCT32 && hostLookup_)
+        if(auto host=hostLookup_(t.tbp0);host && host->tex0==(regs.reg[gs::REG_TEX0]&((1ull<<37)-1)))return false;
+    if(sourceSpace_ && (regs.reg[gs::REG_TEX0]&~(7ull<<61))==sourceTex0_)return false;
+    return texture_owner(t.tbp0,t.psm,alphaOnly)==&target;
+}
+std::optional<GsRenderer::Draw> GsRenderer::prepare(uint32_t prim,uint32_t flags,bool selfTextures)
 {
     const auto &regs=regs_[(prim>>9)&1];
     auto state=gs::translate(regs,(regs.gen[gs::GEN_PRMODECONT]&1)?prim:((prim&7)|(prmode_&0x7f8)));
@@ -208,6 +222,22 @@ std::optional<GsRenderer::Draw> GsRenderer::prepare(uint32_t prim,uint32_t flags
     VkExtent2D size{(uint32_t)(hint==sizes_.end()?std::max(1,(int)frame.fbw*64):hint->second.w),
         (uint32_t)(hint==sizes_.end()?state.scissor.y1+1:hint->second.h)};
     float detailX=hint==sizes_.end()?1:hint->second.detailX,detailY=hint==sizes_.end()?1:hint->second.detailY;
+    // Decide whether this primitive joins the queue before touching a target.
+    // It must find its surfaces exactly as the queued primitives left them
+    // and read the destination through its texture alone.
+    deferSelf_=false;
+    if(selfTextures && !depthFrame && !flags && state.prim.tme && !state.date && state.blend.ad==gs::AdMode::None){
+        auto same=[&](const RenderTarget *existing){
+            auto extent=targets_.extent_for(size,detailX,detailY);
+            return existing && !existing->freedAt && existing->gsExtent.width==size.width && existing->gsExtent.height==size.height &&
+                existing->image.extent.width==extent.width && existing->image.extent.height==extent.height;
+        };
+        auto color=targets_.peek(base);
+        bool usesDepth=state.depthTest || state.depthWrite;
+        if(same(color) && (!usesDepth || same(targets_.peek((uint32_t)gs::decodeZbuf(regs.reg[gs::REG_ZBUF]).zbp*32,true))))
+            deferSelf_=samples_own_target(regs,*color,state.frameWriteMask==gs::WRITE_A);
+    }
+    if(!deferred_.empty() && !(deferSelf_ && deferredStates_.front().draw.color==targets_.peek(base)))flush_deferred();
     auto &target=targets_.get(base,size,depthFrame,detailX,detailY);
     target.gsPsm=frame.psm;target.gsFbw=frame.fbw;
     float scaleX=(float)target.image.extent.width/size.width,scaleY=(float)target.image.extent.height/size.height;
@@ -240,7 +270,7 @@ std::optional<GsRenderer::Draw> GsRenderer::prepare(uint32_t prim,uint32_t flags
     if(ad){ps.flags|=pglr::PSF_BLEND_AD;ps.adSel=(float)(state.blend.selectors&0xcf);}
     if(!depthFrame && state.date)ps.flags|=pglr::PSF_DATE|(state.datm?pglr::PSF_DATM:0);
     float tw=1,th=1;SamplerState sampler;
-    skipTexture_=targetTexture_=false;
+    skipTexture_=targetTexture_=selfTexture_=false;
     const Image *image=&white_;
     if(flags&PGLR_AFTERIMAGE){
         if(!afterimage_.image)return std::nullopt;
@@ -272,19 +302,43 @@ void GsRenderer::bound_vertices(Draw &draw,const std::vector<pglr::GsVtx> &verti
     r.extent={(unsigned)std::max(0,right-r.offset.x),(unsigned)std::max(0,bottom-r.offset.y)};
 }
 void GsRenderer::passes(Draw &draw,const std::function<void(PipelineState,const pglr::CbPs &)> &submit,
-                        const VkRect2D *feedbackArea)
+                        const VkRect2D *feedbackArea,const VkRect2D *writtenArea,bool unseen)
 {
     const auto &state=draw.state;
     if(!draw.scissor.extent.width || !draw.scissor.extent.height)return;
     const bool ad=(draw.ps.flags&pglr::PSF_BLEND_AD)!=0;
-    if(!draw.depthFrame && (ad || state.date)){
+    bool feedback=false;
+    if(!unseen && !draw.depthFrame && (ad || state.date)){
         // DATE and Ad equations with no Cd term read only the stored alpha.
         auto s=state.blend.selectors;
         bool readsRgb=ad && ((s&3)==1 || ((s>>2)&3)==1 || ((s>>6)&3)==1);
-        draw.destination=&targets_.sample(*draw.color,!readsRgb,feedbackArea?feedbackArea:&draw.scissor);
+        const VkRect2D *area=feedbackArea?feedbackArea:&draw.scissor;
+        // Ending the pass for each of these copies is what costs GPU time. With
+        // the snapshot attached beside the target the same rectangle is copied
+        // by a draw inside the pass, and the shader reads it at its own pixel.
+        // A draw that also samples the snapshot as its texture keeps the copy.
+        feedback=context_.local_read() && draw_.feedback_ready() &&
+            !(draw.color->copy.image && draw.image->image==draw.color->copy.image);
+        if(feedback){
+            targets_.snapshot_storage(*draw.color);
+            targets_.bind(*draw.color,draw.depth,draw.image);
+            const auto stale=targets_.stale(*draw.color,!readsRgb,area);
+            if(stale.extent.width && stale.extent.height){
+                PipelineState copy;copy.colorFormat=draw.color->image.format;
+                copy.depthFormat=draw.depth?draw.depth->image.format:VK_FORMAT_UNDEFINED;
+                targets_.local_barrier(); // what the pass has drawn, to the copy's input
+                viewport(context_.commands(),draw.color->image.extent,stale);
+                draw_.draw_snapshot(context_.commands(),copy,draw.color->image,white_);
+                targets_.local_barrier(); // the copy, to this draw's input
+                targets_.refreshed(*draw.color,stale);
+            }
+            draw.destination=&draw.color->copy;
+        }else draw.destination=&targets_.sample(*draw.color,!readsRgb,area);
     }
-    if(draw.depthFrame)targets_.bind_depth(*draw.color);else targets_.bind(*draw.color,draw.depth);
-    viewport(context_.commands(),draw.color->image.extent,draw.scissor);
+    if(!unseen){
+        if(draw.depthFrame)targets_.bind_depth(*draw.color);else targets_.bind(*draw.color,draw.depth,draw.image);
+        viewport(context_.commands(),draw.color->image.extent,draw.scissor);
+    }
     uint8_t writtenChannels=0;bool wroteDepth=false;
     for(unsigned p=0;p<state.passCount;p++){
         const auto &pass=state.pass[p];auto constants=draw.ps;
@@ -297,12 +351,168 @@ void GsRenderer::passes(Draw &draw,const std::function<void(PipelineState,const 
             if(!(pass.writeMask&state.frameWriteMask))continue;
             pipeline.colorFormat=VK_FORMAT_UNDEFINED;pipeline.depthFormat=draw.color->image.format;
             pipeline.depthFrame=true;pipeline.depthColor=!state.prim.tme;pipeline.depthTest=false;pipeline.depthWrite=true;
-        }
-        submit(pipeline,constants);
+        }else{pipeline.snapshotAttached=targets_.snapshot_attached();pipeline.feedback=feedback;}
+        if(!unseen)submit(pipeline,constants);
         writtenChannels|=pipeline.writeMask;wroteDepth|=pipeline.depthWrite;
     }
-    if(writtenChannels || (draw.depthFrame && wroteDepth))written(*draw.color,writtenChannels,&draw.scissor);
-    if(draw.depth && wroteDepth)written(*draw.depth,15,&draw.scissor);
+    if(!writtenArea)writtenArea=&draw.scissor;
+    if(writtenChannels || (draw.depthFrame && wroteDepth))written(*draw.color,writtenChannels,writtenArea);
+    if(draw.depth && wroteDepth)written(*draw.depth,15,writtenArea);
+}
+namespace {
+int right(VkRect2D r){return r.offset.x+(int)r.extent.width;}
+int bottom(VkRect2D r){return r.offset.y+(int)r.extent.height;}
+VkRect2D unite(VkRect2D a,VkRect2D b)
+{
+    int x=std::min(a.offset.x,b.offset.x),y=std::min(a.offset.y,b.offset.y);
+    return {{x,y},{(uint32_t)(std::max(right(a),right(b))-x),(uint32_t)(std::max(bottom(a),bottom(b))-y)}};
+}
+// The target pixels a primitive's texture lookups can reach in the snapshot.
+VkRect2D sampled_area(const std::vector<pglr::GsVtx> &vertices,const SamplerState &sampler,VkExtent2D gs,VkExtent2D pixels)
+{
+    float lo[2]{},hi[2]{},clampLo[2]{},clampHi[2]{};bool whole[2]{sampler.repeatU || sampler.regionU,sampler.repeatV || sampler.regionV};
+    bool first=true;
+    for(const auto &v:vertices){
+        // The rasterizer interpolates u, v and q; with every q positive the
+        // quotient stays inside the vertices' own range.
+        if(!(v.q>0)){whole[0]=whole[1]=true;break;}
+        const float tc[2]{v.u/v.q,v.v/v.q},from[2]{v.tu0,v.tv0},to[2]{v.tu1,v.tv1};
+        for(unsigned axis=0;axis<2;axis++){
+            if(!std::isfinite(tc[axis]) || !(from[axis]<=to[axis])){whole[axis]=true;continue;}
+            lo[axis]=first?tc[axis]:std::min(lo[axis],tc[axis]);hi[axis]=first?tc[axis]:std::max(hi[axis],tc[axis]);
+            clampLo[axis]=first?from[axis]:std::min(clampLo[axis],from[axis]);
+            clampHi[axis]=first?to[axis]:std::max(clampHi[axis],to[axis]);
+        }
+        first=false;
+    }
+    int start[2]{},end[2]{};const uint32_t texels[2]{gs.width,gs.height},size[2]{pixels.width,pixels.height};
+    for(unsigned axis=0;axis<2;axis++){
+        if(whole[axis] || first){start[axis]=0;end[axis]=(int)size[axis];continue;}
+        // The shader holds the coordinate to the sprite's range before it samples.
+        const double scale=(double)size[axis]/texels[axis];
+        const double a=std::clamp(lo[axis],clampLo[axis],clampHi[axis])*scale,b=std::clamp(hi[axis],clampLo[axis],clampHi[axis])*scale;
+        // A bilinear tap reaches half a pixel either side. Allow a further
+        // pixel for interpolation rounding. Addresses clamp to the edge.
+        const double from=std::floor(a-0.5)-1,to=std::ceil(b+0.5)+1;
+        start[axis]=(int)std::clamp(from,0.0,(double)size[axis]-1);
+        end[axis]=(int)std::clamp(to,(double)start[axis]+1,(double)size[axis]);
+    }
+    return {{start[0],start[1]},{(uint32_t)(end[0]-start[0]),(uint32_t)(end[1]-start[1])}};
+}
+}
+const GsRenderer::Draw *GsRenderer::deferred_state(const gs::Regs &regs)const
+{
+    // The queue holds every surface as its last primitive found it, so equal
+    // registers prepare an equal draw.
+    if(deferred_.empty())return nullptr;
+    const auto &last=deferredStates_.back();
+    return last.prim==prim_ && last.mode==prmode_ && !memcmp(&last.regs,&regs,sizeof(regs))?&last.draw:nullptr;
+}
+void GsRenderer::defer(const Draw &draw,const gs::Regs &regs,const std::vector<pglr::GsVtx> &vertices)
+{
+    Draw bounded=draw;bound_vertices(bounded,vertices);
+    const VkRect2D write=bounded.scissor;
+    if(!write.extent.width || !write.extent.height)return;
+    const auto &target=*draw.color;const auto size=target.image.extent;
+    if(deferred_.empty()){
+        deferredCell_=8;
+        while((size.width+deferredCell_-1)/deferredCell_>256 || (size.height+deferredCell_-1)/deferredCell_>256)deferredCell_*=2;
+        deferredColumns_=(size.width+deferredCell_-1)/deferredCell_;deferredRows_=(size.height+deferredCell_-1)/deferredCell_;
+        deferredWrites_.assign((size_t)deferredColumns_*deferredRows_,0);deferredReads_.assign(deferredWrites_.size(),0);
+    }
+    if(!deferred_state(regs))deferredStates_.push_back({draw,regs,prim_,prmode_});
+    const VkRect2D read=sampled_area(vertices,draw.sampler,target.gsExtent,size);
+    auto cells=[&](VkRect2D r,auto visit){
+        unsigned x0=r.offset.x/deferredCell_,x1=std::min((unsigned)(right(r)-1)/deferredCell_,deferredColumns_-1);
+        unsigned y0=r.offset.y/deferredCell_,y1=std::min((unsigned)(bottom(r)-1)/deferredCell_,deferredRows_-1);
+        for(unsigned y=y0;y<=y1;y++)for(unsigned x=x0;x<=x1;x++)visit((size_t)y*deferredColumns_+x);
+    };
+    // Sample only what earlier waves drew. Keep the submission order of
+    // primitives that draw over each other, and stay out of the snapshot of
+    // an earlier primitive that samples these pixels.
+    unsigned wave=0;
+    cells(read,[&](size_t cell){wave=std::max<unsigned>(wave,deferredWrites_[cell]);});
+    cells(write,[&](size_t cell){
+        if(deferredWrites_[cell])wave=std::max<unsigned>(wave,deferredWrites_[cell]-1);
+        if(deferredReads_[cell])wave=std::max<unsigned>(wave,deferredReads_[cell]-1);
+    });
+    cells(write,[&](size_t cell){deferredWrites_[cell]=std::max<uint16_t>(deferredWrites_[cell],wave+1);});
+    cells(read,[&](size_t cell){deferredReads_[cell]=std::max<uint16_t>(deferredReads_[cell],wave+1);});
+    deferred_.push_back({(uint32_t)deferredStates_.size()-1,(uint32_t)deferredVertices_.size(),(uint32_t)vertices.size(),write,read,wave});
+    deferredVertices_.insert(deferredVertices_.end(),vertices.begin(),vertices.end());
+    if(wave>=4096 || deferred_.size()>=65536)flush_deferred();
+}
+void GsRenderer::discard_deferred()
+{
+    deferred_.clear();deferredStates_.clear();deferredVertices_.clear();
+}
+void GsRenderer::flush_deferred()
+{
+    if(deferred_.empty())return;
+    // Drawing cannot queue anything, but empty the queue first so that the
+    // helpers called below find none to flush.
+    std::vector<Deferred> queue;queue.swap(deferred_);
+    std::vector<DeferredState> states;states.swap(deferredStates_);
+    std::vector<pglr::GsVtx> vertices;vertices.swap(deferredVertices_);
+    auto &target=*states.front().draw.color;
+    unsigned waves=0;VkRect2D reads=queue.front().read;
+    for(const auto &draw:queue){waves=std::max(waves,draw.wave+1);reads=unite(reads,draw.read);}
+    deferredBegin_.assign(waves+1,0);
+    for(const auto &draw:queue)++deferredBegin_[draw.wave+1];
+    for(unsigned wave=0;wave<waves;wave++)deferredBegin_[wave+1]+=deferredBegin_[wave];
+    deferredOrder_.resize(queue.size());
+    {
+        auto next=deferredBegin_;
+        for(uint32_t i=0;i<queue.size();i++)deferredOrder_[next[queue[i].wave]++]=i;
+    }
+    auto read_later=[&](const Deferred &draw){
+        // Only a later wave's lookups need these pixels in the snapshot.
+        unsigned x0=draw.write.offset.x/deferredCell_,x1=std::min((unsigned)(right(draw.write)-1)/deferredCell_,deferredColumns_-1);
+        unsigned y0=draw.write.offset.y/deferredCell_,y1=std::min((unsigned)(bottom(draw.write)-1)/deferredCell_,deferredRows_-1);
+        for(unsigned y=y0;y<=y1;y++)for(unsigned x=x0;x<=x1;x++)
+            if(deferredReads_[(size_t)y*deferredColumns_+x]>draw.wave+1)return true;
+        return false;
+    };
+    try{
+        // Everything drawn before the queue, wherever the queue samples it.
+        targets_.sample(target,false,&reads);
+        for(unsigned wave=0;wave<waves;wave++){
+            if(wave){
+                deferredStale_.clear();
+                for(uint32_t i=deferredBegin_[wave-1];i<deferredBegin_[wave];i++){
+                    const auto &previous=queue[deferredOrder_[i]];
+                    if(read_later(previous))deferredStale_.push_back(previous.write);
+                }
+                targets_.refresh(target,deferredStale_.data(),deferredStale_.size());
+            }
+            for(uint32_t i=deferredBegin_[wave];i<deferredBegin_[wave+1];){
+                const auto &first=queue[deferredOrder_[i]];
+                Draw draw=states[first.state].draw;
+                VkRect2D written=first.write;
+                mergedVertices_.assign(vertices.begin()+first.first,vertices.begin()+first.first+first.count);
+                uint32_t next=i+1;
+                // One pass per primitive keeps the order of their writes inside a
+                // merged draw. The shared scissor clips none of them further.
+                if(draw.state.passCount==1){
+                    for(;next<deferredBegin_[wave+1] && queue[deferredOrder_[next]].state==first.state;next++){
+                        const auto &more=queue[deferredOrder_[next]];written=unite(written,more.write);
+                        mergedVertices_.insert(mergedVertices_.end(),vertices.begin()+more.first,vertices.begin()+more.first+more.count);
+                    }
+                }else draw.scissor=first.write;
+                pglr::CbGs vs{(float)draw.size.width,(float)draw.size.height,0,0};
+                passes(draw,[&](PipelineState pipeline,const pglr::CbPs &ps){
+                    draw_.draw_gs(context_.commands(),pipeline,mergedVertices_.data(),mergedVertices_.size(),vs,ps,*draw.image,draw.destination,draw.sampler);
+                },nullptr,&written);
+                i=next;
+            }
+        }
+    }catch(...){
+        queue.clear();states.clear();vertices.clear();
+        deferred_.swap(queue);deferredStates_.swap(states);deferredVertices_.swap(vertices);throw;
+    }
+    // Keep the allocations for the next queue.
+    queue.clear();states.clear();vertices.clear();
+    deferred_.swap(queue);deferredStates_.swap(states);deferredVertices_.swap(vertices);
 }
 void GsRenderer::primitives(const pglr::CmdPrim &command)
 {
@@ -372,6 +582,13 @@ void GsRenderer::execute(const pglr::CmdList &commands,const SubLookup &subList)
     for(size_t i=0;i<commands.size();i++){
         auto payload=commands.payload(i);
         switch(commands.type(i)){
+        // Register writes and draws find the queue through prepare().
+        case pglr::CMD_REGS:case pglr::CMD_AD:case pglr::CMD_GIF:case pglr::CMD_PRIM:case pglr::CMD_STRIP:
+        case pglr::CMD_TRI16:case pglr::CMD_MODEL:case pglr::CMD_GPU_SECTION:case pglr::CMD_LINE_WIDTH:
+        case pglr::CMD_DESIGN:break;
+        default:flush_deferred();break;
+        }
+        switch(commands.type(i)){
         case pglr::CMD_REGS:{
             auto &c=*(const pglr::CmdRegs *)payload;
             for(unsigned context=0;context<2;context++)for(unsigned r=0;r<gs::REG_COUNT;r++)
@@ -431,8 +648,9 @@ void GsRenderer::execute(const pglr::CmdList &commands,const SubLookup &subList)
         default:throw std::runtime_error("Vulkan command not connected yet: "+std::to_string(commands.type(i)));
         }
     }
+    flush_deferred();
     targets_.end_rendering();
-    }catch(...){--subDepth_;throw;}
+    }catch(...){discard_deferred();--subDepth_;throw;}
     --subDepth_;
 }
 void GsRenderer::display(uint32_t base,VkRect2D rectangle,float aspect)

@@ -44,6 +44,7 @@ std::vector<uint8_t> effects_test(gt3vk::Context &context,bool &correct)
         {gt3vk::Effect::Flare,code("ps_flare.spv")},{gt3vk::Effect::Fxaa,code("ps_fxaa.spv")}});
     renderer.set_fxaa(true);correct=true;std::vector<uint8_t> capture;
     renderer.init_depth(code("ps_depth_copy.spv"),code("ps_depth_color.spv"));
+    renderer.init_feedback(code("vs_full.spv"),code("ps_main_fb.spv"),code("ps_main_flat_fb.spv"),code("ps_snapshot.spv"));
     auto verify=[&](const char *name,uint32_t value,uint32_t expected){
         bool match=value==expected;correct&=match;fprintf(stderr,"Vulkan %s: %08x%s\n",name,value,match?"":" FAILED");
     };

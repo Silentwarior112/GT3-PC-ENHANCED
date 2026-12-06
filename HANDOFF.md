@@ -2,6 +2,14 @@
 
 The installed PAL launcher (`opentourist3-pal`) runs the optimized x86-64 Vulkan build. The v0.1.2 Linux x86-64 AppImage includes these renderer changes. The measurements below use the PAL disc on a Ryzen 7 9800X3D and Radeon RX 9070 XT, with a 3840×2160, 120 Hz KMS output.
 
+## Native 4K follow-up, 2026-12-06
+
+This renderer change is newer than the v0.1.2 AppImage and was measured at 3840×2160 with FSR off. All eleven replays now average 118.3 to 120.0 fps against the 120 fps cap, from 84.4 to 120.0. The slowest 100-tick window is 110.0 fps, from 72.1. The cost was the number of render-pass restarts per frame, which fell from 150–1,640 to 47–119. [Causes, table and verification](x64_port.md#native-4k-without-upscaling)
+
+The final picture matched the previous build byte for byte at 78 fixed ticks across 13 replays with `RADV_DEBUG=nohiz`. Use that setting for byte comparisons on this machine: with hierarchical Z on, the previous build already differs between its own runs in Tokyo and Tahiti Maze. The scripts and captures are under `build/perf-4k/`. `bench.py` measures a replay, `parity4k.py` captures fixed ticks, and `verify_all.sh` repeats the whole check. The verified executable has SHA-256 `75c74974f49e09180ffce3a6aba680c6f43bc0b485463893ba7380c99ca477f5` and is not installed.
+
+The heaviest Seattle Circuit shot (ticks 700–899) still runs at about 113 fps. It issues about 6,400 model batches, and both GPU and CPU time are near 8 ms a frame.
+
 ## What changed
 
 - The slow Seattle shot spent most of its GPU time in the 3D scene. Restricting framebuffer copies to the screen area a model can touch reduced the average copied area from 770 million to 44 million pixels per frame. Uncertain projections retain the full copy. The raster scissor and clipping shaders still draw the original geometry.

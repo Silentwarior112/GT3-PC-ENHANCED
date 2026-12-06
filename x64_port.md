@@ -252,6 +252,32 @@ Each of the ten PAL attract entries ran from its original title-screen entry poi
 | Grand Valley Speedway II | 85.2 | 13.53 ms | 2 / 1,847 |
 | Trial Mountain Circuit | 94.0 | 13.29 ms | 0 / 2,038 |
 
+#### Native 4K without upscaling
+
+On 2026-12-06 the same replays ran at 3840×2160 with FSR off. GPU time per frame was the same at 1920×1080 and 3840×2160 (10.8 and 10.9 ms on Grand Valley), so pixels were not the limit. Each frame ended and restarted its render pass 150 to 1,640 times to copy the target for a draw that reads it. One restart cost about 7.6 µs of GPU time on the RX 9070 XT. The copied pixels added little: 257 million a frame in Seattle cost 0.4 ms. A barrier inside the pass cost about 0.6 µs.
+
+- **Heat haze and rain.** Each drop is four triangles that texture from the surface they draw into, about 1,480 per frame, with one copy each. They now wait in a queue and are drawn in waves. A triangle joins the first wave whose snapshot already holds every earlier write it can sample, and it keeps its order against any triangle it overlaps. One refresh serves a wave, and triangles with equal state share a draw. [Queue](src/engine/pgl/vulkan/gs.cpp)
+- **Destination reads.** DATE and C = Ad draws (reflections on cars and wet roads) read the target at the pixel they shade. Where the device has `dynamicRenderingLocalRead`, the snapshot is attached beside the target. The same rectangle is copied by a draw inside the pass and the shader reads it as an input attachment. Other devices keep the copy between passes. [Targets](src/engine/pgl/vulkan/targets.cpp)
+- **Clipper.** Every model triangle ran the 21-vertex geometry stage. A batch whose box lies inside all six clip planes now uses `vs_vu1_direct`, and one that lies entirely beyond a plane is not sent. The first attempt at the vertex-only path differed from the two-stage path by one level in about 30 pixels of a 4K frame. Two things caused it, and both are now written out in the shader. The driver fuses the clip-position products when a geometry stage follows and keeps them separate when the vertex stage outputs the position. It also moves the pixel shader's colour bias in front of interpolation when no geometry stage is in between. [Batch test](src/engine/pgl/vulkan/models.cpp) · [Shader](src/engine/pgl/native/shaders/pgl.hlsl)
+
+| Replay, ticks 370–1419 | Average fps before → after | p95 frame time before → after | GPU time per frame before → after | Pass restarts per frame before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Seattle Circuit (Formula) | 105.1 → 119.8 | 12.65 → 8.62 ms | 7.87 → 6.17 ms | 248 → 60 |
+| Swiss Alps | 120.0 → 120.0 | 8.64 → 8.59 ms | 6.19 → 5.79 ms | 152 → 55 |
+| Tokyo R246 | 116.0 → 119.9 | 10.30 → 8.64 ms | 7.01 → 5.68 ms | 241 → 57 |
+| Special Stage Route 5 Wet II | 111.4 → 119.2 | 11.57 → 8.66 ms | 6.90 → 5.71 ms | 272 → 97 |
+| Seattle Circuit | 97.3 → 118.3 | 13.80 → 9.02 ms | 9.03 → 6.55 ms | 383 → 88 |
+| Tahiti Maze | 95.0 → 120.0 | 12.04 → 8.51 ms | 9.48 → 5.70 ms | 1,465 → 78 |
+| Special Stage Route 11 | 107.5 → 118.9 | 13.09 → 8.91 ms | 7.51 → 5.86 ms | 325 → 110 |
+| Côte d’Azur | 119.2 → 120.0 | 8.99 → 8.52 ms | 6.16 → 5.35 ms | 201 → 48 |
+| Grand Valley Speedway II | 84.4 → 119.9 | 13.30 → 8.65 ms | 10.87 → 5.75 ms | 1,641 → 119 |
+| Trial Mountain Circuit | 95.4 → 119.8 | 13.20 → 8.71 ms | 9.70 → 5.59 ms | 1,633 → 84 |
+| Six-car Midfield recording | 103.0 → 120.0 | 10.78 → 8.55 ms | 8.31 → 5.80 ms | 257 → 47 |
+
+Both builds used the PAL disc, a 120 fps cap, full reflections, all car reflections, original replay depth of field and Always Best detail. The slowest 100-tick window was 72.1 fps before (Seattle Circuit, ticks 800–899) and 110.0 fps after (Route 11, ticks 400–499). That Seattle shot issues about 6,400 model batches. Its GPU and CPU times are both near 8 ms per frame. With FSR Performance the same three replays measured 105.4 → 119.9, 97.7 → 119.4 and 86.4 → 119.8 fps. The first runs after the update compile the new pipeline variants. Frames of 32 to 37 ms appeared in the first two Route 5 runs, two and then one, and in none of the next four.
+
+The final 3840×2160 picture was captured at 78 fixed ticks across 13 replays with the camera seed, tick step and interpolation pinned. With `RADV_DEBUG=nohiz` all 78 matched the previous build byte for byte, as did six frames with FSR Performance. With driver defaults 71 matched. The other seven are in Tokyo, Tahiti Maze and Trial Mountain. In Tokyo and Tahiti Maze the previous build also differs between its own runs: with Mesa 26.3.1's hierarchical Z on this GPU, 16-pixel blocks change from run to run, a few hundred to a few thousand pixels in a frame. With it off, four runs of the previous build gave the same five frames. The Trial Mountain frame differed in one of ten runs of the new build and in none of eleven runs of the previous one. That frame was not kept, so its cause is not established. Both builds give the same picture there with hierarchical Z off. All 24 CTest cases passed, and the game ran three scenes under synchronization validation without a message. In the US S-5 comparison both builds gave the same PCSX2 Software figures at all seven checkpoints, and their fields and 21 scene and reflection buffers were identical.
+
 ### Repeated texture hashing and PAL rally dust
 
 The Linux Vulkan renderer reuses a texel hash across draws while the pages covering that texture are unchanged. An overlapping upload or a replacement Tex1 source triggers a fresh scan. Palette hashes follow the shared GS CLUT revision and palette bank. Rebased textures still reach the same decoded image when their contents match. The texture-key suite covers packed writes through another format, wraparound at 4 MiB, unrelated uploads, region-repeat, source replacement and palette changes. [Vulkan texture keys](src/engine/pgl/vulkan/texture_key.cpp) · [Regression checks](tools/vulkan/texture_key_test.cpp)

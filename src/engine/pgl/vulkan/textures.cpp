@@ -6,6 +6,7 @@
 namespace gt3vk {
 void GsRenderer::tex1(const void *image,uint32_t base,const void *copy,size_t copyBytes,gt3::AssetView file,bool source,uint64_t tex0)
 {
+    flush_deferred();
     if(!image){if(source)sourceSpace_.reset();return;}
     gstex::Tex1Set set;
     if(copy && copyBytes){

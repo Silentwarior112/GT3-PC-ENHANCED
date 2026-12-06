@@ -62,7 +62,8 @@ foreach(stage vert frag)
 endforeach()
 find_program(GT3PC_DXC dxc REQUIRED)
 find_program(GT3PC_SPIRV_VAL spirv-val REQUIRED)
-foreach(stage vs_gs vs_vu1 vs_vu1_direct gs_vu1 ps_main ps_main_flat ps_depth_copy ps_depth_color vs_full ps_present ps_pfx_color ps_plane ps_flare ps_fxaa)
+foreach(stage vs_gs vs_vu1 vs_vu1_direct gs_vu1 ps_main ps_main_flat ps_model ps_main_fb ps_main_flat_fb ps_model_fb ps_snapshot ps_depth_copy ps_depth_color vs_full ps_present ps_pfx_color ps_plane ps_flare ps_fxaa)
+    set(variant)
     if(stage STREQUAL vs_gs)
         set(profile vs_6_0)
         set(section SEC_GS)
@@ -96,6 +97,16 @@ foreach(stage vs_gs vs_vu1 vs_vu1_direct gs_vu1 ps_main ps_main_flat ps_depth_co
             set(section SEC_FLARE)
         elseif(stage STREQUAL ps_fxaa)
             set(section SEC_FXAA)
+        elseif(stage STREQUAL ps_snapshot)
+            set(section SEC_SNAPSHOT)
+        endif()
+        if(stage MATCHES "_fb$")
+            # The destination read through the snapshot attached to the pass.
+            list(APPEND variant -DFB_INPUT=1)
+        endif()
+        if(stage MATCHES "^ps_model")
+            # Smooth-shaded models: the colour bias stays in the pixel stage.
+            list(APPEND variant -DMODEL_PS=1)
         endif()
         set(uniform_base 4)
         set(texture_base 32)
@@ -106,7 +117,7 @@ foreach(stage vs_gs vs_vu1 vs_vu1_direct gs_vu1 ps_main ps_main_flat ps_depth_co
     # Validate for 1.4; the device and runtime still require Vulkan 1.4.
     add_custom_command(OUTPUT "${output}"
         COMMAND "${GT3PC_DXC}" -spirv -fspv-target-env=vulkan1.3 -T ${profile} -E ${stage}
-            -D${section}=1 -DGT3_VULKAN=1 -fvk-use-dx-layout -fvk-stage-io-order=decl -fspv-preserve-interface
+            -D${section}=1 -DGT3_VULKAN=1 ${variant} -fvk-use-dx-layout -fvk-stage-io-order=decl -fspv-preserve-interface
             -fvk-b-shift ${uniform_base} 0 -fvk-t-shift ${texture_base} 0 -fvk-s-shift 64 0 "${source}" -Fo "${output}"
         COMMAND "${GT3PC_SPIRV_VAL}" --target-env vulkan1.4 "${output}"
         DEPENDS "${source}" VERBATIM)

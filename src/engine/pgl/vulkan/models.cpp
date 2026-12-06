@@ -104,6 +104,44 @@ VkRect2D feedback_bounds(const gt3vif::Batch &batch, const pglr::CbVu1 &vs,
     bound(1,target.height,result.offset.y,result.extent.height);
     return result;
 }
+
+// The geometry stage runs the VU1 polygon clipper on every triangle. Its own
+// tests decide two cases for a whole batch from the batch's box. Inside all
+// six planes, every triangle leaves that stage unchanged and the vertex stage
+// can project them itself: the same arithmetic without the geometry stage.
+// Entirely beyond one plane, the stage drops every triangle.
+enum class Clipping {Needed, Inside, Outside};
+Clipping clip_planes(const gt3vif::Batch &batch, const pglr::CbVu1 &vs)
+{
+    if (!batch.hasBounds) return Clipping::Needed;
+    // Distances as the clipper takes them from pc = (P, 1) x C: 2w -+ x, 2w -+ y, w -+ z.
+    static const double planes[6][4] = {{-1,0,0,2},{1,0,0,2},{0,-1,0,2},{0,1,0,2},{0,0,-1,1},{0,0,1,1}};
+    bool inside=true;
+    for (const auto &plane : planes) {
+        // Each distance is one linear function of the position. z and w nearly
+        // cancel at the far plane, so take its range over the box as a whole.
+        double least=0, most=0, magnitude=0;
+        for (unsigned i=0; i<4; ++i) {
+            double coefficient=0, terms=0;
+            for (unsigned c=0; c<4; ++c) {
+                coefficient+=plane[c]*vs.C[i][c];
+                terms+=std::abs(plane[c]*vs.C[i][c]);
+            }
+            if (i==3) {least+=coefficient; most+=coefficient; magnitude+=terms; continue;}
+            const double a=coefficient*batch.bmin[i], b=coefficient*batch.bmax[i];
+            least+=std::min(a,b);
+            most+=std::max(a,b);
+            // The shader forms each clip coordinate in floats before it subtracts them.
+            magnitude+=terms*std::max(std::abs(double(batch.bmin[i])),std::abs(double(batch.bmax[i])));
+        }
+        if (!(magnitude<std::numeric_limits<float>::max()/4)) return Clipping::Needed;
+        // Leave a vertex that float rounding could put on a plane to the clipper.
+        const double rounding=64*std::numeric_limits<float>::epsilon()*std::max(1.0,magnitude);
+        if (most< -rounding) return Clipping::Outside;
+        if (!(least>rounding)) inside=false;
+    }
+    return inside ? Clipping::Inside : Clipping::Needed;
+}
 }
 void GsRenderer::vu1(const PglrVu1 &vu,uint32_t prim,const gt3vif::Vertex *vertices,size_t vertexCount,
     const uint32_t *indices,size_t indexCount,const PglrModelPart *part,int format,int layer,const gt3vif::Batch *batch)
@@ -142,12 +180,17 @@ void GsRenderer::vu1(const PglrVu1 &vu,uint32_t prim,const gt3vif::Vertex *verti
     if (batch && !draw->depthFrame && (state.date || (draw->ps.flags&pglr::PSF_BLEND_AD)) &&
         format!=1 && format!=2 && vs.program!=pglr::VU1P_FLARE)
         feedback=feedback_bounds(*batch,vs,draw->color->image.extent,draw->scissor);
+    // The box spans both morph endpoints. A hidden flare relies on the clipper to drop it.
+    const bool morphs=format==1 || format==2;
+    const Clipping clipping=batch && draw_.direct_ready() && vs.program!=pglr::VU1P_FLARE &&
+        !(morphs && !(vs.morph>=0 && vs.morph<=1)) ? clip_planes(*batch,vs) : Clipping::Needed;
     passes(*draw,[&](PipelineState pipeline,const pglr::CbPs &constants){
         auto ps=constants;ps.flags|=pglr::PSF_INST_RECT;pipeline.flat=!state.prim.iip;
+        pipeline.clip=clipping!=Clipping::Inside;
         pipeline.cull=cull==1?VK_CULL_MODE_BACK_BIT:cull==2?VK_CULL_MODE_FRONT_BIT:VK_CULL_MODE_NONE;
         draw_.draw_vu1(context_.commands(),pipeline,vertices,vertexCount,indices,indexCount,vs,instance,ps,
             *draw->image,draw->destination,draw->sampler,flare);
-    },&feedback);
+    },&feedback,nullptr,clipping==Clipping::Outside);
 }
 void GsRenderer::strip(const pglr::CmdStrip &command)
 {
@@ -232,7 +275,7 @@ void GsRenderer::model(const pglr::CmdModel &command, const pglr::CmdList &list)
     int layer = found == modelLayers_.end() ? 0 : found->second;
     for(const auto &batch:mesh->batches){
         if(batch.part!=command.part.part || !batch.indexCount)continue;
-        std::vector<uint32_t> indices(batch.indexCount);
+        auto &indices=modelIndices_;indices.resize(batch.indexCount); // kept between draws: no allocation each
         for(unsigned i=0;i<batch.indexCount;i++)indices[i]=mesh->indices[batch.firstIndex+i]-batch.firstVertex;
         auto prim=(batch.prim&~command.part.primMask)|(command.part.primAttr&command.part.primMask);
         vu1(command.vu,prim,mesh->vertices.data()+batch.firstVertex,batch.vertexCount,indices.data(),indices.size(),

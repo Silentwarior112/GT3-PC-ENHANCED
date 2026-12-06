@@ -36,6 +36,11 @@ ImageAccess image_access(VkImageLayout layout, VkPipelineStageFlags2 samplingSta
                 VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT};
     case VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:
         return {samplingStages, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT};
+    case VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ:
+        // A colour attachment that fragment shaders of the same pass also read.
+        return {VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT |
+                VK_ACCESS_2_INPUT_ATTACHMENT_READ_BIT};
     default:
         // GENERAL includes images handed to the external FSR provider.
         return {VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT};
@@ -135,9 +140,12 @@ void Context::init(SDL_Window *window,bool validation,bool vsync)
     if(!features13.dynamicRendering || !features13.synchronization2 || !features12.timelineSemaphore || !features13.shaderDemoteToHelperInvocation)
         throw std::runtime_error("Vulkan dynamic rendering, synchronization2, timeline semaphores and shader demote are required");
     // Enable only the queried features used by this backend.
+    localRead_=features14.dynamicRenderingLocalRead && features.features.independentBlend;
+    VkPhysicalDeviceVulkan14Features enable14{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_FEATURES};
+    enable14.dynamicRenderingLocalRead=features14.dynamicRenderingLocalRead;
     VkPhysicalDeviceVulkan13Features enable13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
     enable13.dynamicRendering=VK_TRUE;enable13.synchronization2=VK_TRUE;
-    enable13.shaderDemoteToHelperInvocation=VK_TRUE;
+    enable13.shaderDemoteToHelperInvocation=VK_TRUE;enable13.pNext=&enable14;
     VkPhysicalDeviceVulkan12Features enable12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
     enable12.timelineSemaphore=VK_TRUE;enable12.pNext=&enable13;
     if(!features.features.dualSrcBlend || !features.features.geometryShader)

@@ -27,8 +27,9 @@ public:
     ~GsRenderer();
     void init(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &fragment);
     void init_vu1(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &geometry,
-                  const std::vector<uint32_t> &direct,const std::vector<uint32_t> &flat)
-        {draw_.init_vu1(vertex,geometry,direct,flat);}
+                  const std::vector<uint32_t> &direct,const std::vector<uint32_t> &flat,
+                  const std::vector<uint32_t> &smooth={})
+        {draw_.init_vu1(vertex,geometry,direct,flat,smooth);}
     void init_effects(const std::vector<uint32_t> &vertex,const std::map<Effect,std::vector<uint32_t>> &fragments)
         {draw_.init_effects(vertex,fragments);}
     void set_fxaa(bool enabled){fxaa_=enabled;}
@@ -47,6 +48,11 @@ public:
         memoryHashes_.hits()+sourceHashes_.hits(),memoryHashes_.misses()+sourceHashes_.misses()};}
     void init_overlay(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &fragment){draw_.init_overlay(vertex,fragment);}
     void init_depth(const std::vector<uint32_t> &copy,const std::vector<uint32_t> &color){draw_.init_depth(copy,color);}
+    // Shaders for destination reads inside the pass (the attached snapshot).
+    void init_feedback(const std::vector<uint32_t> &vertex,const std::vector<uint32_t> &fragment,
+                       const std::vector<uint32_t> &flat,const std::vector<uint32_t> &snapshot,
+                       const std::vector<uint32_t> &smooth={})
+        {draw_.init_feedback(vertex,fragment,flat,snapshot,smooth);}
     void overlay(const OverlayVertex *vertices,size_t count);
     void model_written(const void *model){models_.erase(model);}
     void model_loaded(const void *model){model_written(model);modelLayers_.erase(model);}
@@ -78,10 +84,40 @@ private:
         float scaleX,scaleY;
         bool depthFrame;
     };
-    std::optional<Draw> prepare(uint32_t prim,uint32_t flags=0);
+    // selfTextures: the caller can queue a primitive that samples its own target.
+    std::optional<Draw> prepare(uint32_t prim,uint32_t flags=0,bool selfTextures=false);
     static void bound_vertices(Draw &draw,const std::vector<pglr::GsVtx> &vertices);
+    // writtenArea: the pixels a merged draw can change, when smaller than its scissor.
+    // unseen: nothing of the draw can reach the target. Its place in the
+    // surfaces' bookkeeping is kept, and nothing is sent to the GPU.
     void passes(Draw &draw,const std::function<void(PipelineState,const pglr::CbPs &)> &submit,
-                const VkRect2D *feedbackArea=nullptr);
+                const VkRect2D *feedbackArea=nullptr,const VkRect2D *writtenArea=nullptr,bool unseen=false);
+    // A primitive that textures from the surface it draws into reads a
+    // snapshot of it. Rain draws thousands of these per frame. They wait here
+    // and are drawn in waves: a primitive joins the first wave whose snapshot
+    // already holds every earlier write it can sample, so one refresh serves
+    // all the primitives that do not depend on each other.
+    struct Deferred {
+        uint32_t state;         // deferredStates_
+        uint32_t first,count;   // deferredVertices_
+        VkRect2D write,read;    // target pixels drawn and sampled
+        uint32_t wave;
+    };
+    struct DeferredState {Draw draw;pgl::gs::Regs regs;uint32_t prim,mode;};
+    bool samples_own_target(const pgl::gs::Regs &regs,const RenderTarget &target,bool alphaOnly);
+    const Draw *deferred_state(const pgl::gs::Regs &regs)const;
+    void defer(const Draw &draw,const pgl::gs::Regs &regs,const std::vector<pglr::GsVtx> &vertices);
+    void flush_deferred();
+    void discard_deferred();
+    std::vector<Deferred> deferred_;
+    std::vector<DeferredState> deferredStates_;
+    std::vector<pglr::GsVtx> deferredVertices_,mergedVertices_;
+    // Per grid cell, one more than the latest wave that writes or samples it.
+    std::vector<uint16_t> deferredWrites_,deferredReads_;
+    std::vector<uint32_t> deferredOrder_,deferredBegin_;
+    std::vector<VkRect2D> deferredStale_;
+    unsigned deferredCell_=16,deferredColumns_=0,deferredRows_=0;
+    bool deferSelf_=false,selfTexture_=false;
     void write_register(uint32_t address,uint64_t value);
     void raw_register(uint32_t address,uint64_t value);
     void raw_vertex(uint16_t x,uint16_t y,uint32_t z,uint8_t fog,bool kick);
@@ -129,6 +165,7 @@ private:
     uint64_t textureRequests_=0,textureHits_=0,textureMisses_=0;
     struct Model {gt3vif::Mesh mesh;uint64_t tableHash=0,dataHash=0,checkedFrame=~0ull;bool changing=false;};
     std::map<const void *,Model> models_;
+    std::vector<uint32_t> modelIndices_;
     std::unordered_map<const void *,int> modelLayers_;
     // The loader may reuse a car buffer immediately after its last list is
     // consumed. Scope decoded meshes to the immutable file's ownership.

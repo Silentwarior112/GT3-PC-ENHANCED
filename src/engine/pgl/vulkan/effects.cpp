@@ -31,8 +31,9 @@ void weights(int copied,const std::vector<Step> &steps,float out[68])
 void GsRenderer::effect(RenderTarget &target,Effect shader,const void *constants,size_t bytes,const Image &source,
     const Image *auxiliary,uint8_t mask,bool half)
 {
-    targets_.bind(target);viewport(context_.commands(),target.image.extent);
+    targets_.bind(target,nullptr,&source,auxiliary);viewport(context_.commands(),target.image.extent);
     PipelineState pipeline;pipeline.colorFormat=target.image.format;pipeline.writeMask=mask;pipeline.half=half;
+    pipeline.snapshotAttached=targets_.snapshot_attached();
     draw_.draw_effect(context_.commands(),shader,pipeline,constants,bytes,source,auxiliary,{true,false,false});
     written(target,mask);
 }
@@ -160,7 +161,7 @@ void GsRenderer::flare_query(const PglrFlareQuery &command)
     targets_.bind(target);int x=command.q&63,y=command.q>>6;
     VkViewport vp{(float)x,(float)y+1,1,-1,0,1};VkRect2D scissor{{x,y},{1,1}};
     vkCmdSetViewport(context_.commands(),0,1,&vp);vkCmdSetScissor(context_.commands(),0,1,&scissor);
-    PipelineState pipeline;pipeline.colorFormat=target.image.format;
+    PipelineState pipeline;pipeline.colorFormat=target.image.format;pipeline.snapshotAttached=targets_.snapshot_attached();
     draw_.draw_effect(context_.commands(),Effect::Flare,pipeline,&constants,sizeof(constants),*depth);
     written(target,15,&scissor);
 }

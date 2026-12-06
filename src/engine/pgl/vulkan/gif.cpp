@@ -47,7 +47,12 @@ void GsRenderer::raw_vertex(uint16_t x,uint16_t y,uint32_t z,uint8_t fog,bool ki
     }
     if(queue_.size()<need)return;
     if(kick){
-        auto draw=prepare(prim_);
+        const auto &regs=regs_[(prim_>>9)&1];
+        std::optional<Draw> prepared;
+        const Draw *draw=deferred_state(regs);
+        const bool queued=draw!=nullptr;
+        if(!queued){prepared=prepare(prim_,0,true);if(prepared)draw=&*prepared;}
+        else targetTexture_=selfTexture_=true; // as prepare() left them for this state
         if(draw){
             const auto &state=draw->state;std::vector<pglr::GsVtx> vertices;
             for(const auto &v:queue_){
@@ -77,11 +82,14 @@ void GsRenderer::raw_vertex(uint16_t x,uint16_t y,uint32_t z,uint8_t fog,bool ki
                 auto c=a,d=b;a.x+=nx;a.y+=ny;b.x+=nx;b.y+=ny;c.x-=nx;c.y-=ny;d.x-=nx;d.y-=ny;
                 vertices={a,b,c,c,b,d};
             }
-            pglr::CbGs vs{(float)draw->size.width,(float)draw->size.height,0,0};
-            bound_vertices(*draw,vertices);
-            passes(*draw,[&](PipelineState pipeline,const pglr::CbPs &ps){
-                draw_.draw_gs(context_.commands(),pipeline,vertices.data(),vertices.size(),vs,ps,*draw->image,draw->destination,draw->sampler);
-            });
+            if(queued || selfTexture_)defer(*draw,regs,vertices);
+            else{
+                pglr::CbGs vs{(float)draw->size.width,(float)draw->size.height,0,0};
+                bound_vertices(*prepared,vertices);
+                passes(*prepared,[&](PipelineState pipeline,const pglr::CbPs &ps){
+                    draw_.draw_gs(context_.commands(),pipeline,vertices.data(),vertices.size(),vs,ps,*draw->image,draw->destination,draw->sampler);
+                });
+            }
         }
     }
     if(type==pgl::gs::PrimType::LineStrip || type==pgl::gs::PrimType::TriStrip)queue_.erase(queue_.begin());

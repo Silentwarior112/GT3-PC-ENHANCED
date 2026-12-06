@@ -87,12 +87,15 @@ bool init(void *window)
         gameRenderer=std::make_unique<gt3vk::GsRenderer>(*context);
         auto folder=shader_folder();auto read=[&](const char *name){return code(folder,name);};
         gameRenderer->init(read("vs_gs.spv"),read("ps_main.spv"));
-        gameRenderer->init_vu1(read("vs_vu1.spv"),read("gs_vu1.spv"),read("vs_vu1_direct.spv"),read("ps_main_flat.spv"));
+        gameRenderer->init_vu1(read("vs_vu1.spv"),read("gs_vu1.spv"),read("vs_vu1_direct.spv"),read("ps_main_flat.spv"),
+            read("ps_model.spv"));
         gameRenderer->init_effects(read("vs_full.spv"),{{gt3vk::Effect::Present,read("ps_present.spv")},
             {gt3vk::Effect::Color,read("ps_pfx_color.spv")},{gt3vk::Effect::Plane,read("ps_plane.spv")},
             {gt3vk::Effect::Flare,read("ps_flare.spv")},{gt3vk::Effect::Fxaa,read("ps_fxaa.spv")}});
         gameRenderer->init_overlay(read("overlay.vert.spv"),read("overlay.frag.spv"));
         gameRenderer->init_depth(read("ps_depth_copy.spv"),read("ps_depth_color.spv"));
+        gameRenderer->init_feedback(read("vs_full.spv"),read("ps_main_fb.spv"),read("ps_main_flat_fb.spv"),read("ps_snapshot.spv"),
+            read("ps_model_fb.spv"));
 #ifdef GT3PC_FSR4
         gameRenderer->init_fsr((folder.parent_path()/"fsr4").string(),read("fsr_motion.spv"));
 #endif
