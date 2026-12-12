@@ -137,6 +137,13 @@ void pc_shift_demo_end(const RaceOrganization *org);
 /* DynCar_resetState: car's shift over. */
 void pc_shift_reset(RaceCarState *car);
 
+/* PC (2026-11-30, ROADMAP 112): car's shift as bytes, for the race's state
+ * kept and put back (game/app/pc_race_state.h): pc_shift_state_size()
+ * bytes, written (a car with none: as one at the start) and put back. */
+int  pc_shift_state_size(void);
+void pc_shift_state_save(const RaceCarState *car, void *out);
+void pc_shift_state_load(const RaceCarState *car, const void *in);
+
 /* PC (2026-11-09): a race's flags - the realistic shifts, the clutch mode
  * ([Game] ShiftBehavior=clutch: game/app/pc_clutch.h), the H-shifters
  * ([Game] HShifter); bound from the settings or the saved race's mark (its
@@ -144,7 +151,28 @@ void pc_shift_reset(RaceCarState *car);
  * (the live race's frames: RaceInput::read).  Any thread. */
 enum { PC_SHIFT_RACE_REALISTIC = 1, PC_SHIFT_RACE_CLUTCH = 2, PC_SHIFT_RACE_HSHIFTER = 4 };
 int pc_shift_race_flags(const RaceOrganization *org);
-int pc_shift_live_flags(void);
+/* PC (2026-12-09, ROADMAP 140; user: "CO-OP needs separate player 2 setting
+ * for shift behavior: Hazard is one player using clutch mode and the other
+ * not wanting to use it or not having the controls needed for it"): player
+ * 2's car (its RaceInput's port 1) in a co-op race runs its own flags -
+ * [Game] CoopP2ShiftBehavior / CoopP2HShifter (settings::coop_p2_shift; same:
+ * the race's own), bound by the co-op runners' set_entries
+ * (pc_shift_bind_player2, after race_organization_create's pc_shift_bind)
+ * and recorded in a saved race's block (its second car slot's spare bytes:
+ * 'S' and the byte as the race's, 0 the original), loaded with it.  Player 1
+ * and the computer's cars keep the race's own; a demo file's flags (a demo
+ * playing) are every car's.  The clutch and the H-shifter's gates ride in the
+ * player's recorded frames; the original or realistic shift is the car's
+ * flags.
+ *   pc_shift_car_flags: the flags car runs (any thread).
+ *   pc_shift_live_flags(player): the live race's for player 0 / 1
+ *     (RaceInput::read's frames, pc_clutch_live_input).
+ *   pc_shift_live_own(player): 1 when they are player 2's own setting's (the
+ *     H-shifter's notice names CO-OP's rows). */
+int pc_shift_car_flags(const RaceCarState *car);
+int pc_shift_live_flags(int player);
+int pc_shift_live_own(int player);
+void pc_shift_bind_player2(RaceOrganization *org);
 
 /* car_gear_select: a forward -> forward change from gear `from` to `to` that
  * put the clutch in CLUTCH_SHIFT; wasShift: it was in CLUTCH_SHIFT before

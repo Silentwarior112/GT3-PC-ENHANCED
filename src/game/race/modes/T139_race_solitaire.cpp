@@ -711,7 +711,9 @@ void RaceSolitaire::virtual_28(float dt)
     race_display_poll_events(org);
     if (raceDisplay != NULL) {
         raceDisplay->setTargetCarNumber(virtual_6()->F_00209F10());   /* the current view's target */
-        raceDisplay->virtual_9(virtual_6()->views[0].camera->getMount());
+        /* PC (2026-11-28): pcHudMount - views[0].camera->getMount(), or a
+         * custom camera's own HUD style (game/app/pc_customcam.h) */
+        raceDisplay->virtual_9(virtual_6()->pcHudMount(0));
         raceDisplay->virtual_2(RACE_DISPLAY_STEP);  /* the enhanced engine: a frame (hud.md C19) */
     }
     race_display_drop_events(org);

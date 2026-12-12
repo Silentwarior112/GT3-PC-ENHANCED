@@ -29,7 +29,12 @@
 #include "platform/log.h"
 #include "platform/sample_prof.h"          /* PC: GT3PC_SAMPLE */
 
+#include "engine/pgl/native/pgl_capture.h"  /* PC (2026-11-28): cap::device_lost */
+#include "engine/pgl/native/pgl_texrepl.h"  /* PC (2026-11-28): texrepl::device_lost */
+
 namespace pglr {
+
+uint32_t g_deviceGen = 0;                   /* PC (2026-11-28): pgl_render.h "the device removed" */
 
 /* ======================================================================== */
 /* Command lists                                                            */
@@ -120,6 +125,7 @@ bool    g_readyValid = false;
 float   g_frameAspect = 0.0f, g_readyAspect = 0.0f;
 bool    g_frameMulti = false, g_readyMulti = false;    /* (pglr_set_picture_multi) */
 float   g_menuAspect = 0.0f;                /* (pglr_set_menu_aspect: a 4:3 frame's when > 0) */
+SplitPresent g_frameSplit, g_readySplit;    /* PC (2026-11-30): (pglr_set_split_present) */
 /* A readback the game reads was recorded in the frame (pglr_readback: the
  * frame executes at the kick, not on the executor thread) */
 bool    g_frameReadback = false, g_readyReadback = false;
@@ -180,6 +186,48 @@ static void exec_wait(void);
 static void exec_start(void);
 static void context_guard(void);
 
+/* PC (2026-11-28): gpu.h's device hook - the Direct3D device removed and
+ * built again (pgl_render.h "the device removed").  On the game thread, at a
+ * present: the executor, the submit stage and the D3D thread are idle (the
+ * present's guard; waited for here again for a caller that is not one).  The
+ * worker threads that make device objects are held from the first call to
+ * the second (device_gate).  The modules' releases are queued for the D3D
+ * thread like any (Com::reset): run before this returns, so nothing of the
+ * old device is held when it goes. */
+static void device_hook(bool lost)
+{
+    fpu::DefaultFpuMode fpuMode;
+    if (lost) {
+        exec_wait();
+        pglr::q::sync();
+        device_gate(true);
+        exec_device_lost();
+        registry_device_lost();
+        models_device_lost();
+        targets_device_lost();
+        host_images_device_lost();
+        movie_device_lost();
+        flicker_device_lost();
+        cap::device_lost();
+        texrepl::device_lost();
+        for (Timing::Q &q : g_t.q) {
+            q.disjoint.reset();
+            q.t0.reset();
+            q.t1.reset();
+            q.pending = false;
+        }
+        d3d_device_lost();
+        pglr::q::sync();
+    } else {
+        g_deviceGen++;
+        d3d_device_restored();
+        targets_device_restored();
+        device_gate(false);
+        pclog::write("pgl: the renderer's objects made again on the new device (%u so far): the targets black until"
+                     " drawn, the textures decoded again as they are drawn", g_deviceGen);
+    }
+}
+
 /* ======================================================================== */
 /* Driver                                                                   */
 /* ======================================================================== */
@@ -197,6 +245,7 @@ void pglr_init(void)
     exec_start();                           /* PC: the executor thread */
     pre::start();                           /* PC: the worker decoding what is loaded (pgl_prewarm.cpp) */
     gpu::set_context_guard(&context_guard);  /* (a use of the context waits for both threads) */
+    gpu::add_device_hook(&device_hook);     /* PC (2026-11-28): the device removed and built again */
     g_inited = true;
     pclog::write("pgl: native renderer up (output scale %.3f)", output_scale());
 }
@@ -247,6 +296,7 @@ void pglr_begin_frame(void)
     g_recStack.clear();
     g_frameAspect = 0.0f;                   /* the 4:3 picture unless a race view says otherwise */
     g_frameMulti = false;
+    g_frameSplit = SplitPresent();          /* PC (2026-11-30): the displayed buffer alone unless the co-op says */
 }
 
 void pglr_set_picture_aspect(float aspect)
@@ -262,6 +312,19 @@ void pglr_set_picture_multi(int multi)
 void pglr_set_menu_aspect(float aspect)
 {
     g_menuAspect = aspect > 0.0f ? aspect : 0.0f;
+}
+
+void pglr_set_split_present(uint32_t block0, uint32_t block1, int layout)
+{
+    g_frameSplit.on = true;
+    g_frameSplit.block[0] = block0 & 0x3FFF;
+    g_frameSplit.block[1] = block1 & 0x3FFF;
+    g_frameSplit.layout = layout;
+}
+
+void pglr_set_present_screen(int screen)
+{
+    g_frameSplit.screen = screen > 0 ? screen : 0;
 }
 
 /* PC (2026-11-13): the blocks of the buffers the game freed and has not
@@ -316,6 +379,7 @@ void pglr_end_frame(void)
     g_frame.clear();
     g_readyAspect = g_frameAspect;
     g_readyMulti = g_frameMulti;
+    g_readySplit = g_frameSplit;
     g_readyReadback = g_frameReadback;
     g_readyValid = true;
     g_rec = &g_frame;
@@ -339,6 +403,7 @@ void pglr_end_frame(void)
 static CmdList g_execList;                  /* the frame being executed */
 static float g_execAspect;
 static bool g_execMulti;
+static SplitPresent g_execSplit;            /* PC (2026-11-30) */
 static HANDLE g_execThread, g_execStart;
 static bool g_execOn;
 static std::atomic<uint32_t> g_execBusy{0};
@@ -488,6 +553,7 @@ void pglr_kick(void)
     g_readyValid = false;
     g_execAspect = g_readyAspect;
     g_execMulti = g_readyMulti;
+    g_execSplit = g_readySplit;
     if (g_execOn && !g_readyReadback) {
         g_execBusy.store(1, std::memory_order_release);
         SetEvent(g_execStart);
@@ -512,7 +578,12 @@ static void execute_frame(void)
         if (dc()->GetData(q.disjoint.get(), &dj, sizeof(dj), D3D11_ASYNC_GETDATA_DONOTFLUSH) == S_OK &&
             dc()->GetData(q.t0.get(), &a, sizeof(a), D3D11_ASYNC_GETDATA_DONOTFLUSH) == S_OK &&
             dc()->GetData(q.t1.get(), &b, sizeof(b), D3D11_ASYNC_GETDATA_DONOTFLUSH) == S_OK) {
-            if (!dj.Disjoint && dj.Frequency != 0) {
+            /* PC (2026-11-28): b < a - the GPU's clock went back between the
+             * frame's two marks without the query saying so (a user's log, a
+             * Radeon Vega 8: "GPU 1229782938253.71 / 737869762948346.75" in
+             * the lines of the loads, the unsigned difference of a clock set
+             * back by 3 .. 1400 ms): no time for that frame */
+            if (!dj.Disjoint && dj.Frequency != 0 && b >= a) {
                 const double ms = (double)(b - a) * 1000.0 / (double)dj.Frequency;
                 g_t.gpu += ms;
                 g_t.gpuMax = std::max(g_t.gpuMax, ms);
@@ -533,6 +604,7 @@ static void execute_frame(void)
 
     targets_frame_settings();               /* the anti-aliasing chosen (MSAA: the targets' samples) */
     targets_frame_aspect(g_execAspect, g_execMulti);    /* the targets for the frame's picture */
+    targets_frame_split(g_execSplit);       /* PC (2026-11-30): its present's two buffers, if the co-op's */
     exec_begin_frame();                     /* (the GPU sections' results read first: before anything is queued) */
     if (timed) {
         ID3D11Query *dj0 = q.disjoint.get(), *t0q = q.t0.get();

@@ -113,6 +113,40 @@ static f32 curve(f32 v)
     return v > 0.0f ? curved : -curved;
 }
 
+/* PC (2026-12-10, user: "a new look-around camera setting ... The current
+ * implementation is "Cinematic", the new alternative setting is "Quick"";
+ * then: "Quick should simply be a quicker version of the cinematic
+ * setting"): [Graphics] LookAround=quick (settings::look_quick) - the swing
+ * and the look below with their clock run FREECAM_QUICK times as fast: the
+ * turning speed and the pull back that many times as strong, the easing as
+ * far in a tick as cinematic's goes in that many ticks.  A held stick
+ * settles where cinematic's does (the speed over the pull), that many times
+ * sooner; let go, it swings back that many times as fast.  The limits and
+ * the road's hold as before.  (The first version, the same day, made the
+ * stick's place the angle, without the easing or the pull: not what the
+ * user meant.) */
+#define FREECAM_QUICK       2.0f
+
+/* A tick's steps for the setting: the aim's share kept against the pull,
+ * the spring's tail, the share of a second the turning speeds move the aim
+ * by, the share of the way the shown angles go to the aim. */
+struct Pace {
+    f32 keep, tail, step, ease;
+};
+
+static Pace pace(void)
+{
+    const f32 k = settings::look_quick() ? FREECAM_QUICK : 1.0f;
+    Pace p;
+    p.keep = expf(-FREECAM_PULL * k * FREECAM_TICK);
+    p.tail = 0.05f * k;
+    p.step = k * FREECAM_TICK;
+    /* (cinematic's own constant, bit for bit: 1 - (1 - 0.35) is not 0.35 in
+     * floats) */
+    p.ease = k == 1.0f ? FREECAM_EASE : 1.0f - powf(1.0f - FREECAM_EASE, k);
+    return p;
+}
+
 void pc_freecam_stick(int player, int wheel, int takenX, int takenY, f32 *stickX, f32 *stickY)
 {
     float x, y;
@@ -140,15 +174,15 @@ void pc_freecam_apply(const void *key, f32 *m, const f32 *pivot, f32 stickX, f32
     /* (the swing stays within 45 degrees either way, or as far as a rest
      * angle beyond that - a custom camera's, up to 90) */
     const f32 pitchMax = fabsf(rest) > FREECAM_PITCH_MAX ? fabsf(rest) : FREECAM_PITCH_MAX;
-    const f32 keep = expf(-FREECAM_PULL * FREECAM_TICK);
-    s_cams[i].aimYaw = pull_back(s_cams[i].aimYaw * keep, 0.05f);
-    s_cams[i].aimPitch = pull_back(s_cams[i].aimPitch * keep, 0.05f);
-    s_cams[i].aimYaw = clampf(s_cams[i].aimYaw + stickX * FREECAM_YAW_RATE * FREECAM_TICK, -FREECAM_YAW_MAX,
+    const Pace pc = pace();                 /* (PC 2026-12-10: [Graphics] LookAround) */
+    s_cams[i].aimYaw = pull_back(s_cams[i].aimYaw * pc.keep, pc.tail);
+    s_cams[i].aimPitch = pull_back(s_cams[i].aimPitch * pc.keep, pc.tail);
+    s_cams[i].aimYaw = clampf(s_cams[i].aimYaw + stickX * FREECAM_YAW_RATE * pc.step, -FREECAM_YAW_MAX,
                               FREECAM_YAW_MAX);
-    s_cams[i].aimPitch = clampf(s_cams[i].aimPitch + stickY * FREECAM_PITCH_RATE * FREECAM_TICK,
+    s_cams[i].aimPitch = clampf(s_cams[i].aimPitch + stickY * FREECAM_PITCH_RATE * pc.step,
                                 -pitchMax - rest, pitchMax - rest);
-    s_cams[i].yaw += (s_cams[i].aimYaw - s_cams[i].yaw) * FREECAM_EASE;
-    s_cams[i].pitch += (s_cams[i].aimPitch - s_cams[i].pitch) * FREECAM_EASE;
+    s_cams[i].yaw += (s_cams[i].aimYaw - s_cams[i].yaw) * pc.ease;
+    s_cams[i].pitch += (s_cams[i].aimPitch - s_cams[i].pitch) * pc.ease;
     if (s_cams[i].aimYaw == 0.0f && fabsf(s_cams[i].yaw) < 0.05f)
         s_cams[i].yaw = 0.0f;
     if (s_cams[i].aimPitch == 0.0f && fabsf(s_cams[i].pitch) < 0.05f)
@@ -248,9 +282,9 @@ void pc_freecam_look(const void *key, f32 *m, f32 stickX, f32 stickY)
     /* the aim as the orbit's: the stick turns it, the pull brings it back to
      * the front when let go (no rest angle: the front is straight ahead) */
     const int i = slot(key);
-    const f32 keep = expf(-FREECAM_PULL * FREECAM_TICK);
-    s_cams[i].aimYaw = pull_back(s_cams[i].aimYaw * keep, 0.05f);
-    s_cams[i].aimPitch = pull_back(s_cams[i].aimPitch * keep, 0.05f);
+    const Pace pc = pace();                 /* (PC 2026-12-10: [Graphics] LookAround) */
+    s_cams[i].aimYaw = pull_back(s_cams[i].aimYaw * pc.keep, pc.tail);
+    s_cams[i].aimPitch = pull_back(s_cams[i].aimPitch * pc.keep, pc.tail);
     /* (the stick as pc_freecam_stick gives it, with the orbit's signs - user,
      * 2026-11-07: "the Y axis should match the chase cam look controls": x
      * negated, so a negative yaw turns the view's back toward its left, its
@@ -258,11 +292,11 @@ void pc_freecam_look(const void *key, f32 *m, f32 stickX, f32 stickY)
      * round the left side; y up positive, and the pitch turns the back
      * toward up, the front down: stick up looks down, as the orbit's eye
      * rises over the car and looks down on it) */
-    s_cams[i].aimYaw = clampf(s_cams[i].aimYaw + stickX * FREECAM_YAW_RATE * FREECAM_TICK, -LOOK_YAW_MAX, LOOK_YAW_MAX);
-    s_cams[i].aimPitch = clampf(s_cams[i].aimPitch + stickY * FREECAM_PITCH_RATE * FREECAM_TICK, -LOOK_PITCH_MAX,
+    s_cams[i].aimYaw = clampf(s_cams[i].aimYaw + stickX * FREECAM_YAW_RATE * pc.step, -LOOK_YAW_MAX, LOOK_YAW_MAX);
+    s_cams[i].aimPitch = clampf(s_cams[i].aimPitch + stickY * FREECAM_PITCH_RATE * pc.step, -LOOK_PITCH_MAX,
                                 LOOK_PITCH_MAX);
-    s_cams[i].yaw += (s_cams[i].aimYaw - s_cams[i].yaw) * FREECAM_EASE;
-    s_cams[i].pitch += (s_cams[i].aimPitch - s_cams[i].pitch) * FREECAM_EASE;
+    s_cams[i].yaw += (s_cams[i].aimYaw - s_cams[i].yaw) * pc.ease;
+    s_cams[i].pitch += (s_cams[i].aimPitch - s_cams[i].pitch) * pc.ease;
     if (s_cams[i].aimYaw == 0.0f && fabsf(s_cams[i].yaw) < 0.05f)
         s_cams[i].yaw = 0.0f;
     if (s_cams[i].aimPitch == 0.0f && fabsf(s_cams[i].pitch) < 0.05f)

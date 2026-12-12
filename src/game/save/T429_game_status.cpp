@@ -58,6 +58,9 @@
 #include "game/app/pc_new_game.h"               /* PC: a new game's money, garage and unlocks (init) */
 #include "game/app/pc_challenge.h"              /* PC (2026-11-14): the money decay's licence pause */
 #include "game/app/pc_car_shop.h"               /* PC (2026-11-23): pc_new_car_assists (addCar) */
+#include "game/app/pc_coop.h"                   /* PC (2026-11-30, ROADMAP 113): player 2 (sellCar, removeCar) */
+#include "game/app/pc_coop_session.h"           /* PC (2026-12-01, ROADMAP 113): the garage changed (addCar, addWheel) */
+#include "game/app/pc_modscripts.h"             /* PC (2026-12-02, ROADMAP 114): pc_car_rows_there (hidden cars) */
 #include <vector>                               /* PC: the garage's heap blocks */
 
 using namespace gt2k_game;
@@ -78,6 +81,9 @@ struct GarageBlocks {
     const GameStatus          *owner;
     std::vector<GarageCar *>   cars;
     std::vector<GarageWheel *> wheels;
+    /* PC (2026-12-02): the hidden ones (pc_hide_missing, below) */
+    std::vector<GarageCar *>   hiddenCars;
+    std::vector<GarageWheel *> hiddenWheels;
 };
 static std::vector<GarageBlocks> g_garageBlocks;
 
@@ -155,6 +161,54 @@ static void garage_blocks_free(const GameStatus *gs)
             g_garageBlocks.erase(g_garageBlocks.begin() + i);
             return;
         }
+}
+
+/* PC (2026-12-02, ROADMAP 114; user, a modscript switched off with its car
+ * in a save: "Keep it hidden"): the garage's cars and wheels whose rows the
+ * car database lacks (game/app/pc_modscripts.h pc_car_rows_there) are left
+ * out of carList / wheelList by load - kept in their slots as they were
+ * (still used: no purchase takes them) and written after the listed ones by
+ * every save (pcWriteBody), so they come back once the modscript is on
+ * again.  The running and edited cars are found again by place; one hidden
+ * is none. */
+static void pc_hide_missing(GameStatus *gs)
+{
+    GarageBlocks *b = garage_blocks(gs, true);
+    b->hiddenCars.clear();
+    b->hiddenWheels.clear();
+    GarageCar *running = gs->runningCarIndex >= 0 ? gs->getCar(gs->runningCarIndex) : NULL;
+    GarageCar *edited = gs->editableCarIndex >= 0 ? gs->getCar(gs->editableCarIndex) : NULL;
+    {
+        gt2k_menu::ListIterator<GarageCar> it(&gs->carList);
+        GarageCar *car;
+        while ((car = it.next()) != NULL)
+            if (!pc_car_rows_there(car))
+                b->hiddenCars.push_back(car);
+    }
+    for (GarageCar *car : b->hiddenCars) {
+        printf("PC: GameStatus::load: garage car #%016llX (serial %d) kept hidden: the car database lacks its rows (a "
+               "modscript switched off?)\n", (unsigned long long)car->carCode, car->index);
+        gs->carList.unlink(car);
+        gs->carNum--;
+        if (car == running)
+            running = NULL;
+        if (car == edited)
+            edited = NULL;
+    }
+    gs->runningCarIndex = running != NULL ? gs->carList.indexOf(running) : -1;
+    gs->editableCarIndex = edited != NULL ? gs->carList.indexOf(edited) : -1;
+    {
+        gt2k_menu::ListIterator<GarageWheel> it(&gs->wheelList);
+        GarageWheel *wheel;
+        while ((wheel = it.next()) != NULL)
+            if (!pc_wheel_row_there(wheel->name))
+                b->hiddenWheels.push_back(wheel);
+    }
+    for (GarageWheel *wheel : b->hiddenWheels) {
+        printf("PC: GameStatus::load: garage wheel %s kept hidden: the car database lacks its row\n", wheel->name);
+        gs->wheelList.unlink(wheel);
+        gs->wheelNum--;
+    }
 }
 
 /* The registration (.data, before the unit's frame block): defined here, egcs
@@ -274,6 +328,10 @@ void GameStatus::init()
     wheelList.unlinkAll();
     for (int slot = 0; slot < wheel_slot_count(this); slot++)    /* PC: every slot */
         wheel_slot(this, slot)->clear();
+    if (GarageBlocks *b = garage_blocks(this, false)) {     /* PC (2026-12-02): no hidden cars in a new game */
+        b->hiddenCars.clear();
+        b->hiddenWheels.clear();
+    }
     addWheel(NULL);
 
     lastInputedName[0] = 0;
@@ -372,6 +430,7 @@ void GameStatus::addCar(GarageCar *car)
     carNum++;
     if (runningCarIndex >= 0)
         runningCarIndex++;
+    pc_coop_garage_changed(this, 0, -1);    /* PC (2026-12-01, ROADMAP 113): the other player's garage list moved */
 }
 
 // FUNC 0x00219048 gt2k_game::GameStatus::newCar
@@ -423,6 +482,8 @@ void GameStatus::removeCar(GarageCar *car)
     else if (pos < runningCarIndex)
         runningCarIndex--;
     editableCarIndex = runningCarIndex;
+    pc_coop_car_removed(this, car);         /* PC (2026-11-30, ROADMAP 113): player 2's car? */
+    pc_coop_garage_changed(this, 0, pos);   /* PC (2026-12-01): the other player's selected car moves too */
     carList.unlink(car);
     carNum--;
     for (int slot = 0; slot < car_slot_count(this); slot++) {   /* PC: every slot */
@@ -478,6 +539,9 @@ void GameStatus::sellCar(int index)
 {
     GarageCar *car = static_cast<GarageCar *>(static_cast<gt2k_menu::Cell<GarageCar> *>(carList.at(index)));
     money = car->getPrice() / 4 + money;
+    /* PC (2026-11-30, ROADMAP 113): money earned is both players' (user:
+     * "both players get 75,000"; game/app/pc_coop.h) */
+    pc_coop_earned(this, car->getPrice() / 4, "a car sale's");
     removeCar(car);
 }
 
@@ -577,6 +641,7 @@ GarageWheel *GameStatus::addWheel(const char *name)
     wheel->setName(name);
     wheelList.prepend(wheel);
     wheelNum++;
+    pc_coop_garage_changed(this, 1, -1);    /* PC (2026-12-01, ROADMAP 113): the other player's wheel list moved */
     return wheel;
 }
 
@@ -931,18 +996,31 @@ int GameStatus::checkHeader(const void *data, void *dest)
  * entries holding data, then those a load kept (names the data lacked). */
 void GameStatus::pcWriteBody(PcSaveWriter *w)
 {
+    /* PC (2026-12-02): the hidden cars and wheels (pc_hide_missing) after
+     * the listed ones, the block's counts with them */
+    const GarageBlocks *hidden = garage_blocks(this, false);
+    const int hiddenCars = hidden != NULL ? (int)hidden->hiddenCars.size() : 0;
+    const int hiddenWheels = hidden != NULL ? (int)hidden->hiddenWheels.size() : 0;
+    carNum += hiddenCars;
+    wheelNum += hiddenWheels;
     pc_put(w, &day, GAME_STATUS_BLOCK_SIZE);
+    carNum -= hiddenCars;
+    wheelNum -= hiddenWheels;
     {
         gt2k_menu::ListIterator<GarageCar> it(&carList);
         GarageCar *car;
         while ((car = it.next()) != NULL)
             PC_SAVE_BLOCK(w, GarageCar::saveSize(), car->save(w->p));
+        for (int i = 0; i < hiddenCars; i++)
+            PC_SAVE_BLOCK(w, GarageCar::saveSize(), hidden->hiddenCars[(size_t)i]->save(w->p));
     }
     {
         gt2k_menu::ListIterator<GarageWheel> it(&wheelList);
         GarageWheel *wheel;
         while ((wheel = it.next()) != NULL)
             PC_SAVE_BLOCK(w, GarageWheel::saveSize(), wheel->save(w->p));
+        for (int i = 0; i < hiddenWheels; i++)
+            PC_SAVE_BLOCK(w, GarageWheel::saveSize(), hidden->hiddenWheels[(size_t)i]->save(w->p));
     }
     PC_SAVE_BLOCK(w, LicenseRecords::getSize(), licences.save(w->p));
     events.saveKeyed(w);
@@ -1110,6 +1188,7 @@ const void *GameStatus::load(const void *data, void *dest)
     pc_challenge_forget(this);                  /* PC (2026-11-14): no licence pause but its section's */
     if (keyed)                                  /* PC (ROADMAP 35): the sections after the body */
         end = pc_load_sections(this, end, dataEnd);
+    pc_hide_missing(this);                      /* PC (2026-12-02): the cars a modscript took out, kept hidden */
 
     menu.reset();
     setRunningCar(getRunningCar());

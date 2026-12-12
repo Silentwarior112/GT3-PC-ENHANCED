@@ -13,6 +13,7 @@ std::mutex g_mutex;
 FILE *g_file = nullptr;
 char g_path[MAX_PATH * 2];
 bool g_console = false;
+void (*g_fatalHook)(const char *message) = nullptr;    /* PC (2026-12-05, ROADMAP 121): set_fatal_hook */
 
 /* Ctrl+C / Ctrl+Break in the console: ignored (the game closes itself) */
 BOOL WINAPI console_ctrl(DWORD type)
@@ -134,8 +135,17 @@ void fatal(const char *fmt, ...)
     vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
     write("FATAL: %s", buf);
-    MessageBoxA(nullptr, buf, "Gran Turismo 3", MB_OK | MB_ICONERROR);
+    /* PC (2026-12-05, ROADMAP 121): set_fatal_hook */
+    if (g_fatalHook != nullptr)
+        g_fatalHook(buf);
+    else
+        MessageBoxA(nullptr, buf, "Gran Turismo 3", MB_OK | MB_ICONERROR);
     ExitProcess(1);
+}
+
+void set_fatal_hook(void (*hook)(const char *message))
+{
+    g_fatalHook = hook;
 }
 
 } // namespace pclog

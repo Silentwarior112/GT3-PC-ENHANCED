@@ -85,6 +85,9 @@ void end_frame(const float *profMs, const char *const *profNames, int nProf, con
 /* (present) the pending capture wants the frame's targets as pictures:
  * the directory to write them to, else null */
 const char *dump_dir();
+/* PC (2026-11-28): the device removed (pgl_render.h): the queries let go; a
+ * capture whose GPU results were awaited is written without them */
+void device_lost();
 
 /* ---- the submit stage (the submit thread, a worker, the executor itself) -- */
 /* A draw about to be queued: its record (id ~0u when not capturing) */

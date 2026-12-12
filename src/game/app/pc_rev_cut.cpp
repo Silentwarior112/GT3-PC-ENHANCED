@@ -292,6 +292,33 @@ void pc_rev_cut_reset(RaceCarState *car)
     g_cuts.erase(car);
 }
 
+/* PC (2026-11-30, ROADMAP 112): the race state's (the padding zero: the
+ * bytes of a cut are the same each time) */
+int pc_rev_cut_state_size(void)
+{
+    return (int)sizeof(Cut);
+}
+
+void pc_rev_cut_state_save(const RaceCarState *car, void *out)
+{
+    Cut c;
+    memset(&c, 0, sizeof(c));
+    {
+        std::lock_guard<std::mutex> lock(g_lock);
+        auto it = g_cuts.find(car);
+        c = it != g_cuts.end() ? it->second : Cut();
+    }
+    memcpy(out, &c, sizeof(c));
+}
+
+void pc_rev_cut_state_load(const RaceCarState *car, const void *in)
+{
+    Cut c;
+    memcpy(&c, in, sizeof(c));
+    std::lock_guard<std::mutex> lock(g_lock);
+    g_cuts[car] = c;
+}
+
 bool pc_rev_cut(RaceCarState *car, f32 *fuel)
 {
     Cut *cut;

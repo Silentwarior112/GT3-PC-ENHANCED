@@ -77,6 +77,7 @@ public:
 #include "game/menu/framework/T262_menu_bgm.h"             /* menu_bgm_play_if_changed */
 #include "game/race/core/T414_race_random.h"          /* raceRandomShuffle, raceRandomSkip */
 #include "game/sound/T464_bgm.h"                  /* bgm_stop */
+#include "game/app/pc_coop.h"                   /* PC (2026-11-30, ROADMAP 113): pc_coop_earned */
 #define U020_T060                           /* trophy_get_internal.h: this unit's constants */
 #include "game/menu/gtmode/trophy_get_internal.h"
 
@@ -291,6 +292,9 @@ int trophy_get(int prize, int trophy)
         getGameStatus()->incMoney(prize);
         getGameStatus()->incPrize(prize);
         getGameStatus()->incTrophyNum(1);
+        /* PC (2026-11-30, ROADMAP 113): money earned is both players'
+         * (game/app/pc_coop.h) */
+        pc_coop_earned(getGameStatus(), prize, "a championship's prize");
         gfx_vsync(1);
         /* The implicit destructor is expanded: counter's vptr (PrizeCounter's
          * inline destructor), ~RootObject and GameObject::~GameObject

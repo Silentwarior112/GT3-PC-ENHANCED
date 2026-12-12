@@ -42,6 +42,8 @@
 #include "game/data/T050_country.h"              /* PC: set_country (the run's language) */
 #include "platform/language.h"                  /* PC: language::current */
 #include "game/app/pc_course_pick.h"            /* PC: pc_course_pick_init */
+#include "game/app/pc_param_editor.h"           /* PC (2026-11-30): pc_param_editor_init */
+#include "game/app/pc_race_state.h"             /* PC (2026-11-30, ROADMAP 112): pc_race_state_init */
 #include "game/save/T429_game_status.h"          /* createGameStatus */
 /* UnitArena<64> instantiated by T180's g_002C2F50, with its type name
  * (T153_race_course.h leaves it out unless asked). */
@@ -122,6 +124,11 @@ void game_init(IOPLoadModuleBase *iop, int hot)
     system_font_init();                     /* implicit: loadFile, loadKanjiFont, setDefaultFace, setSize */
     sound_init();
     g_002EBD88.load();
+    /* PC (2026-11-30, ROADMAP 109): the live ParamDB editor gets the loaded
+     * tables; the modscripts switched on are poked in before anything is
+     * built from the database (game/app/pc_param_editor.h) */
+    pc_param_editor_init();
+    pc_race_state_init();                   /* PC (2026-11-30, ROADMAP 112): the quick save's layout for the menu */
     g_00352D98.load();
     g_002F00C0.load();
     car_list_load();

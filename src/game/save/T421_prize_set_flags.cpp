@@ -64,6 +64,16 @@ void PrizeSetFlags::set(const char *set)
         *flag = 1;
 }
 
+/* PC (2026-11-30, ROADMAP 111, no original): the flag of `set' cleared (the
+ * progress eraser, game/app/pc_progress.h: what won it is erased). */
+void PrizeSetFlags::pcUnset(const char *set)
+{
+    s8 *flag = prize_set_flag(this, product_config()->prizeSetIndex(set), set);
+
+    if (flag != NULL)
+        *flag = 0;
+}
+
 // FUNC 0x00215D80 PrizeSetFlags::isSet
 int PrizeSetFlags::isSet(const char *set)
 {

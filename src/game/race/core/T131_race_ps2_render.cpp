@@ -79,6 +79,7 @@
 #include "game/app/pc_headcam.h"                /* PC: the cockpit camera's own car (drawCars) */
 #include "game/app/pc_customcam.h"              /* PC: a custom camera's own car (drawCars) */
 #include "game/app/pc_debugcam.h"               /* PC: the debug camera */
+#include "game/race/modes/race_solitaire_coop.h"    /* PC (2026-12-11): race_solitaire_coop_see_through */
 
 /* GSBufferPair's current / other buffer.  Retail takes the pair's address
  * (g_002F4230+0xAC4 / +0xA50, kept in a register) and reads cur at +0x70
@@ -680,7 +681,17 @@ void RacePS2Base::drawCars(GSBuffer *envBuf, int lod, int tyreBlur, f32 t)
             continue;
         RaceCarState *state = car->state;
         int show = car_display_level(state);
-        if ((show == CAR_SHOW_GHOST) != (pcPass == 1))
+        /* PC (2026-12-11, ROADMAP 155, user: "Licence tests need the other
+         * player's car semi-transparent so they don't block the view"): a
+         * co-op licence test's other player's car (not this view's target)
+         * drawn as the ghost - after the cars, or in their order when it is
+         * clearly farther than the view's car (game/race/modes/
+         * race_solitaire_coop.h) */
+        const int pcSee = show == CAR_SHOW_FULL ? race_solitaire_coop_see_through(dc, car, target) : 0;
+        if (pcSee != 0)
+            show = CAR_SHOW_GHOST;
+        const int pcLast = show == CAR_SHOW_GHOST && pcSee != RACE_SOLITAIRE_COOP_SEE_IN_ORDER;
+        if (pcLast != (pcPass == 1))
             continue;                       /* PC */
         const int pcOwn = pcCockpit && car == target;   /* PC: the cockpit view's own car */
         const int pcCustomOwn = pcCustom != NULL && car == target;  /* PC (2026-11-14): a custom camera's */
@@ -906,15 +917,20 @@ void RacePS2Base::drawCarReflections(GSBuffer *envBuf, f32 t)
      * buffer (user's choice: a setting of its own, 2026-11-03) */
     modelset_pc_set_detail(pc_reflection_full() ? PC_DETAIL_FULL : PC_DETAIL_GAME);
     /* PC (2026-11-14): a custom camera's own car is drawn (drawCars), so its
-     * reflection is too, an onboard type's as well (the bumper view's car
-     * has none) */
+     * reflection is too, one of the look mode rotate as well (PC 2026-11-28:
+     * the "onboard type" before; the bumper view's car has none) */
     RaceEntryCar *pcCustomCar = cm->pcCustom() != NULL ? cm->views[cm->current].targetInfo.car[0] : NULL;
+    RaceEntryCar *pcTarget = cm->views[cm->current].targetInfo.car[0];     /* PC (2026-12-11) */
 
     for (RaceEntryCar *car = entries->sortEnd; car != NULL; car = car->sortPrev) {
         if (cm->F_00209370(org, car) == 0 && car != pcCustomCar)
             continue;
         RaceCarState *state = car->state;
         if (state->st.noController != 0)
+            continue;
+        /* PC (2026-12-11, ROADMAP 155): none for a car drawn see-through
+         * (drawCars), as for GT3's ghost */
+        if (race_solitaire_coop_see_through(dc, car, pcTarget))
             continue;
         CarRenderCtx lights;                                                /* sp+0x90 */
         lights.setup(course, state, 0.0f);
@@ -962,6 +978,8 @@ void RacePS2Base::drawLampReflections(f32 t)
             continue;
         if (state->st.noController != 0)
             continue;
+        if (race_solitaire_coop_see_through(dc, car, cm->views[cm->current].targetInfo.car[0]))
+            continue;                       /* PC (2026-12-11, ROADMAP 155: as drawCarReflections) */
         pgl_push_matrix();
         car->setReflectionPlane(0.0f);
         car->drawLampReflections(&flare, 0.0f);

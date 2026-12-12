@@ -58,8 +58,11 @@ int pc_debugcam_eye(int view, f32 *xyz);
  * texture LOD bias its field of view's (the game camera's setLodBias moved
  * by -log2 of the debug view's magnification of that camera's projection). */
 void pc_debugcam_projection(int view);
-/* Once a frame (pc_frame_render_begin): the controls applied. */
-void pc_debugcam_frame(void);
+/* Once a frame (pc_frame_render_begin): the controls applied, for the time
+ * since the last frame's clock.  PC (2026-11-28): clock is the frame's own
+ * (pc_frame_real_clock: what the cars' shown time counts from), not the time
+ * of the call. */
+void pc_debugcam_frame(double clock);
 /* A race view is about to be drawn (RacePS2Base::drawView, drawSubView: the
  * course then is sure to be there): with the ground collision on, the eye put
  * at its height above the road under it.  That height starts as the eye's and
@@ -81,15 +84,27 @@ int pc_debugcam_mount(const void *key, int live, int mount, int chase);
  * car's (RaceEntryCar::updateSound: the view's matrix, CameraManager's
  * isOwnCar 0 and getCameraKind 2 - outside every car) and the ambient
  * sound's (RaceAmbientSound::update).  Their Doppler and the ambient's
- * motion take the debug camera's own: its eye at the last sound tick
- * (pc_debugcam_listener_prev; the game camera's last eye against the
- * debug eye swung the Doppler wildly), the step held to 0.9 of the speed
- * of sound (it flies up to 500 m/s: a negative pitch past it), none after
- * a gap (a pause); the ambient's side axis its right axis
- * (pc_debugcam_side).  1 while the debug camera owns view `view'. */
+ * motion take the debug camera's own (the game camera's last eye against
+ * the debug eye swung the Doppler wildly): pc_debugcam_listener_prev, where
+ * the listener was a tick before - its step held to 0.9 of the speed of
+ * sound (it flies up to 500 m/s: a negative pitch past it); the ambient's
+ * side axis its right axis (pc_debugcam_side).  1 while the debug camera
+ * owns view `view'.
+ * PC (2026-11-28, user: "A jitter issue with the debug camera.  Affects the
+ * sound while moving most prominently at full analog tilt"): the camera
+ * moves once a drawn frame and the sounds are made once a tick.  The
+ * listener's step was the eye now less the eye at the last sound tick - two
+ * drawn frames' travel one tick and three the next at 144 frames a second,
+ * so the Doppler pitch of every sound went up and down by a fifth of the
+ * camera's speed tick by tick.  Now the camera's velocity is measured over
+ * the last tick's worth of drawn frames (their eyes and clocks), and a sound
+ * tick (between pc_debugcam_sound_begin and _end, RacePS2Base::virtual_29)
+ * hears from the eye carried on to the tick's own time, its step that
+ * velocity times a tick: the same each tick while the camera flies evenly.
+ * tickTime, tickStep: pc_frame_tick_time, pc_frame_tick_step. */
 int pc_debugcam_listener_prev(int view, f32 *xyz);
 int pc_debugcam_side(int view, f32 *xyz);
-/* After a sound tick (RacePS2Base::virtual_29): the eye remembered. */
-void pc_debugcam_listener_tick(void);
+void pc_debugcam_sound_begin(double tickTime, double tickStep);
+void pc_debugcam_sound_end(void);
 
 #endif /* GAME_APP_PC_DEBUGCAM_H */

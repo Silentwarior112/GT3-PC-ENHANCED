@@ -42,13 +42,16 @@
 #include "platform/pad_pc.h"
 #include "platform/settings_menu.h"
 #include "platform/system_menu.h"
+#include "platform/wheel.h"                    /* PC (2026-11-29): wheel::touched (Input=both) */
 #include "platform/window.h"
 
 #include <windows.h>
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <algorithm>
+#include <mutex>
 
 namespace {
 
@@ -127,6 +130,24 @@ uint32_t g_taps[2];
 /* the mouse wheel's notches seen (window::mouse_wheel) */
 uint32_t g_wheelUp, g_wheelDown;
 
+/* PC (2026-11-29): the answer's own notes, under g_noteLock (fill_answer
+ * runs on the game's thread and on the pad thread: T477 padReadAll,
+ * padThreadMain).  The player's touches of the controller (wheel::touched,
+ * [WheelN] Input=both): the buttons the last answer had down (gamepad.h's
+ * bits) and what each stick's travel was last counted from
+ * (wheel::touch_grew: a quarter of its travel more is a touch).  And the
+ * settings / Esc menu had the input at the last answer, with the buttons
+ * held since it closed: released for the game until they are let go. */
+std::mutex g_noteLock;
+struct Touch {
+    uint16_t down;
+    int stick[4];
+};
+Touch g_touch[2];
+constexpr int kStickTouch = 0x20;
+bool g_menuWas[2];
+uint16_t g_menuHeld[2];
+
 int16_t to_axis(float v)
 {
     const float a = v * 32767.0f;
@@ -192,7 +213,12 @@ void fill_answer(int port, unsigned char *d)
     d[2] = 0xFF;
     d[3] = 0xFF;
     d[4] = d[5] = d[6] = d[7] = 0x80;
-    if (settings_menu::shown() || system_menu::shown() || debug_camera::holds_input())
+    const bool menu = settings_menu::shown() || system_menu::shown();
+    if (menu) {
+        std::lock_guard<std::mutex> lock(g_noteLock);
+        g_menuWas[port] = true;     /* PC (2026-11-29): what closes it does not reach the game (below) */
+    }
+    if (menu || debug_camera::holds_input())
         return;                     /* the settings / Esc menu (or the debug camera, unlocked) has the keyboard and
                                        the controllers: nothing pressed */
     const Profile &p = profile(kController1 + port);
@@ -228,6 +254,42 @@ void fill_answer(int port, unsigned char *d)
         const float v = control_value(p, o.plus, s, &from) - control_value(p, o.minus, s, &from);
         const long b = lroundf(127.5f + v * 127.5f);
         d[o.byte] = (unsigned char)(b < 0 ? 0 : b > 0xFF ? 0xFF : b);
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_noteLock);
+        /* PC (2026-11-29): the buttons held when the settings / Esc menu
+         * closed - the Circle that closed it, the Cross that chose BACK -
+         * stay released until they are let go.  The game's menus take
+         * Circle and Cross as their confirm (T477 PSPort::translate): the
+         * press that closed the menu confirmed whatever the game had chosen
+         * under it, and a wheel's would too (platform/wheel.cpp read). */
+        uint16_t down = (uint16_t)~(d[2] | d[3] << 8);
+        if (g_menuWas[port]) {
+            g_menuHeld[port] = down;
+            g_menuWas[port] = false;
+        }
+        g_menuHeld[port] &= down;
+        if (g_menuHeld[port] != 0) {
+            for (int c = 0; c <= PAD_START; c++) {
+                const ButtonOut &o = kButtonOut[c];
+                if (!((g_menuHeld[port] >> o.bit) & 1))
+                    continue;
+                d[2 + (o.bit >> 3)] |= (unsigned char)(1 << (o.bit & 7));
+                if (o.pressure >= 0)
+                    d[8 + o.pressure] = 0;
+            }
+            down &= (uint16_t)~g_menuHeld[port];
+        }
+        /* PC (2026-11-29): the player's touches of the controller
+         * ([WheelN] Input=both: wheel::preferred) - a button newly down, a
+         * stick moved further from its centre */
+        Touch &t = g_touch[port];
+        bool touch = (down & ~t.down) != 0;
+        t.down = down;
+        for (int i = 0; i < 4; i++)
+            touch |= wheel::touch_grew(&t.stick[i], abs((int)d[4 + i] - 0x80), kStickTouch);
+        if (touch)
+            wheel::touched(port, false);
     }
     /* PC (2026-11-08): the cockpit camera's calibration (cockpit_osd.h) has
      * the calibrating player's D-pad and Cross / Circle / Triangle while it

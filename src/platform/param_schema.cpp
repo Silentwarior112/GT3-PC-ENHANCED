@@ -1676,7 +1676,8 @@ const Column kEvent[] = {
     {"EnemyDtMasterVolume", Type::U8, 0x1B4, 1,
      "time scale of the computer cars, % (0 = 100): the slow car boost's scale (T304)"},
     {"NumEntries", Type::U8, 0x1B5, 1,
-     "cars in the race (getEntries; caps RaceInformation.entryCount, T124)"},
+     "cars in the race (getEntries): GT3's 6 at most, fewer caps it (T124); PC: above 6 raises it, up to 32 "
+     "(99 with [Game] RaceCarsMode=extended; pc_event_cars)"},
     {"EnemyBoostType", Type::U8, 0x1B6, 1,
      "slow car boost kind -> RaceRuleOptions.enemyBoostType (0xFF none; 0 in every row)"},
     {"FastEnemyRestrainMax", Type::U8, 0x1B7, 1,

@@ -33,7 +33,19 @@ void pc_fov_apply(int replay, int cockpit)
         return;
     const f32 half = atanf(1.0f / sy);
     f32 want = half * (f32)pct / 100.0f;
-    const f32 lo = 5.0f * 3.14159265f / 180.0f, hi = 85.0f * 3.14159265f / 180.0f;
+    /* PC (2026-11-28): the 5 .. 85 degrees hold what the setting may make of
+     * a view, never a view the camera itself has beyond them.  A TV camera's
+     * telephoto shot is narrower than 5 degrees by itself (Grand Valley's
+     * start line: 2.5; with the zoom button down to 0.6): held to 5, any
+     * setting but 100 % drew it twice as wide as the game does - 105 % too -
+     * and the zoom button changed nothing in it (found with the sky lost
+     * there, T398 DesignerCamera::setProjection).  The bounds give way to
+     * the camera's own angle. */
+    f32 lo = 5.0f * 3.14159265f / 180.0f, hi = 85.0f * 3.14159265f / 180.0f;
+    if (half < lo)
+        lo = half;
+    if (half > hi)
+        hi = half;
     want = want < lo ? lo : want > hi ? hi : want;
     const f32 k = tanf(half) / tanf(want);
     vu0_scale(k, k, 1.0f);

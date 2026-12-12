@@ -1478,8 +1478,10 @@ void queue_mirror_pass(const MirrorPlan &plan, bool zw, bool flat, int kind, uin
      * samples the draw wrote, as the draw's own alpha test let them) */
     ID3D11PixelShader *ps = mirror_ps(flat, kind == 2, perSample && kind != 0);
     ID3D11Buffer *cb = mirror_cb(plan.keep1);
-    static ID3D11BlendState *const s_noWrite = blend_plain(0);  /* (nothing written: the stencil alone) */
-    ID3D11BlendState *bs = s_noWrite;
+    /* (nothing written: the stencil alone.  PC 2026-11-28: found at each pass -
+     * blend_state's own memo - not kept in a static: the state object is one
+     * device's, pgl_render.h "the device removed") */
+    ID3D11BlendState *bs = blend_plain(0);
     uint8_t prevRef = 0;
     ID3D11DepthStencilState *prevDss = bound_depth(&prevRef);
     ID3D11PixelShader *prevPs = bound_ps();
@@ -7853,6 +7855,7 @@ uint32_t g_flareProbePassed[4];
  * shape passed in are remembered as probe points for the next traced frame:
  * its probes show which draws paint those pixels (and whether they write
  * Z). */
+Com<ID3D11Texture2D> g_flareTraceStage;
 void flare_trace_depth(const PglrFlareQuery &c, const CbFlare &cb, Target *zt)
 {
     ID3D11Texture2D *ztex = zt != nullptr && zt->tex ? target_tex1(*zt) : nullptr;
@@ -7860,7 +7863,7 @@ void flare_trace_depth(const PglrFlareQuery &c, const CbFlare &cb, Target *zt)
         pclog::write("pgl trace %u:   (no depth test)", g_traceN++);
         return;
     }
-    static Com<ID3D11Texture2D> stage;
+    Com<ID3D11Texture2D> &stage = g_flareTraceStage;    /* (PC 2026-11-28: let go with the device, exec_device_lost) */
     static UINT stageW = 0, stageH = 0;
     D3D11_TEXTURE2D_DESC d = {};
     ztex->GetDesc(&d);
@@ -9270,6 +9273,43 @@ void exec_end_frame()
     if (flicker_on())
         flicker_end_frame(frame_number());
     next_frame();
+}
+
+/* PC (2026-11-28): the device removed (pgl_render.h).  Between two frames
+ * (the stages idle): the executor's own device objects let go, and what it
+ * keeps from frame to frame that points at any - the resolved runs (their
+ * states' blend, rasterizer and sampler states, their models' buffers, their
+ * textures' views: all resolved again as the frames come), the batch state.
+ * The GS registers and everything else of the game's stay.  The stages'
+ * per-thread states (SubState, the held draw, the bindings) are set anew by
+ * each frame's first state and forgotten at its start, as ever. */
+void exec_device_lost()
+{
+    g_runs.clear();
+    g_runGrave.clear();
+    g_runRec.reset();
+    g_runReplay = nullptr;
+    g_work = nullptr;
+    g_bs = BatchState();
+    g_dirty = true;
+    g_subPosted = false;
+    g_dateRun = DateRun();
+    g_halfRt = nullptr;
+    g_flareStrip = nullptr;
+    g_halfSnap.reset();
+    g_halfSnapSrv.reset();
+    g_halfBlend.reset();
+    g_probe.staging.reset();
+    g_flareTraceStage.reset();
+    for (SecFrame &f : g_sec) {
+        f.disjoint.reset();
+        for (int i = 0; i < kSecMarks; i++)
+            f.ts[i].reset();
+        f.n = 0;
+        f.lastId = -1;
+        f.pending = false;
+    }
+    g_secActive = false;
 }
 
 }  /* namespace pglr */

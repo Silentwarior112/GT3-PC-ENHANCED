@@ -67,12 +67,15 @@
  *                0..50, on the virtual steering and pedals), Input=wheel | controller (what the player - 1 for
  *                Wheel 1, 2 for Wheel 2 - plays with while both the wheel and
  *                the controller are connected; with one of them, that one:
- *                engine/input T478)
+ *                engine/input T478) | both (PC 2026-11-29: the one of the two
+ *                the player last touched - PlayerInput, below)
  *
  * [Hotkeys]: the game window's own keys (platform/window.cpp), each a key
  * with exactly the modifiers held with it:
  *   SettingsMenu=F2  SystemMenu=Escape  FrameMonitor=F3  Fullscreen=Alt+Enter
- *   Pause=F5  Resume=F6  FlickerCapture=F8  Trace=F9  DebugCamera=F7  FrameCapture=F11
+ *   Pause=F5  Resume=F6  FlickerCapture=none  Trace=none  DebugCamera=F7  FrameCapture=F11
+ *                        (PC 2026-11-30: the two debug captures' F8 / F9 are
+ *                        Race Rewind's now, below; they keep a key given them)
  *   SongMenu=M;button:back  PreviousSong=Comma;button:dpup
  *   NextSong=Period;button:dpdown   (the race's song changer: platform/song_osd.h)
  *   CalibrationUp=Up  CalibrationDown=Down  CalibrationLeft=Left  CalibrationRight=Right
@@ -90,6 +93,12 @@
  *                        resolution as a PNG in screenshots\, platform/
  *                        screenshot.h; F12 was taken, and Windows 11 gives
  *                        Print Screen to its Snipping Tool)
+ *   ParamEditor=Ctrl+F2  (PC 2026-11-30: the live ParamDB editor, platform/
+ *                        param_editor.h; the keyboard is its own while it is
+ *                        shown, but the function keys)
+ *   RewindSave=F8  RewindLoad=F9   (PC 2026-11-30, ROADMAP 112: Race Rewind's
+ *                        SAVE POINT and BACK TO SAVE POINT, platform/
+ *                        game_state.h; the menus shown too)
  * `Key=Ctrl+Shift+F5': Ctrl+, Alt+, Shift+ before a key's name (key:<name>'s;
  * not a modifier alone); `Key=none' (or empty) none; a missing or unreadable
  * value the default.  A hotkey's key does not reach the game, and the
@@ -318,11 +327,25 @@ constexpr int kSteerCurveMax = 100;
  * ends of the range, finite everywhere); 0 the input as it is. */
 float apply_steer_curve(float x, int c);
 
+/* PC (2026-11-29, user: "add another device mode "BOTH" for the device
+ * selector, while on BOTH, the gamepad and wheel can both be used in the
+ * menus.  Racing still uses only one or the other as it does now"): what a
+ * player plays with while both the wheel and the controller are connected
+ * ([WheelN] Input=wheel | controller | both): the wheel (the default), the
+ * controller, or both - then the one of the two the player last touched
+ * (platform/wheel.h touched / preferred), the other ignored until it is
+ * touched in its turn: either works in the game's menus, and a race is
+ * driven with one of them at a time, never the two merged (engine/input
+ * T478).  The controller is the port's whole virtual one (its gamepad, the
+ * devices its bindings name, and Controller 1's keys). */
+enum PlayerInput { kInputWheel, kInputController, kInputBoth, kPlayerInputs };
+const char *player_input_key(int input);    /* the ini value: "wheel", "controller", "both" */
+
 struct Profile {
     Binding map[kMaxControls][kSlots];
     int deadzone[kDeadzones] = {0, 0, 0, 0};    /* (defaults: kStickDeadzoneDefault for a controller's sticks) */
     char device[128] = "";                  /* wheels: the joystick's name ("": auto) */
-    bool controller = false;                /* wheels: Input=controller (else wheel) */
+    int input = kInputWheel;                /* wheels: Input (PlayerInput; PC 2026-11-29: `bool controller' before) */
     int ffb[kFfbSettings] = {25, 100, 0, 0, 0}; /* wheels: the force feedback's (PC 2026-11-20; 11-22 the workaround) */
     bool steerFilter = true;                /* wheels: SteeringFilter (PC 2026-11-20) */
     int steerCurve = 0;                     /* wheels: SteeringCurve (PC 2026-11-20) */
@@ -393,11 +416,12 @@ void set_deadzone(int p, int i, int percent);
 /* A dead zone d (0..1) applied to a value 0..1: 0 inside, the rest
  * stretched to 0..1. */
 float apply_deadzone(float v, float d);
-/* Player `player' (0, 1) plays with the controller while both it and the
- * wheel are connected ([WheelN] Input=controller; else the wheel); set:
- * written to gt3pc.ini at once.  Any thread. */
-bool plays_with_controller(int player);
-void set_plays_with_controller(int player, bool on);
+/* What player `player' (0, 1) plays with while both the controller and the
+ * wheel are connected ([WheelN] Input: PlayerInput; PC 2026-11-29: three
+ * values, plays_with_controller before); set: written to gt3pc.ini at once.
+ * Any thread. */
+int player_input(int player);
+void set_player_input(int player, int input);
 /* PC (2026-11-20): wheel `player''s (0, 1) force feedback setting i
  * (FfbSetting); set: held to 0..ffb_max, written to gt3pc.ini at once.  Any
  * thread. */
@@ -426,6 +450,10 @@ enum Hotkey {
     kHotTextureRefresh,                                     /* PC (2026-11-13): its refresh, the panel shown or not */
     kHotTextureToggle,                                      /* PC (2026-11-13): the replacements on / off */
     kHotScreenshot,                                         /* PC (2026-11-15): a screenshot (screenshot.h) */
+    kHotParamEditor,                                        /* PC (2026-11-30): the live ParamDB editor (param_editor.h) */
+    /* PC (2026-11-30, ROADMAP 112): Race Rewind's SAVE POINT and BACK TO
+     * SAVE POINT (game_state.h) */
+    kHotRewindSave, kHotRewindLoad,
     kHotkeyCount
 };
 struct KeyCombo {

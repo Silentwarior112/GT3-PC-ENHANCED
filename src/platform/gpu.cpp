@@ -3,6 +3,7 @@
 #include "platform/frame_monitor.h"
 #include "platform/frame_pacing.h"
 #include "platform/log.h"
+#include "platform/memstat.h"               /* PC (2026-11-28): the memory when the device is removed */
 #include "platform/scheduler.h"
 #include "platform/settings.h"
 #include "platform/window.h"
@@ -524,28 +525,35 @@ void set_mode(settings::DisplayMode m)
     }
 }
 
-} // namespace
-
-bool init(HWND window)
+/* PC (2026-11-28): init's steps as functions (a removed device is built again
+ * through them: rebuild below).  A device and its context (the feature level
+ * in *got). */
+HRESULT create_device(ID3D11Device **dev, ID3D11DeviceContext **ctx, D3D_FEATURE_LEVEL *got)
 {
-    g_hwnd = window;
     UINT flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
 #ifdef GT3PC_D3D_DEBUG
     flags |= D3D11_CREATE_DEVICE_DEBUG;
 #endif
     D3D_FEATURE_LEVEL levels[] = {D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_1,
                                   D3D_FEATURE_LEVEL_10_0};
-    D3D_FEATURE_LEVEL got;
     HRESULT hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, levels, 4,
-                                   D3D11_SDK_VERSION, &g_device, &got, &g_context);
+                                   D3D11_SDK_VERSION, dev, got, ctx);
     if (hr == E_INVALIDARG)
         hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, levels + 1, 3,
-                               D3D11_SDK_VERSION, &g_device, &got, &g_context);
-    if (FAILED(hr)) {
-        pclog::write("gpu: D3D11CreateDevice failed (0x%08lX)", (unsigned long)hr);
-        return false;
-    }
+                               D3D11_SDK_VERSION, dev, got, ctx);
+    return hr;
+}
 
+/* (PC 2026-11-28) g_adapter and g_factory are read by other threads (the
+ * vblank watch's find_output; adapter()'s callers hold none of it for long):
+ * swapped under this at a rebuild. */
+SRWLOCK g_dxgiLock = SRWLOCK_INIT;
+std::atomic<unsigned> g_generation{0};
+
+/* The device's adapter and factory taken (g_adapter, g_factory), the adapter
+ * logged, the tearing support found. */
+void take_dxgi(D3D_FEATURE_LEVEL got)
+{
     IDXGIDevice *dxgiDevice = nullptr;
     IDXGIAdapter *adapter = nullptr;
     IDXGIFactory2 *factory = nullptr;
@@ -561,6 +569,8 @@ bool init(HWND window)
     /* presenting without vsync in a window: the tearing support (Windows 10
      * and later, with the driver's; a variable refresh display then follows
      * the frames) */
+    g_tearing = false;
+    g_swapFlags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
     IDXGIFactory5 *factory5 = nullptr;
     if (SUCCEEDED(factory->QueryInterface(__uuidof(IDXGIFactory5), (void **)&factory5))) {
         BOOL allow = FALSE;
@@ -571,7 +581,16 @@ bool init(HWND window)
         }
         factory5->Release();
     }
+    dxgiDevice->Release();
+    AcquireSRWLockExclusive(&g_dxgiLock);
+    g_factory = factory;                    /* (kept: the extra screens) */
+    g_adapter = adapter;
+    ReleaseSRWLockExclusive(&g_dxgiLock);
+}
 
+/* The game window's swap chain and its back buffer's view (g_swap, g_rtv). */
+bool make_swap_chain()
+{
     int w, h;
     window::client_size(&w, &h);
     DXGI_SWAP_CHAIN_DESC1 sd = {};
@@ -585,16 +604,17 @@ bool init(HWND window)
     sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     sd.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
     sd.Flags = g_swapFlags;
-    hr = factory->CreateSwapChainForHwnd(g_device, window, &sd, nullptr, nullptr, &g_swap);
+    HRESULT hr = g_factory->CreateSwapChainForHwnd(g_device, g_hwnd, &sd, nullptr, nullptr, &g_swap);
     if (FAILED(hr)) {
         g_tearing = false;                      /* (a flip model flag) */
         g_swapFlags &= ~(UINT)DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
         sd.Flags = g_swapFlags;
         sd.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
         sd.BufferCount = 1;
-        hr = factory->CreateSwapChainForHwnd(g_device, window, &sd, nullptr, nullptr, &g_swap);
+        hr = g_factory->CreateSwapChainForHwnd(g_device, g_hwnd, &sd, nullptr, nullptr, &g_swap);
     }
     if (FAILED(hr)) {
+        g_swap = nullptr;
         pclog::write("gpu: CreateSwapChainForHwnd failed (0x%08lX)", (unsigned long)hr);
         return false;
     }
@@ -603,7 +623,7 @@ bool init(HWND window)
                            : "gpu: tearing not supported: windowed frames without vsync wait for the compositor");
     /* Alt+Enter is the window's (window.h): DXGI's own would skip the
      * borderless mode */
-    factory->MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER);
+    g_factory->MakeWindowAssociation(g_hwnd, DXGI_MWA_NO_ALT_ENTER);
     /* one frame queued at most: Present waits for the GPU (or the display,
      * with vsync) instead of letting the frames run ahead */
     IDXGIDevice1 *dxgiDevice1 = nullptr;
@@ -611,13 +631,200 @@ bool init(HWND window)
         dxgiDevice1->SetMaximumFrameLatency(1);
         dxgiDevice1->Release();
     }
-    g_factory = factory;                    /* (kept: the extra screens) */
-    g_adapter = adapter;
-    dxgiDevice->Release();
+    g_latency = 1;
     if (!make_backbuffer())
         return false;
     g_vsyncApplied = -1;
     apply_vsync();                          /* the setting's interval, latency and buffers */
+    return true;
+}
+
+/* ======================================================================== */
+/* PC (2026-11-28): the device removed (gpu.h)                              */
+/* ======================================================================== */
+
+bool g_lost;                        /* removed, not built again yet (the game thread's) */
+ULONGLONG g_rebuildTry;             /* GetTickCount64 of the last rebuild that found no device */
+std::vector<void (*)(bool)> g_hooks;
+int g_loseAt = -1, g_loseEvery = 0; /* GT3PC_GPU_LOSE (-1: not read yet, 0: off) */
+unsigned g_presents;
+
+const char *reason_text(HRESULT why)
+{
+    switch ((unsigned long)why) {
+    case 0x887A0006ul: return "DEVICE_HUNG: the GPU did not answer the game's commands in time and its driver was reset";
+    case 0x887A0007ul: return "DEVICE_RESET: the GPU was reset - another program's commands hung it, or the driver"
+                              " restarted";
+    case 0x887A0005ul: return "DEVICE_REMOVED: the graphics adapter was disabled, removed or its driver updated";
+    case 0x887A0020ul: return "DRIVER_INTERNAL_ERROR: the graphics driver failed";
+    case 0x887A0001ul: return "INVALID_CALL: the driver refused a call";
+    case 0x8007000Eul: return "out of memory";
+    case 0ul: return "no reason given: the device itself still answers";
+    }
+    return "a reason not known here";
+}
+
+/* Present (or the test) says the device is gone: logged once, with the
+ * reason the device gives and the memory then. */
+void note_lost(HRESULT hr, bool test)
+{
+    if (g_lost)
+        return;
+    g_lost = true;
+    g_rebuildTry = 0;
+    const HRESULT why = g_device->GetDeviceRemovedReason();
+    if (test)
+        pclog::write("gpu: GT3PC_GPU_LOSE: the Direct3D device taken for removed at present %u (a test: it is not,"
+                     " everything is built again as if)", g_presents);
+    else
+        pclog::write("gpu: the Direct3D device was removed (Present: 0x%08lX; the device's reason 0x%08lX, %s):"
+                     " building it again", (unsigned long)hr, (unsigned long)why, reason_text(why));
+    char mem[256];
+    memstat::line(mem, sizeof(mem), true);
+    pclog::write("gpu: memory then: %s", mem);
+}
+
+/* Everything built again on a new device (gpu.h).  false: no device to be
+ * had yet (the old one stays; tried again). */
+bool rebuild()
+{
+    const ULONGLONG t0 = GetTickCount64();
+    ID3D11Device *dev = nullptr;
+    ID3D11DeviceContext *ctx = nullptr;
+    D3D_FEATURE_LEVEL got = D3D_FEATURE_LEVEL_10_0;
+    const HRESULT hr = create_device(&dev, &ctx, &got);
+    if (FAILED(hr)) {
+        static unsigned long said = 0;
+        if (said != (unsigned long)hr) {
+            said = (unsigned long)hr;
+            pclog::write("gpu: no new Direct3D device yet (D3D11CreateDevice 0x%08lX): tried again every half second",
+                         (unsigned long)hr);
+        }
+        return false;
+    }
+    /* the holders let go of the old device's objects (it and its context
+     * still in place for them) */
+    for (auto hook : g_hooks)
+        hook(true);
+    for (size_t i = g_extra.size(); i-- > 0;)
+        close_screen(i);                    /* (the next frame's update_screens opens them again) */
+    release_backbuffer();
+    if (g_swap != nullptr) {
+        /* (a swap chain may not go while in exclusive fullscreen; the next
+         * frame's backbuffer() enters it again) */
+        g_swap->SetFullscreenState(FALSE, nullptr);
+        g_swap->Release();
+        g_swap = nullptr;
+    }
+    /* (a flip model swap chain is destroyed with the context's next flush:
+     * the window takes no second one before) */
+    g_context->ClearState();
+    g_context->Flush();
+    AcquireSRWLockExclusive(&g_dxgiLock);
+    IDXGIAdapter *oldAdapter = g_adapter;
+    IDXGIFactory2 *oldFactory = g_factory;
+    g_adapter = nullptr;
+    g_factory = nullptr;
+    ReleaseSRWLockExclusive(&g_dxgiLock);
+    if (oldAdapter != nullptr)
+        oldAdapter->Release();
+    if (oldFactory != nullptr)
+        oldFactory->Release();
+    g_context->Release();
+    const ULONG left = g_device->Release();
+    if (left != 0)
+        pclog::write("gpu: %lu reference(s) to the removed device are still held somewhere (what holds them is not"
+                     " built again)", (unsigned long)left);
+    g_device = dev;
+    g_context = ctx;
+    g_rtv = nullptr;
+    g_bbW = g_bbH = 0;
+    take_dxgi(got);
+    g_generation.fetch_add(1);
+    g_fullscreenHz = 0.0;
+    g_forceResize = true;
+    if (!make_swap_chain())
+        pclog::write("gpu: no swap chain on the new device yet: tried again at the next frames");
+    for (auto hook : g_hooks)
+        hook(false);
+    g_lost = false;
+    pclog::write("gpu: the Direct3D device built again in %llu ms (the pictures the GPU held are drawn anew)",
+                 (unsigned long long)(GetTickCount64() - t0));
+    return true;
+}
+
+/* present(): the device gone - built again now, or (no device to be had)
+ * at a later present. */
+void recover()
+{
+    const ULONGLONG now = GetTickCount64();
+    if (g_rebuildTry != 0 && now - g_rebuildTry < 500)
+        return;
+    if (!rebuild())
+        g_rebuildTry = now != 0 ? now : 1;
+}
+
+/* GT3PC_GPU_LOSE=N[,M] (gpu.h): this present is one the test loses the
+ * device at. */
+bool test_lose_now()
+{
+    if (g_loseAt < 0) {
+        g_loseAt = 0;
+        const char *e = getenv("GT3PC_GPU_LOSE");
+        if (e != nullptr) {
+            g_loseAt = std::max(0, atoi(e));
+            const char *c = strchr(e, ',');
+            g_loseEvery = c != nullptr ? std::max(0, atoi(c + 1)) : 0;
+            if (g_loseAt > 0)
+                pclog::write("gpu: GT3PC_GPU_LOSE: the device taken for removed at present %d%s (a test)", g_loseAt,
+                             g_loseEvery > 0 ? ", then again and again" : "");
+        }
+    }
+    if (g_loseAt <= 0 || g_presents < (unsigned)g_loseAt)
+        return false;
+    if (g_presents == (unsigned)g_loseAt)
+        return true;
+    return g_loseEvery > 0 && (g_presents - (unsigned)g_loseAt) % (unsigned)g_loseEvery == 0;
+}
+
+} // namespace
+
+void add_device_hook(void (*hook)(bool lost))
+{
+    g_hooks.push_back(hook);
+}
+
+bool lost()
+{
+    return g_lost;
+}
+
+unsigned generation()
+{
+    return g_generation.load();
+}
+
+static void guard_context();
+
+void debug_lose()
+{
+    guard_context();
+    note_lost(S_OK, true);
+    recover();
+}
+
+bool init(HWND window)
+{
+    g_hwnd = window;
+    D3D_FEATURE_LEVEL got;
+    HRESULT hr = create_device(&g_device, &g_context, &got);
+    if (FAILED(hr)) {
+        pclog::write("gpu: D3D11CreateDevice failed (0x%08lX)", (unsigned long)hr);
+        return false;
+    }
+    take_dxgi(got);
+    if (!make_swap_chain())
+        return false;
     g_mode = window::mode();
     /* the span: the game window on its monitor of it */
     if (place_for_span(g_mode)) {
@@ -657,6 +864,16 @@ ID3D11DeviceContext *context()
 ID3D11RenderTargetView *backbuffer()
 {
     guard_context();
+    /* PC (2026-11-28): a device built again whose swap chain could not be made
+     * then (rebuild): tried at each frame until it is */
+    if (g_swap == nullptr) {
+        static ULONGLONG lastTry = 0;
+        if (GetTickCount64() - lastTry < 500)
+            return nullptr;
+        lastTry = GetTickCount64();
+        if (!make_swap_chain())
+            return nullptr;
+    }
     apply_vsync();                          /* (a change of the setting) */
     settings::DisplayMode req;
     if (window::take_mode_request(&req))
@@ -765,6 +982,11 @@ static void present_result(HRESULT hr, const char *what)
     if (SUCCEEDED(hr))
         return;
     g_forceResize = true;
+    /* PC (2026-11-28): the device removed (gpu.h): present() builds it again */
+    if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) {
+        note_lost(hr, false);
+        return;
+    }
     static char s_seen[8][48];
     char key[48];
     snprintf(key, sizeof(key), "%s %08lX", what, (unsigned long)hr);
@@ -811,7 +1033,18 @@ void present()
     start_vblank_watch();                   /* PC (2026-11-19): the display's vblanks (below) */
     frame_monitor::present_begin();
     const double t0 = sched::now_seconds();
-    sched::run_outside(present_call, nullptr);
+    /* PC (2026-11-28): the device removed (gpu.h) - nothing to show a frame
+     * on until it is built again (tried here while there was no device to be
+     * had); GT3PC_GPU_LOSE's presents */
+    g_presents++;
+    if (!g_lost && g_swap != nullptr && test_lose_now())
+        note_lost(S_OK, true);
+    if (g_lost)
+        recover();
+    else if (g_swap != nullptr)
+        sched::run_outside(present_call, nullptr);
+    if (g_lost)
+        recover();                          /* (this Present found it gone) */
     g_lastPresent = sched::now_seconds();
     g_presentWait += g_lastPresent - t0;
     frame_monitor::add(frame_monitor::PART_PRESENT, (g_lastPresent - t0) * 1000.0);
@@ -980,19 +1213,29 @@ IDXGIOutput *find_output(HMONITOR mon)
             o->Release();
         }
     };
-    if (g_adapter != nullptr)
-        if (IDXGIOutput *o = search(g_adapter))
-            return o;
-    for (UINT i = 0; g_factory != nullptr; i++) {
+    /* PC (2026-11-28): (the adapter and the factory held while searched: a
+     * rebuild of the device swaps them, g_dxgiLock) */
+    AcquireSRWLockShared(&g_dxgiLock);
+    IDXGIAdapter *own = g_adapter;
+    IDXGIFactory2 *factory = g_factory;
+    if (own != nullptr)
+        own->AddRef();
+    if (factory != nullptr)
+        factory->AddRef();
+    ReleaseSRWLockShared(&g_dxgiLock);
+    IDXGIOutput *found = own != nullptr ? search(own) : nullptr;
+    for (UINT i = 0; found == nullptr && factory != nullptr; i++) {
         IDXGIAdapter *a = nullptr;
-        if (g_factory->EnumAdapters(i, &a) != S_OK)
+        if (factory->EnumAdapters(i, &a) != S_OK)
             break;
-        IDXGIOutput *o = search(a);
+        found = search(a);
         a->Release();
-        if (o != nullptr)
-            return o;
     }
-    return nullptr;
+    if (own != nullptr)
+        own->Release();
+    if (factory != nullptr)
+        factory->Release();
+    return found;
 }
 
 void vblank_watch()
@@ -1006,6 +1249,7 @@ void vblank_watch()
     int n = 0, head = 0, fails = 0;
     double lastT = 0.0, lastK = 0.0, period = 1.0 / std::max(1.0, refresh_hz());
     int locked = 0;                         /* the multiple locked to (0: none) */
+    unsigned generation = g_generation.load();  /* PC (2026-11-28): the device the output was found under */
     auto unlock = [&](const char *why) {
         if (locked == 0)
             return;
@@ -1023,6 +1267,16 @@ void vblank_watch()
             continue;
         }
         const ULONGLONG nowMs = GetTickCount64();
+        /* PC (2026-11-28): the device built again (gpu.h): the output found
+         * anew under the new factory */
+        if (generation != g_generation.load()) {
+            generation = g_generation.load();
+            if (out != nullptr) {
+                out->Release();
+                out = nullptr;
+            }
+            n = head = 0;
+        }
         if (out == nullptr || nowMs - lastCheck > 2000) {
             lastCheck = nowMs;
             const HMONITOR m = MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTONEAREST);

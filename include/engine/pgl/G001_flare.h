@@ -1283,6 +1283,20 @@ void gfx_set_picture_multi(int multi);
  * the window (game/app/pc_aspect.h, the menus' stretch); 0: at 4:3 with
  * bars.  pgl_core.cpp. */
 void gfx_set_menu_aspect(float aspect);
+/* PC (2026-11-30, no original; ROADMAP 113): the frame being drawn shows two
+ * buffers at once, the co-op mode's two menus - player 1's at fbWordAddr0,
+ * player 2's at fbWordAddr1 (VRAM words), each a 4:3 picture in its part:
+ * one above the other, side by side, or each on a screen of its own (side by
+ * side without a second screen).  Every frame starts without: the displayed
+ * buffer alone.  pgl_core.cpp. */
+enum { PGL_SPLIT_ABOVE = 0, PGL_SPLIT_SIDE = 1, PGL_SPLIT_SCREENS = 2 };   /* (pgl_bridge.h's PGLR_SPLIT_*) */
+void gfx_set_split_present(u32 fbWordAddr0, u32 fbWordAddr1, int layout);
+/* PC (2026-12-01, no original; ROADMAP 113): the frame being drawn, if it
+ * shows one picture (not split, not a race's over two monitors), shows it on
+ * screen `screen' - 1 the split screen's second monitor, the game window
+ * black (the co-op mode's player 2's full-screen screens); a screen that is
+ * not open: the game window.  Every frame starts on 0.  pgl_core.cpp. */
+void gfx_set_present_screen(int screen);
 /* PC (no original): the texts' squeeze while they are laid out and drawn
  * (font_vprintf, font_puts, font_putc, font_text_width): the glyphs, their
  * advances and the spacing times (kx, ky) - a stretched menu's texts back

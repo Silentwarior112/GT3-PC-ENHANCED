@@ -20,6 +20,9 @@ public:
     void clear();                               /* 0x00215D08 */
     void set(const char *set);                  /* 0x00215D38 */
     int  isSet(const char *set);                /* 0x00215D80 */
+    /* PC (2026-11-30, ROADMAP 111): the set's flag cleared - the progress
+     * eraser gives a prize back to win (game/app/pc_progress.h) */
+    void pcUnset(const char *set);
     const char *carCode(const char *set, int i); /* 0x00215DC8 */
     f32  ratio();                               /* 0x00215E10 sets won / ProductConfig::singleCarPrizeSetCount */
     static int getSize();                       /* 0x00215E88 0xC8 */

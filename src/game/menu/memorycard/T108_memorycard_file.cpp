@@ -82,6 +82,7 @@
                                                helpers, the save name functions */
 #include "game/menu/memorycard/memorycard_file_internal.h"                           /* the unit's constants and data declarations */
 #include "platform/paths.h"                     /* PC: install_info (the version's save prefix, mcGetNamePrefix) */
+#include "game/app/pc_coop.h"                   /* PC (2026-11-30, ROADMAP 113): player 2's add-on (the game's save) */
 #include <string.h>                             /* PC: _stricmp */
 
 /* "BASCUS-97102" once mcGetNamePrefix has built it: T108's only .data
@@ -1709,7 +1710,13 @@ int MemorycardGameFile::save(int port, void *data, int size, bool format,
 
     sprintf(title, "%s\n", g_002B1C68[MCTEXT_GT3_GAME_DATA]);
     setTitle(title);
-    return saveFiles(port, data, size, MC_TYPE_GAME, format, progress, ctx, 0);
+    /* PC (2026-11-30, ROADMAP 113): once the save is written, player 2's
+     * add-on beside it in its folder (game/app/pc_coop.h; the save's own
+     * files unchanged) */
+    const int done = saveFiles(port, data, size, MC_TYPE_GAME, format, progress, ctx, 0);
+    if (done != 0)
+        pc_coop_save_addon(port, dir.entry.name, data, size);
+    return done;
 }
 
 // FUNC 0x00145870 gt2k_menu::MemorycardGameFile::getNameCode

@@ -111,6 +111,7 @@ DWORD WINAPI worker(void *)
         while (g_jobs->empty()) {
             if (burst >= 0.0) {
                 ReleaseSRWLockExclusive(&g_lock);
+                DeviceUse deviceUse;        /* PC (2026-11-28): (the memory line asks the device's adapter) */
                 report((seconds() - burst) * 1000.0);
                 burst = -1.0;
                 AcquireSRWLockExclusive(&g_lock);
@@ -123,7 +124,13 @@ DWORD WINAPI worker(void *)
         ReleaseSRWLockExclusive(&g_lock);
         if (burst < 0.0)
             burst = seconds();
-        run_job(job);
+        {
+            /* PC (2026-11-28): (a job makes device objects: not while the
+             * device is built again - pgl_render.h DeviceUse; what it made
+             * for the old one was dropped there) */
+            DeviceUse deviceUse;
+            run_job(job);
+        }
         delete job;
     }
 }

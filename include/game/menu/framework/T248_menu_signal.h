@@ -18,5 +18,8 @@ void menu_signal_set(void);                 /* 0x001CBE40 (operator 0x1E's callb
 void menu_signal_reset(void);               /* 0x001CBE50 clears it (no callers) */
 int  menu_signal_get(void);                 /* 0x001CBE58 (no callers) */
 int  menu_signal_poll(void);                /* 0x001CBE60 0 (and cleared) once set, 1 while not */
+/* PC (2026-11-30, ROADMAP 113): the flag, each co-op player's own
+ * (game/app/pc_coop_menus.cpp) */
+int *pc_menu_signal_word(void);
 
 #endif /* GAME_T248_MENU_SIGNAL_H */

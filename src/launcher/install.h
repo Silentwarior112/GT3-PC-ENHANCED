@@ -6,14 +6,17 @@
  * A-Spec USA, SCUS-97102, and its bundle release PBPX-95503: the same
  * files), data_EU (Europe, SCES-50294), data_JP (Japan, SCPS-15009).  Any
  * other Gran Turismo 3 engine disc - GT Concept, a demo: a disc with
- * CORE.GT3 - is extracted as data only, into data_<boot file>
+ * CORE.GT3, or (PC 2026-12-03) without one but with a volume of retail
+ * GT3's version - is extracted as data only, into data_<boot file>
  * (data_SCES_508.58), which the game does not play.
  *
  * The installer checks that the disc image is a Gran Turismo 3 engine disc
  * - it has CORE.GT3, the engine's main program, at its root or in a folder
  * of the root (a demo disc's game), and a RoFS volume beside it (GT3.VOL;
- * docs/languages.md) - then unpacks every file of the volume - the
- * gzip-packed ones inflated and checked against their CRC - into
+ * docs/languages.md); PC (2026-12-03): or, without CORE.GT3 (a manufacturer
+ * demo, an early demo: the boot file is the game), a volume of retail GT3's
+ * version (check_disc), extracted as data only - then unpacks every file of
+ * the volume - the gzip-packed ones inflated and checked against their CRC - into
  * <data folder>.part\, writes the marker file last and puts the folder in
  * place, so an interrupted install never leaves a partial data folder.  A
  * new install of a version replaces its files.
@@ -116,14 +119,21 @@ struct DiscInfo {
     std::wstring release;    /* its name, "Gran Turismo 3 A-Spec (Europe, SCES-50294)" */
     Version version = Version::data_only;
     std::wstring data;       /* its data folder: "data_EU", "data_SCES_508.58" */
-    iso9660::Entry core;     /* CORE.GT3 */
+    iso9660::Entry core;     /* CORE.GT3 (volume_only: the boot file; no name when unknown) */
     iso9660::Entry volume;   /* GT3.VOL, or the folder's other RoFS volume */
+    /* PC (2026-12-03): no CORE.GT3 - known by its volume, of retail GT3's
+     * version; always data only */
+    bool volume_only = false;
 };
 
 /* Checks that `image` is a Gran Turismo 3 engine disc and that its volume
  * is whole and starts with a RoFS table of contents.  False with a message
  * for the user otherwise; `wrong_disc` tells a different game apart from a
- * damaged image. */
+ * damaged image.  PC (2026-12-03): a disc without CORE.GT3 is one when its
+ * volume (GT3.VOL, else another *.VOL; at the root, else in a folder of the
+ * root) is the version of retail GT3's: retail's RoFS format version
+ * (00020002) and Gran Turismo 3's car database in it (database/paramdb.db:
+ * GT4.VOL has the same RoFS version, not that); data only. */
 bool check_disc(const iso9660::Image &image, DiscInfo *info, std::wstring *message, bool *wrong_disc);
 
 class Listener {

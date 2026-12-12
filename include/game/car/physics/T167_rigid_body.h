@@ -68,7 +68,9 @@ struct CarBoxList {
     /* PC: PC_RACE_CARS_MAX (was 8), races of up to 32 cars (game/race/race_cars.h) */
     CarBox             box[PC_RACE_CARS_MAX];   /* 0x00C (u057 cars[count], u089 cars) */
 };
-EGCS_SIZE(CarBoxList, 0x960C);              /* PC: was 0x278C (32 boxes of 0x4B0, T376) */
+/* PC: was 0x278C (8 boxes of 0x4B0, T376); 0x960C with 32 (PC 2026-12-03:
+ * by the boxes, game/race/race_cars.h) */
+EGCS_SIZE(CarBoxList, 0xC + 0x4B0 * PC_RACE_CARS_MAX);
 
 /* ? name (u057's; u059 CourseObj).  The shape of a gadget, 0xB0 bytes: the
  * objects of the course file (CourseData +0x90, T179; their model is an

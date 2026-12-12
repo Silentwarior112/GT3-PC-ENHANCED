@@ -31,6 +31,11 @@
  *                            every time as before)
  *   speed       (type 0x11): speed * 10 in 5..18
  *   information (type 0x12): an information code 5..8
+ * PC (2026-12-03, races of up to 99 cars): the car 7 bits, 0..6 (0..127),
+ * the fields after it two bits higher again - lap time's lap still 8..17
+ * (bit 7 unused), check point 7..10 and lap 11..20, difference 25 signed
+ * bits 7..31 (+-0xFFFFFF; setTime / getTime at 0x1FFFFFE / 0x1FFFFFF),
+ * speed 7..20, information 7..10.
  * Every poster goes through pack() (T154, T303, T315, T350 and the enhanced
  * engine's build the event objects; nobody packs a word itself) and the
  * only reader is unpack() (peek / take).
@@ -61,8 +66,10 @@ static inline int clampi(int v, int lo, int hi)
 }
 
 /* The event words, as bit fields (bit 0 first).  PC (ROADMAP 35): the car
- * field is EVENT_CAR_BITS wide (GT3's 4), the fields after it move up. */
-enum { EVENT_CAR_BITS = 5 };                /* PC: cars 0..31 (was 4: 0..15) */
+ * field is EVENT_CAR_BITS wide (GT3's 4), the fields after it move up.  PC
+ * (2026-12-03): 7 bits, the races of up to 99 cars (race_championship_
+ * internal.h: the difference 25 bits). */
+enum { EVENT_CAR_BITS = 7 };                /* PC: cars 0..127 (was 4: 0..15; 5: 0..31 until 2026-12-03) */
 static_assert((1 << EVENT_CAR_BITS) - 1 == EVENT_CAR_MAX, "PC: the car field holds EVENT_CAR_MAX");
 static_assert(EVENT_CAR_MAX + 1 >= PC_RACE_CARS_MAX, "PC: the car field holds every car of a race");
 union LapTimeBits {                         /* RaceDisplayLapTimeEvent */
@@ -85,7 +92,7 @@ union DiffBits {                            /* RaceDisplayDiffEvent */
     int word;
     struct {
         u32 car : EVENT_CAR_BITS;           /* PC: was 4 */
-        s32 diff : 32 - EVENT_CAR_BITS;     /* PC: 27 bits, was 28 (EVENT_DIFF_MAX) */
+        s32 diff : 32 - EVENT_CAR_BITS;     /* PC: 25 bits, was 28 (EVENT_DIFF_MAX; 27 until 2026-12-03) */
     } f;
 };
 union SpeedBits {                           /* RaceDisplaySpeedEvent */
@@ -259,6 +266,7 @@ RaceDisplayDiffEvent::RaceDisplayDiffEvent()
 //   LapDiffEvent / TimeDiffEvent.)  car in 0..3, the value clamped to
 //   +-0x7FFFFFF in 4..31 (here the whole word is set).  PC: car in 0..4
 //   (0..31), the value clamped to +-0x3FFFFFF (EVENT_DIFF_MAX) in 5..31.
+//   PC (2026-12-03): car in 0..6 (0..127), the value +-0xFFFFFF in 7..31.
 int RaceDisplayDiffEvent::pack() const
 {
     DiffBits bits;                          /* not initialised (all bits set below) */
@@ -268,7 +276,8 @@ int RaceDisplayDiffEvent::pack() const
 }
 
 // FUNC 0x001905B0 RaceDisplayDiffEvent::unpack
-//   (index: virtual_2.)  The value sign-extended (sra 4; PC: sra 5).
+//   (index: virtual_2.)  The value sign-extended (sra 4; PC: sra 5; PC
+//   2026-12-03: sra 7).
 void RaceDisplayDiffEvent::unpack(int word)
 {
     DiffBits bits;
@@ -280,7 +289,8 @@ void RaceDisplayDiffEvent::unpack(int word)
 // FUNC 0x001905C8 RaceDisplayDiffEvent::setTime
 //   A time (unsigned), 0xFFFFFFF if above 0xFFFFFFE (the largest the word
 //   can carry).  Callers: dc_post_section_time / dc_post_lap_time (T303).
-//   PC: 0x7FFFFFF above 0x7FFFFFE (EVENT_TIME_*, the 27-bit field).
+//   PC: 0x7FFFFFF above 0x7FFFFFE (EVENT_TIME_*, the 27-bit field); PC
+//   (2026-12-03): 0x1FFFFFF above 0x1FFFFFE (the 25-bit field).
 void RaceDisplayDiffEvent::setTime(u32 t)
 {
     if (t > EVENT_TIME_MAX)
@@ -290,7 +300,7 @@ void RaceDisplayDiffEvent::setTime(u32 t)
 
 // FUNC 0x001905E8 RaceDisplayDiffEvent::getTime
 //   The time; RACE_TIME_INVALID for a value above 0xFFFFFFE (unsigned; PC:
-//   0x7FFFFFE).
+//   0x7FFFFFE; PC 2026-12-03: 0x1FFFFFE).
 //   Callers: RaceDisplay::pollLapTimeEvents / pollCheckPointEvents (T154).
 u32 RaceDisplayDiffEvent::getTime()
 {

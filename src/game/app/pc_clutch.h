@@ -131,4 +131,11 @@ bool pc_clutch_gear_select(RaceCarState *car);
 /* DynCar_resetState: car's clutch over. */
 void pc_clutch_reset(RaceCarState *car);
 
+/* PC (2026-11-30, ROADMAP 112): car's clutch as bytes, for the race's state
+ * kept and put back (game/app/pc_race_state.h): pc_clutch_state_size()
+ * bytes, written (a car with none: as one at the start) and put back. */
+int  pc_clutch_state_size(void);
+void pc_clutch_state_save(const RaceCarState *car, void *out);
+void pc_clutch_state_load(const RaceCarState *car, const void *in);
+
 #endif /* GAME_APP_PC_CLUTCH_H */

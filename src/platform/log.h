@@ -25,5 +25,10 @@ void raw(const char *text, int len);
 
 /* Writes the message and shows it in a message box, then ends the program. */
 [[noreturn]] void fatal(const char *fmt, ...);
+/* PC (2026-12-05, ROADMAP 121): a run without a screen of its own (the
+ * launcher's car picture maker, src/main/car_picture_run.cpp): fatal gives
+ * its message to `hook' in place of the message box (nullptr: the box
+ * again), then ends the program as before. */
+void set_fatal_hook(void (*hook)(const char *message));
 
 } // namespace pclog

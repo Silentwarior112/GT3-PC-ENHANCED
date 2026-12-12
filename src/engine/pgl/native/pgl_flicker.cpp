@@ -680,6 +680,27 @@ void flicker_event(const char *fmt, ...)
     g_curEvents.emplace_back(text);
 }
 
+/* PC (2026-11-28): the device removed (pgl_render.h): the pictures kept and
+ * the draws' queries were the old device's (GT3PC_FLICKER goes on with new
+ * ones: a flicker across the removal is not found) */
+void flicker_device_lost()
+{
+    for (Slot &s : g_slots) {
+        s.tex.reset();
+        s.rtv.reset();
+        s.frame = 0;
+        s.disp = ~0u;
+    }
+    for (QuerySet &s : g_q) {
+        s.q.clear();
+        s.occ.clear();
+        s.draw.clear();
+        s.used = 0;
+        s.frame = ~0ull;
+    }
+    g_qFailed = false;
+}
+
 void flicker_capture(ID3D11ShaderResourceView *picture, const float uv[4], int gsW, int gsH, uint32_t disp)
 {
     if (!flicker_on() || frame_step::paused())

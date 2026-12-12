@@ -161,6 +161,15 @@ int RacePauseWithRetry::virtual_2(RaceInput *in, RaceOrganization *org)
 {
     PauseMenuWithRetry *m;
 
+    /* PC (2026-12-10, user: "add the start button to the pause menu: Start
+     * can exit it"): START closes the pause from either page as continue
+     * does (as RacePause::virtual_2, T169; also the license tests'
+     * LicensePause) */
+    if (in != NULL && (in->getButtonsOn() & CONTROL_START) != 0) {
+        resetTimer();
+        shown = 0;
+        return PAUSE_RESULT_CONTINUE;
+    }
     if (shown == 0) {
         shown = 1;
         menu.showMain();

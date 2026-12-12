@@ -466,7 +466,9 @@ PrizeCarList::PrizeCarList(const char *race, int arg)
             continue;
 
         int candidate = 0;
-        if (product_config()->prizeCarCount(set) >= 2) {      /* (retail's block order) */
+        /* PC (2026-12-07, ROADMAP 129): was prizeCarCount(set) >= 2 - a set
+         * given once keeps being given once with cars a modscript put in */
+        if (pc_prize_set_once(set) == 0) {      /* (retail's block order) */
             if (race != NULL && str_equal(race, set)) {
                 if (arg < 1)
                     candidate = 1;
@@ -523,6 +525,29 @@ PrizeCarList::PrizeCarList(const char *race, int arg)
             n++;
         }
     }
+}
+
+/* PC (2026-12-07, ROADMAP 129, no original; user: "I want the modscript to
+ * have the ability to append an addon car to an event's prize car roster
+ * including events that only have 1"): retail tells a set given once from
+ * one given at every win by its number of cars alone - one: once (flagged
+ * won, T061), more: only when it is the race just run (PrizeCarList).  The
+ * races car_get_prizes is given that a set's name can be are a
+ * championship's ("...NN00") and an endurance race's ("...000N"): every set
+ * of more cars on the discs; a set of more cars under any other name (a
+ * series' "...0000", a licence's, a league's, an achievement's) was never
+ * given at all.  So: a set of one car, or of a name no such race has, is
+ * given once - a set a modscript put cars in (EVENT_PRIZES,
+ * platform/modscript.h) keeps being given as the discs' set was, a roulette
+ * over its cars.  Unchanged for every set retail could give. */
+int pc_prize_set_once(const char *set)
+{
+    if (product_config()->prizeCarCount(set) < 2)
+        return 1;
+    s8 reason = PRIZE_REASON_UNKNOWN;
+    PrizeCategory category = PRIZE_CATEGORY_COUNT;
+    prize_set_classify(set, &reason, &category);
+    return reason != PRIZE_REASON_CHAMPIONSHIP_WIN && reason != PRIZE_REASON_ENDURO_WIN;
 }
 
 // FUNC 0x00215020 PrizeCarList::count

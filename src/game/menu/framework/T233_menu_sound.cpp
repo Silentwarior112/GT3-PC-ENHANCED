@@ -12,6 +12,7 @@
 #include "game/sound/T469_sound_effects.h"        /* se_play, SE_PAN_CENTRE, SE_PRIO_PROGRAM */
 #include "game/common/T494_text_utils.h"           /* str_equal, str_has_prefix */
 #include "game/app/pc_volume.h"                   /* PC: pc_menu_se_volume */
+#include "game/app/pc_coop.h"                     /* PC (2026-11-30, ROADMAP 113): pc_coop_player */
 
 /* PageManager's constructor (0x001B6250): no music yet. */
 // FUNC 0x001C4D78 MenuSound::MenuSound
@@ -37,6 +38,10 @@ MenuSound::MenuSound()
 int MenuSound::selectMusic(const char *page)
 {
     int music = MENU_BGM_NONE;
+    /* PC (2026-11-30, ROADMAP 113): co-op player 2's pages leave the music
+     * to player 1's (one music for both; game/app/pc_coop_menus.h) */
+    if (pc_coop_player() != 0)
+        return 1;
     do {
         if (str_has_prefix("cd/", page)) {
             music = 2;

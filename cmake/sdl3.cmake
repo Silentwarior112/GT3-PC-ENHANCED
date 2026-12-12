@@ -1,12 +1,18 @@
 # SDL3 (zlib licence), the port's one third-party library: the game
 # controllers (roadmap "Controller support 1", src/platform/gamepad.cpp).
-# The official Visual C++ development package of a pinned release (the
-# version PCSX2 ships) is downloaded once into third_party/, checked against
-# its SHA-256; only the headers, the x86 import library and DLL and the
-# licence are extracted.  gt3pc.exe delay-loads SDL3.dll, copied next to it,
-# and runs with the keyboard alone when the DLL is missing.
-set(GT3PC_SDL3_VERSION 3.2.26)
-set(GT3PC_SDL3_SHA256 687C88003034FC596EF95507703E6E8AF62415F11783FE0B07A7A486FA49E1C0)
+# The official Visual C++ development package of a pinned release is
+# downloaded once into third_party/, checked against its SHA-256; only the
+# headers, the x86 import library and DLL and the licence are extracted.
+# gt3pc.exe delay-loads SDL3.dll, copied next to it, and runs with the
+# keyboard alone when the DLL is missing.
+# PC (2026-11-29; user: "Steam Controller support ... the new one"): 3.4.20,
+# was 3.2.26 (the version PCSX2 shipped).  The 3.2 series has no driver for
+# the 2026 Steam Controller (USB 28DE:1302, Bluetooth :1303, its pucks :1304 /
+# :1305): SDL's driver for it (SDL_hidapi_steam_triton.c) came with 3.4.0, its
+# rumble was fixed in 3.4.10, SDL_GAMEPAD_TYPE_STEAM is 3.4.18's
+# (docs/ROADMAP.md 101).
+set(GT3PC_SDL3_VERSION 3.4.20)
+set(GT3PC_SDL3_SHA256 1EC3009655EE37B1F73E52B3B120ACC5AFD8ABAF9532F3303B1BF1DFE91B5969)
 set(GT3PC_SDL3_DIR ${GT3PC_ROOT}/third_party/SDL3-${GT3PC_SDL3_VERSION})
 
 if(NOT EXISTS ${GT3PC_SDL3_DIR}/lib/x86/SDL3.lib)

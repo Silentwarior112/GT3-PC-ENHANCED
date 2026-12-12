@@ -18,11 +18,22 @@
  * gives the chase camera, which alone keeps that setting), a field of view,
  * and a rigidity for each way the game's cameras move with their car
  * (PC_RIGID_*: 100 % fixed to the car, 0 % the game's whole movement).  Its
- * type says which of the game's two fixed views it is to everything else:
- * chase - the camera controls swing it round the car (pc_freecam_apply),
- * the chase view's sounds, HUD layout and rear view setting (mount 1) - or
- * onboard - the controls look round from the eye (pc_freecam_look), the
- * bumper view's sounds, HUD and rear view (mount 0), the car drawn round it.
+ * look mode says which of the game's two fixed views it is to everything
+ * else but the HUD: orbit - the camera controls swing it round the car
+ * (pc_freecam_apply), the chase view's sounds and rear view setting (mount
+ * 1) - or rotate - the controls look round from the eye (pc_freecam_look),
+ * the bumper view's sounds and rear view (mount 0), the car drawn round it.
+ *
+ * PC (2026-11-28, user: "Be able to set the HUD style independently from the
+ * TYPE.  TYPE becomes LOOK MODE: ROTATE or ORBIT.  HUD styles: Onboard,
+ * Chase, Digital"): the look mode was the camera's "type" (CHASE / ONBOARD),
+ * which chose the HUD too, through the mount.  The HUD style is a row of its
+ * own now: the meters of the bumper view (onboard), of the chase view
+ * (chase) - both turned digital by the HUD settings as in the game's own
+ * views (SINGLE PLAYER HUD / SPLIT SCREEN HUD) - or the digital set for this
+ * camera whatever those say (digital).  The race display takes it in place
+ * of the mount: pc_customcam_hud, CameraManager::pcHudMount (T383),
+ * RaceDisplay::virtual_9 (T154).
  *
  * A car's cameras are the global ones (scope "global": every car) followed
  * by its model's own (the scope the model file's name, "r_gt_00"), at most
@@ -63,16 +74,28 @@ struct PcCustomView {
     f32 pan, tilt;                          /* degrees: the view turned right / up */
     f32 angle;                              /* degrees: the swing over the car at rest (pc_freecam_apply's rest) */
     f32 fov;                                /* degrees, vertical */
-    int onboard;                            /* its type: 1 onboard (mount 0), 0 chase (mount 1) */
+    int rotate;                             /* its look mode: 1 rotate (mount 0), 0 orbit (mount 1) */
     f32 loose[PC_RIGID_COUNT];              /* 1 - the rigidity: the share of each movement it takes */
 };
+
+/* PC (2026-11-28): a custom camera's HUD style (settings::CustomHud, the
+ * same order): the bumper view's meters, the chase view's, the digital set. */
+enum { PC_CUSTOM_HUD_ONBOARD, PC_CUSTOM_HUD_CHASE, PC_CUSTOM_HUD_DIGITAL };
+/* What the race display is given as the view camera's mount (RaceDisplay::
+ * virtual_9: 0 the bumper view's meters, any other mount or none (-1) the
+ * chase view's): from this on, the digital set for that view whatever the
+ * HUD settings, the mount this much lower (OnBoardCamera::pcHudMount, T378). */
+enum { PC_HUD_MOUNT_DIGITAL = 0x1000 };
 
 /* The view an onboard camera shows, as a custom camera would give it: what a
  * new camera starts as (OnBoardCamera::pcDescribeView).  from: 0 the car's
  * origin, 1 the bumper camera's eye, 2 the chase camera's, 3 the cockpit
- * camera's (pc_headcam_from); pos: the offset from it; rigid: percent. */
+ * camera's (pc_headcam_from); rotate: its look mode (1 rotate, 0 orbit);
+ * hud: the meters the view lays out (PC_CUSTOM_HUD_ONBOARD / _CHASE: the
+ * mount's, RaceDisplay::virtual_9 - digital meters by the HUD settings stay
+ * the settings'); pos: the offset from it; rigid: percent. */
 struct PcCustomSource {
-    int from, onboard;
+    int from, rotate, hud;
     f32 pos[3];
     f32 pan, tilt, angle, fov;
     int rigid[PC_RIGID_COUNT];
@@ -83,9 +106,11 @@ int pc_customcam_count(const RaceEntryCar *car);
 /* Camera `index' (1 .. the count) of the car: 1 and *out, or 0 when the car
  * has no such camera. */
 int pc_customcam_view(const RaceEntryCar *car, int index, PcCustomView *out);
-/* Its type (1 onboard, 0 chase; 0 without such a camera) and its name (the
- * view button's notice; "" without). */
-int pc_customcam_onboard(const RaceEntryCar *car, int index);
+/* Its look mode (1 rotate, 0 orbit; 0 without such a camera), its HUD style
+ * (PC 2026-11-28: PC_CUSTOM_HUD_*; -1 without) and its name (the view
+ * button's notice; "" without). */
+int pc_customcam_rotate(const RaceEntryCar *car, int index);
+int pc_customcam_hud(const RaceEntryCar *car, int index);
 const char *pc_customcam_name(const RaceEntryCar *car, int index);
 
 /* The cockpit camera's shake of camera `cam' (an OnBoardCamera: the key) - a
@@ -121,7 +146,7 @@ int pc_customcam_editing(void);
 enum {
     PC_CUSTOM_STICK = 1,                    /* the controls were the editor's this tick (no look round) */
     PC_CUSTOM_LOCK  = 2,                    /* a camera is being edited: the view button leaves it in view */
-    PC_CUSTOM_TYPE  = 4                     /* the camera's type changed (its mount with it) */
+    PC_CUSTOM_LOOK  = 4                     /* the camera's look mode changed (its mount with it) */
 };
 int pc_customcam_edit(const void *cam, const RaceEntryCar *car, int port, int *index, const PcCustomSource *src,
                       f32 stickX, f32 stickY);

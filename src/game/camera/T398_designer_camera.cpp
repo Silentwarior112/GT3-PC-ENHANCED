@@ -778,14 +778,39 @@ int DesignerCamera::isTargetOutOfFrame(CameraTargetInfo *target)
 }
 
 /* the projection: the focal length scaled by the zoom, the near clip by
- * 0.700208 x the zoom */
+ * 0.700208 x the zoom.
+ * PC (2026-11-28, user: on Grand Valley "at the race countdown, pressing
+ * triangle to zoom the camera causes the sky to disappear"): the near clip
+ * by the course record's own zoom, the zoom button's factor
+ * (ENH_CAMERA_ZOOM_BUTTON: zoom[0] = the record's x zoomMult, up to x 4)
+ * left out of it.  The backdrops are small models drawn about the eye - the
+ * sky (model54) reaches 4.7 units from it on Grand Valley, the far scenery
+ * (model58) is drawn at 1 / 100 - and GT3's records keep the near plane
+ * inside them: the start line's camera there, zoom 22.9, has it at 1.6.
+ * The button's x 4 put it at 6.4: the sky and the scenery whole in front of
+ * it, clipped away (the VU1 clipper's near plane, on the PS2 as here: Lupo
+ * 2's function is the same, L2 0x00217028).  The picture's zoom is the
+ * same; the depth buffer resolves the zoomed picture as it does the
+ * record's own.  The record's own zoom is history[0].zoom, which update
+ * stores beside zoom[0] for a record in course or car coordinates (an
+ * onboard record's zoom takes no factor); without the button the two are
+ * the same float: GT3's near plane. */
 // FUNC 0x00202960 DesignerCamera::setProjection
 void DesignerCamera::setProjection(const CameraProjection *proj)
 {
     f32 zm = zoom[0];
+    f32 nearZoom = zm;
 
+#if ENH_CAMERA_ZOOM_BUTTON
+    if (coordMode == CAMREC_COORD_CAR || coordMode == CAMREC_COORD_COURSE) {
+        const f32 own = history[0].zoom;    /* PC: the record's own zoom */
+
+        if (0.0f < own && own < zm)
+            nearZoom = own;
+    }
+#endif
     pgl_frustum(proj->left, proj->right, proj->bottom, proj->top,
-                proj->nearClip * 0.70020753f * zm, proj->farClip, proj->focal * zm);
+                proj->nearClip * 0.70020753f * nearZoom, proj->farClip, proj->focal * zm);
     setLodBias(zoom[0]);
 }
 

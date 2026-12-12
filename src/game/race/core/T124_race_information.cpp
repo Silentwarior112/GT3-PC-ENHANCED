@@ -29,6 +29,7 @@
 #include "game/race/core/T125_race_organization.h"    /* RaceOrganization (entries, resetEntryOrder) */
 #include "game/data/T489_car_database.h"         /* db_car_is_locked */
 #include "game/menu/race_menu/T193_race_color_select.h"    /* race_pick_random_colors */
+#include "game/app/pc_car_variety.h"                  /* PC (2026-12-03): pc_car_variety_assign */
 
 // FUNC 0x00179B78 RaceInformation::RaceInformation
 //   7 callers (the mode classes' constructors).  RaceDataBase::RaceDataBase
@@ -182,6 +183,14 @@ void RaceInformation::setRandomSeed(int seed)
 //   are all taken the cars repeat (as retail's lists without locked cars).
 void RaceInformation::assignCars(RaceOrganization *org, int *entries, int n)
 {
+    /* PC (2026-12-03, ROADMAP 117, user: "an option to prioritize car
+     * variety in races"): [Game] CarVariety - the cars drawn for variety
+     * (game/app/pc_car_variety.h); then the colours of the cars left
+     * without one, as below (a model without colours) */
+    if (pc_car_variety_assign(this, org, entries, n, &g_00351DE0) != 0) {
+        race_pick_random_colors(*org, &g_00351DE0);
+        return;
+    }
     int cars = db.getNumEntryCars();
     if (n > 0) {
         int *used = (int *)__builtin_alloca(cars * sizeof(int));

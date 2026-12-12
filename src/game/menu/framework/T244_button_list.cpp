@@ -43,6 +43,7 @@
 #include "game/menu/framework/T495_menu_list.h"            /* gt2k_menu::pCell / pList (count, append, unlink, indexOf,
                                                sort) */
 #include "game/menu/framework/menu_list.h"                 /* gt2k_menu::Cell<T>, List<T>, ListIterator<T> */
+#include "game/app/pc_dealer_addons.h"          /* PC (2026-12-07, ROADMAP 128): pc_menu_help_item */
 
 namespace gt2k_menu {
 
@@ -272,8 +273,10 @@ void ButtonList::showHelpLayer(Object *parent, const char *name)
         helpLayer = new Transitive();  /* implicit: Object::operator delete (if the constructor throws) */
         for (int i = 0; i < layer->itemCount; i++) {
             Item *item = layout->createItem(layer->items[i], helpLayer, NULL);
-            if (item != NULL)
+            if (item != NULL) {
+                pc_menu_help_item(this, layer, item);   /* PC (2026-12-07, ROADMAP 128): beside its row */
                 item->attachTo(helpLayer);
+            }
         }
         for (int i = 0; i < layer->objectCount; i++) {
             Transitive *obj = layout->createObject(layer->objects[i], helpLayer, NULL);

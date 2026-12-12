@@ -145,6 +145,14 @@ void pc_aspect_menu_view(int on)
     s_menuView = on;
 }
 
+void pc_aspect_split_menus(void)
+{
+    s_frame.shown = PC_ASPECT_BASE;
+    s_frame.menuKx = s_frame.menuKy = 1.0f;
+    gfx_set_menu_aspect(0.0f);
+    font_set_squeeze(1.0f, 1.0f);
+}
+
 /* A menu HUD's squeeze applies: on, in a race view of a stretched menu. */
 static int menu_hud_squeezed(void)
 {
@@ -272,6 +280,12 @@ f32 pc_aspect_ky(void)
     return s_menuView && !s_frame.race ? s_frame.menuKy : s_frame.ky;
 }
 
+void pc_view_squeeze(f32 *kx, f32 *ky)
+{
+    *kx = s_region.on ? s_region.kx : pc_aspect_kx();
+    *ky = s_region.on ? s_region.ky : pc_aspect_ky();
+}
+
 f32 pc_hud_aspect(void)
 {
     return s_frame.hud;
@@ -295,9 +309,16 @@ int pc_split_side(void)
     return s_splitSide;
 }
 
+/* The kind `side' on two monitors, open now.  (PC 2026-12-08, ROADMAP 136:
+ * out of pc_split_monitors, for the co-op menus' kind too) */
+static int monitors_open(int side)
+{
+    return side == PC_SPLIT_MONITORS && pacing::screen_count() >= 2 && !pacing::span_active();
+}
+
 int pc_split_monitors(void)
 {
-    return s_splitSide == PC_SPLIT_MONITORS && pacing::screen_count() >= 2 && !pacing::span_active();
+    return monitors_open(s_splitSide);
 }
 
 int pc_split_monitors_frame(void)
@@ -305,6 +326,18 @@ int pc_split_monitors_frame(void)
     pacing::want_split_screen();
     s_dualFrame = pc_split_monitors();
     return s_dualFrame;
+}
+
+int pc_split_menus_frame(int *dual)
+{
+    const int side = (int)settings::coop_menu_split();
+    *dual = 0;
+    if (side == PC_SPLIT_MONITORS) {        /* (as pc_split_monitors_frame for its kind) */
+        pacing::want_split_screen();
+        s_dualFrame = monitors_open(side);
+        *dual = s_dualFrame;
+    }
+    return side;
 }
 
 int pc_split_monitor_x(void)

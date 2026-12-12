@@ -66,6 +66,7 @@
 #include "engine/io/T503_vol_thread.h"           /* file_read_blocking, vol_device_object */
 #include "game/menu/framework/T212_menu_car.h"             /* PC: menu_car_buffer_need */
 #include "game/app/pc_prize_cars.h"              /* PC: the prize car randomizer */
+#include "game/app/pc_coop_race.h"              /* PC (2026-12-01, ROADMAP 113 phase 4): pc_coop_prize_lineup */
 #include "game/app/pc_menu_race_model.h"         /* PC (2026-11-12): [Debug] MenuRaceModel */
 #include "game/menu/gtmode/car_get_internal.h"
 
@@ -249,14 +250,21 @@ void CarGetControl::run()
 
 } /* namespace gt2k_menu */
 
+/* PC (2026-12-07, ROADMAP 129): the cars the screen shows of each set of
+ * the race's PrizeCarList: their places in the set (pc_prize_lineup - the
+ * cars the database has, 4 drawn of a set of more), their number. */
+static int s_place[PRIZE_CATEGORY_COUNT][CAR_GET_MAX_CARS];
+static int s_shown[PRIZE_CATEGORY_COUNT];
+
 /* PC (ROADMAP 23): car j of the race's prize set i: the prize car
  * randomizer's (*replaced = 1: a random colour, as a regional replacement
- * gets), else the set's own (ProductConfig::prizeCarCode). */
+ * gets), else the set's own (ProductConfig::prizeCarCode; PC 2026-12-07,
+ * ROADMAP 129: the one at the screen's place j, s_place). */
 static const char *car_get_code(PrizeCarList *prizes, int i, int j, int *replaced)
 {
     const char *code = pc_prize_car(i, j);
     if (code == NULL)
-        return product_config()->prizeCarCode(prizes->getSet(i), j, replaced);
+        return product_config()->prizeCarCode(prizes->getSet(i), s_place[i][j], replaced);
     if (replaced != NULL)
         *replaced = 1;
     return code;
@@ -269,8 +277,7 @@ static u32 car_get_model_stride(PrizeCarList *prizes, int nSets)
 {
     u32 stride = CAR_MODEL_BUF_SIZE;
     for (int i = 0; i < nSets; i++) {
-        const char *set = prizes->getSet(i);
-        int cars = product_config()->prizeCarCount(set);
+        int cars = s_shown[i];              /* PC (2026-12-07, ROADMAP 129): was the set's prizeCarCount */
         for (int j = 0; j < cars && j < CAR_GET_MAX_CARS; j++) {
             CarEquipments equip;
             char path[0x40];
@@ -307,7 +314,11 @@ int car_get_prizes(const char *race, int arg)
         return 0;
     for (i = 0; i < nSets; i++) {
         const char *set = prizes.getSet(i);
-        int cars = product_config()->prizeCarCount(set);
+        /* PC (2026-12-07, ROADMAP 129): the cars shown of the set (a set
+         * with cars put in by a modscript can have more than 4; retail gave
+         * no prize at all then), was its prizeCarCount */
+        int cars = pc_prize_lineup(set, s_place[i]);
+        s_shown[i] = cars;
         if (most < cars)
             most = cars;
     }
@@ -318,7 +329,7 @@ int car_get_prizes(const char *race, int arg)
     if (pc_prize_draw_begin()) {
         for (i = 0; i < nSets; i++) {
             if (prize_reason_valid(prizes.getReason(i)) != 0)
-                pc_prize_draw_set(i, prizes.getSet(i), product_config()->prizeCarCount(prizes.getSet(i)));
+                pc_prize_draw_set(i, prizes.getSet(i), s_shown[i]);   /* PC (2026-12-07): the cars shown */
         }
     }
 
@@ -362,15 +373,21 @@ int car_get_prizes(const char *race, int arg)
         menu_heap_push(heap, CAR_GET_HEAP_SIZE);
         int ok = 1;                         /* sp+0xF98 */
         const char *set = prizes.getSet(i);
-        int cars = product_config()->prizeCarCount(set);
+        /* PC (2026-12-07, ROADMAP 129): the cars shown (pc_prize_lineup),
+         * was the set's prizeCarCount; none (no car of the set is in the
+         * database): no screen, as retail's car that did not load */
+        int cars = s_shown[i];
+        if (cars < 1)
+            ok = 0;
         CarGetEntry entries[CAR_GET_MAX_CARS];  /* sp+0x50 */
         for (int j = 0; j < cars; j++) {
             int replaced = 0;               /* sp+0xF84 */
             u32 color = (u32)-1;            /* a replaced (regional) car: a random colour */
             const char *code = car_get_code(&prizes, i, j, &replaced);  /* PC (ROADMAP 23): was prizeCarCode(set, j, &replaced) */
+            const int at = s_place[i][j];   /* PC (2026-12-07, ROADMAP 129): its place in the set (was j) */
             if (replaced != 1)
-                color = product_config()->prizeCarColor(set, j);
-            f32 weight = (f32)product_config()->prizeCarWeight(set, j);
+                color = product_config()->prizeCarColor(set, at);
+            f32 weight = (f32)product_config()->prizeCarWeight(set, at);
             if (pc_prize_car(i, j) != NULL)
                 weight = 1.0f;                  /* PC (ROADMAP 23): a drawn car: an even chance */
             weights[j] = weight;
@@ -390,12 +407,18 @@ int car_get_prizes(const char *race, int arg)
              * pads undo it (RootObject::~RootObject, GameObject::~GameObject,
              * ControlBase::~ControlBase). */
             /* implicit: ControlBase, PageManager, RenderBase, car_get_event_name (the inline CarGetControl constructor), ~RootObject, ~GameObject, ~ControlBase (its implicit destructor, inline, and landing pads) */
-            CarGetControl ctl(cars, entries, envImage, weights, reason);   /* sp+0xA0 */
+            /* PC (2026-12-01, ROADMAP 113 phase 4): a co-op player 2's
+             * roulette leaves out player 1's car (game/app/pc_coop_race.h;
+             * else the set's cars) */
+            const int shown = pc_coop_prize_lineup(entries, weights, cars);
+            CarGetControl ctl(shown, entries, envImage, weights, reason);  /* sp+0xA0 */
             ctl.run();
             gfx_vsync(1);
             CarGetEntry *won = &ctl.entries[ctl.selected];
             getGameStatus()->presentCar(won->code, won->colorId);
-            if (cars == 1)
+            /* PC (2026-12-07, ROADMAP 129): was cars == 1 - a set given
+             * once with cars a modscript put in is flagged too (T419) */
+            if (pc_prize_set_once(set))
                 getGameStatus()->prizeSets.set(set);
         }   /* ~ctl: RootObject::~RootObject, GameObject::~GameObject (render), ControlBase::~ControlBase (flags 2) */
         menu_heap_pop();

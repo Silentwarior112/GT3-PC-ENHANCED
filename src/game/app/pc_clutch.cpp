@@ -71,7 +71,7 @@ bool whose(const RaceCarState *car, bool held = false)
         return false;
     if (car->params.gear.gearboxType != GEARBOX_STOCK || car->hybrid)
         return false;
-    return (pc_shift_race_flags(car->org) & PC_SHIFT_RACE_CLUTCH) != 0;
+    return (pc_shift_car_flags(car) & PC_SHIFT_RACE_CLUTCH) != 0;   /* PC (2026-12-09): the car's (player 2's own) */
 }
 
 /* car's clutch is its player's this step (held: see whose) */
@@ -145,19 +145,25 @@ static void hshifter_alert(int player, bool noClutch)
         return;
     g_hsAlert[player].store(0, std::memory_order_relaxed);
     char text[640];
+    /* PC (2026-12-09, ROADMAP 140): player 2's own setting's - CO-OP's rows */
+    const bool own = pc_shift_live_own(player) != 0;
     snprintf(text, sizeof(text), "%s\n%s", trf("H-SHIFTER IS OFF (PLAYER %d)", player + 1).c_str(),
              noClutch ? tr("ITS GEARS ARE NOT READ: THE H-SHIFTER WORKS WITH A CLUTCH,\nAND NONE IS MAPPED. MAP ONE "
                            "IN THE LAUNCHER'S CONTROLS TAB.")
+             : own    ? tr("ITS GEARS ARE NOT READ IN THIS RACE. TO USE IT, SET PLAYER 2'S\nSHIFT BEHAVIOR TO REALISTIC "
+                           "+ CLUTCH AND PLAYER 2'S H-SHIFTER\nTO ON (CO-OP). THE NEXT RACE ENTERED TAKES IT.")
                       : tr("ITS GEARS ARE NOT READ IN THIS RACE. TO USE IT, SET GEAR SHIFT\nBEHAVIOR TO REALISTIC + "
                            "CLUTCH AND H-SHIFTER TO ON (GAME > EXTRAS).\nTHE NEXT RACE ENTERED TAKES IT."));
     settings_menu::notice(text, 8.0);
     printf("PC: H-shifter: player %d holds an H-shifter input, and the race does not read it (%s): the notice shown\n",
-           player + 1, noClutch ? "no clutch mapped" : "the gear shift behavior is not Realistic + Clutch with H-shifter on");
+           player + 1, noClutch ? "no clutch mapped"
+                       : own    ? "player 2's shift behavior is not Realistic + Clutch with their H-shifter on"
+                                : "the gear shift behavior is not Realistic + Clutch with H-shifter on");
 }
 
 void pc_clutch_live_input(int player, CarInput *in, int wheel)
 {
-    const int flags = pc_shift_live_flags();
+    const int flags = pc_shift_live_flags(player);  /* PC (2026-12-09): the player's (player 2's own in co-op) */
     if (!(flags & PC_SHIFT_RACE_CLUTCH)) {
         hshifter_alert(player, false);      /* PC (2026-11-23) */
         return;
@@ -185,7 +191,7 @@ void pc_clutch_input(RaceCarState *car, const CarInput *in, CarCtrlOut *out)
         gate = in->shift - PC_CLUTCH_GATE_CODE;
         out->shift = 0;                     /* (a gate, never a shift) */
     }
-    const int flags = pc_shift_race_flags(car->org);
+    const int flags = pc_shift_car_flags(car);      /* PC (2026-12-09): the car's (player 2's own) */
     if (!(flags & PC_SHIFT_RACE_CLUTCH))
         return;
     Clutch *k = entry(car);
@@ -352,4 +358,31 @@ void pc_clutch_reset(RaceCarState *car)
     const bool logged = it->second.logged;
     it->second = Clutch();
     it->second.logged = logged;             /* (the first frame's line once a car) */
+}
+
+/* PC (2026-11-30, ROADMAP 112): the race state's (the padding zero: the
+ * bytes of a clutch are the same each time) */
+int pc_clutch_state_size(void)
+{
+    return (int)sizeof(Clutch);
+}
+
+void pc_clutch_state_save(const RaceCarState *car, void *out)
+{
+    Clutch c;
+    memset(&c, 0, sizeof(c));
+    {
+        std::lock_guard<std::mutex> hold(g_lock);
+        auto it = g_cars.find(car);
+        c = it != g_cars.end() ? it->second : Clutch();
+    }
+    memcpy(out, &c, sizeof(c));
+}
+
+void pc_clutch_state_load(const RaceCarState *car, const void *in)
+{
+    Clutch c;
+    memcpy(&c, in, sizeof(c));
+    std::lock_guard<std::mutex> hold(g_lock);
+    g_cars[car] = c;
 }

@@ -17,6 +17,7 @@
 #include "game/data/T516_country.h"              /* Country, g_00352FD8 */
 #include "engine/pdistd/T534_sprintf.h"              /* sprintf */
 #include "game/menu/framework/menu_links_internal.h"
+#include "game/app/pc_car_addons.h"             /* PC (2026-12-04): the add-on cars' buttons */
 
 namespace gt2k_menu {
 
@@ -46,6 +47,9 @@ int LinkManager::load(const char *file)
     path[sizeof(path) - 1] = 0;
     data = loaded;
     relocate_link_file(loaded, loaded);
+    /* PC (2026-12-04, ROADMAP 120): the add-on cars' buttons on their
+     * dealers' pages (game/app/pc_car_addons.h) */
+    pc_car_addons_links_loaded(file, loaded);
     return 1;
 }
 
@@ -54,6 +58,7 @@ int LinkManager::load(const char *file)
 void LinkManager::unload()
 {
     if (data != 0) {
+        pc_car_addons_links_unload(data);   /* PC (2026-12-04): the add-on cars' buttons of it */
         free(data);
         data = 0;
         path[0] = 0;

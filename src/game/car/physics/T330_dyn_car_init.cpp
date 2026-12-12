@@ -76,6 +76,10 @@ void DynCar_initTyreWear(RaceCarState *car)
                 w->wearLevel = 0;
             w->wearGrip = 1.0f - wear->y0;
         }
+        /* PC (2026-11-28): the wear's own volume and the readout's sum of
+         * the sound's wear start with the tyre (game/app/pc_tyre_wear.h) */
+        car->wearVolume[i] = 0.0f;
+        car->wearSound[i] = w->wear;
     }
 }
 
@@ -454,12 +458,18 @@ static void enhanced_car_log(RaceCarState *car)
         printf("[enhanced] drivetrain: car %d is a front-primary fixed-split 4WD\n", car->st.carIndex);
 }
 
+/* PC (2026-11-29): a pit start without a pit lane (DynCar_initialize): the
+ * car's place on the racing line, this many metres before the start line -
+ * the whole car behind it. */
+enum { PC_NO_PIT_START_M = 5 };
+
 // FUNC 0x001DDAD0 DynCar_initialize
 /* startType: 0 the given position, 8 the same with a 300-frame countdown,
  * both moved back by lenFront along the heading; 1..5 the grid spot
  * startArg along the course (racingLinePoint; type 0 if there is none; a result
  * of -1 leaves the car at gate 0 of lap 0); 6 / 7 the car's pit box
- * (pit_slot_pose, a 0x78-frame pit stop); 3 a 180-frame countdown.  For
+ * (pit_slot_pose, a 0x78-frame pit stop; PC: on a course without a pit lane
+ * the start line, below); 3 a 180-frame countdown.  For
  * types 2, 3 and 8 a pad-driven car is driven by the computer until the
  * countdown ends.  Type 4 takes the start speed from the computer driver's
  * next corner (ai.nextSpeed), the others speedKmh.  cond (may be NULL: a
@@ -522,11 +532,38 @@ int DynCar_initialize(RaceCarState *car, CarSpec *spec, int sector, int driver,
         else if (r < 0)
             behind = 1;
     } else if ((u32)(startType - 6) < 2) {
-        pit_slot_pose(&car->dc->lines, carIdx, pitPos, pitRot, &sector);
-        x = pitPos[0];
-        y = pitPos[1];
-        z = pitPos[2];
-        yaw = pitRot[2];
+        /* PC (2026-11-29, user: "If a course has no pitlane, make the game
+         * place the car at the startline as a fallback"): a pit start on a
+         * course without a pit lane (lines 3 and 4: GT3's rally layouts, a
+         * mod's course) is a standing start on the racing line just before
+         * the start line - start type 1 (START_AT_POINT) PC_NO_PIT_START_M
+         * back, so "behind": lap 0, the lap beginning as the car crosses
+         * the line; no pit box mode, no pit stop timer, the player has the
+         * car at once.  Without a racing line either, the grid place given
+         * (type 0).  Retail read the pit lane's nodes through a NULL line
+         * here (pit_slot_pose): the free session of a course without one
+         * crashed.  GT3 offers no free session on its dirt courses, the
+         * only ones of its own without a pit lane (run_gtmode_race, T053);
+         * the course forcer, the randomizer or [Game] AllowQualify=always
+         * bring one there. */
+        if (dc->hasPitLane() == 0) {
+            int r = dc->racingLinePoint(&sector, &x, &y, &z, &yaw, -PC_NO_PIT_START_M);
+
+            if (r == 0) {
+                startType = 0;
+            } else {
+                startType = 1;
+                behind = (r < 0);
+            }
+            printf("PC: pit start: the course has no pit lane - car %d starts %s\n", carIdx,
+                   r == 0 ? "at its grid place (no racing line either)" : "at the start line");
+        } else {
+            pit_slot_pose(&car->dc->lines, carIdx, pitPos, pitRot, &sector);
+            x = pitPos[0];
+            y = pitPos[1];
+            z = pitPos[2];
+            yaw = pitRot[2];
+        }
     }
     if (startType == 0 || startType == 8) {
         f32 len = p->lenFront;

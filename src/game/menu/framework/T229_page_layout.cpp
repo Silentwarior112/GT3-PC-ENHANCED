@@ -29,6 +29,7 @@
 #include "game/menu/framework/T260_motion_value.h"         /* MotionValue::set */
 #include "game/common/T494_text_utils.h"           /* str_equal */
 #include "engine/io/T503_vol_thread.h"           /* file_read_blocking, vol_device_object */
+#include "game/app/pc_car_addons.h"             /* PC (2026-12-04): the add-on cars in the loaded file */
 
 namespace gt2k_menu {
 
@@ -106,6 +107,9 @@ int PageLayout::readFile(const char *file)
         return 0;
     data = file_data;
     relocate_archive(file_data, file_data);
+    /* PC (2026-12-04, ROADMAP 120): the add-on cars' buttons, layers, logos
+     * and pictures beside the file's own (game/app/pc_car_addons.h) */
+    pc_car_addons_layout_loaded(file, file_data);
     return 1;
 }
 
@@ -115,6 +119,7 @@ void PageLayout::unloadFile()
     MenuLayoutData *file_data = data;
     if (file_data != 0) {
         data = 0;
+        pc_car_addons_layout_unload(file_data); /* PC (2026-12-04): the add-on cars' records of it */
         free(file_data);
     }
 }

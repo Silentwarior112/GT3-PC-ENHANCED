@@ -522,9 +522,20 @@ int CarDynamics_init(CarDynamics *p, CarSpec *spec, int driver, void *log,
         dragShare = (f32)spec->dragShare * 0.01f;
         p->unk_E5C = dragShare;
         p->dragCoef = areaCoef * dragShare;
-        liftF = areaCoef * ((f32)spec->aeroF * 0.01f);
+        /* PC (2026-12-10, ROADMAP 152, user: "add downforce modifiers for the
+         * player and enemies ... do positive and negative offsets"): a race
+         * car built in its race (pc_surface_build_begin) takes the race's
+         * downforce offset on both, none at the least (game/app/
+         * pc_car_tuning.h; 0: the values as they were) */
+        int clF = spec->aeroF, clR = spec->aeroR;
+        const int dfOffset = pc_downforce_offset(driver);
+        if (dfOffset != 0) {
+            clF = clF + dfOffset > 0 ? clF + dfOffset : 0;
+            clR = clR + dfOffset > 0 ? clR + dfOffset : 0;
+        }
+        liftF = areaCoef * ((f32)clF * 0.01f);
         p->liftCoef[0] = liftF;
-        liftR = areaCoef * ((f32)spec->aeroR * 0.01f);
+        liftR = areaCoef * ((f32)clR * 0.01f);
         p->liftCoef[1] = liftR;
         p->dragCoef = areaCoef * dragShare + (liftF + liftR) * 0.1f;
     }

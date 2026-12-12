@@ -94,6 +94,7 @@
 #include "game/menu/gtmode/garage_internal.h"                           /* the TU's constants and helpers */
 #include "game/app/pc_course_pick.h"            /* PC: the course randomizer's pictures */
 #include "game/app/pc_car_shop.h"               /* PC (2026-11-14): [Game] BuyNotForSale */
+#include "game/app/pc_coop.h"                   /* PC (2026-11-30, ROADMAP 113): pc_coop_player */
 
 // DATA_START 0x00310570
 
@@ -692,8 +693,10 @@ Transitive *make_license_launch_speed(void *ctx, PageLayout *layout, Object *par
 Car *make_car_render(GarageCar *car, PageLayout *layout, Object *parent, MenuLayoutItem *item, int view)
 {
     MenuImageHolder texture(item, layout->getTexture(item));    /* sp+0x00 */
-    /* Object::operator new; operator delete if Car() throws */
-    Car *carItem = new Car(holder_image(texture), menu_car_spec(), 0, 0); /* implicit: Object::operator delete (if the constructor throws) */
+    /* Object::operator new; operator delete if Car() throws.  PC
+     * (2026-11-30, ROADMAP 113): the co-op player's model buffer and pad
+     * (was player 0: game/app/pc_coop_menus.h) */
+    Car *carItem = new Car(holder_image(texture), menu_car_spec(), pc_coop_player(), 0); /* implicit: Object::operator delete (if the constructor throws) */
     carItem->setDirt(car_condition(*car)->dirt);
     texture.handOver(carItem);
     const char *wheel = car->getWheelModelName();
@@ -792,6 +795,14 @@ u32 *car_color_box_colors(int *count)
 {
     *count = menu_car_spec()->getColorCount();
     menu_car_spec()->getColors(g_0049BC20, COLOR_BOX_ALPHA);
+    return g_0049BC20;
+}
+
+/* PC (2026-11-30, ROADMAP 113): the table, each co-op player's own
+ * (game/app/pc_coop_menus.cpp swaps it) */
+void *pc_garage_color_table(size_t *bytes)
+{
+    *bytes = sizeof(g_0049BC20);
     return g_0049BC20;
 }
 

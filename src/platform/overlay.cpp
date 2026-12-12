@@ -50,8 +50,35 @@ VsOut vs_main(float2 pos : POSITION, float4 color : COLOR)
 float4 ps_main(VsOut i) : SV_Target { return i.color; }
 )";
 
+/* PC (2026-11-28): the Direct3D device removed (gpu.h): the panels' objects
+ * were the old device's - let go, made again at the next panel drawn (init). */
+void device_hook(bool lost)
+{
+    if (!lost)
+        return;
+    IUnknown *objs[] = {g_vs, g_ps, g_layout, g_vb, g_blend, g_raster, g_depth};
+    for (IUnknown *o : objs)
+        if (o != nullptr)
+            o->Release();
+    g_vs = nullptr;
+    g_ps = nullptr;
+    g_layout = nullptr;
+    g_vb = nullptr;
+    g_blend = nullptr;
+    g_raster = nullptr;
+    g_depth = nullptr;
+    g_v = nullptr;
+    g_ready = false;
+    g_failed = false;
+}
+
 bool init()
 {
+    static bool hooked;
+    if (!hooked) {
+        hooked = true;
+        gpu::add_device_hook(&device_hook);
+    }
     ID3D11Device *dev = gpu::device();
     ID3DBlob *code = nullptr;
     g_vs = gpu::compile_vs("overlay", kShader, "vs_main", &code);

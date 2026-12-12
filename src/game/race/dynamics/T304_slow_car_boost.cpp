@@ -16,6 +16,7 @@
 #include "game/car/physics/car_motion_internal.h"
 #include "game/race/dynamics/T304_slow_car_boost.h"
 #include "game/enhanced.h"                  /* ENH_PHYSICS_CATCHUP_CAP */
+#include "game/app/pc_car_tuning.h"         /* PC (2026-12-10, ROADMAP 152): pc_rubberband_apply */
 // DATA_START 0x0033C9E8
 
 /* From DynamicsConductor::virtual_20 (its SetSlowCarBoostParameters
@@ -35,6 +36,15 @@ void dc_setup_slow_car_boost(DynamicsConductor *dc, int enable)
         if (volume == 0)
             volume = 100;
         dc->boost.scale = (f32)volume * 0.01f;
+        /* PC (2026-12-10, ROADMAP 152, user: "add rubberbanding modifiers ...
+         * User should be able to disable it entirely or scale it"): the
+         * race's rubberbanding setting over the event's values (off: none;
+         * else each scaled; game/app/pc_car_tuning.h).  The ramps' distances
+         * stay the event's.  PC (2026-12-12, ROADMAP 157): off / default /
+         * custom - custom the EVENT values set directly, and the discs'
+         * commonest distances where the event has none (the whole boost
+         * handed over). */
+        pc_rubberband_apply(dc->org, &dc->boost);
         return;
     }
     dc->boost.slowStart = 0.0f;
@@ -149,7 +159,9 @@ f32 DynamicsConductor::virtual_3(DynCarState *ref, DynCarState *st, f32 scale)
     if (1.3f < factor)
         factor = 1.3f;
 #endif
-    st->timeScale = factor * boost.scale;
+    /* PC (2026-12-10, ROADMAP 152): held to 0.1 .. 2.0 when the
+     * rubberbanding modifiers changed the race's values (pc_car_tuning.h) */
+    st->timeScale = pc_rubberband_hold(factor * boost.scale);
     return factor;
 }
 

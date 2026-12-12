@@ -109,11 +109,11 @@ msgstr "PAUZA ZA LICENCJĘ, POZOSTAŁO DNI: %d"
 msgid "LICENSE PAUSE: %d DAYS LEFT"
 msgstr "PAUZA ZA LICENCJĘ, POZOSTAŁO DNI: %d"
 
-#: src/game/app/pc_challenge.cpp
+#: src/game/app/pc_challenge.cpp src/platform/settings_menu.cpp
 msgid "YEN"
 msgstr "JPY"
 
-#: src/game/app/pc_challenge.cpp
+#: src/game/app/pc_challenge.cpp src/platform/settings_menu.cpp
 msgid "CR."
 msgstr "CR."
 
@@ -163,6 +163,16 @@ msgstr ""
 
 #: src/game/app/pc_clutch.cpp
 msgid ""
+"ITS GEARS ARE NOT READ IN THIS RACE. TO USE IT, SET PLAYER 2'S\n"
+"SHIFT BEHAVIOR TO REALISTIC + CLUTCH AND PLAYER 2'S H-SHIFTER\n"
+"TO ON (CO-OP). THE NEXT RACE ENTERED TAKES IT."
+msgstr ""
+"JEJ BIEGI NIE SĄ ODCZYTYWANE W TYM WYŚCIGU. ABY JEJ UŻYĆ, USTAW\n"
+"PRZEŁĄCZANIE BIEGÓW GRACZA 2 NA REALISTYCZNE + SPRZĘGŁO I SKRZYNIĘ H\n"
+"GRACZA 2 NA WŁ. (KOOPERACJA). DZIAŁA OD NASTĘPNEGO WYŚCIGU."
+
+#: src/game/app/pc_clutch.cpp
+msgid ""
 "ITS GEARS ARE NOT READ IN THIS RACE. TO USE IT, SET GEAR SHIFT\n"
 "BEHAVIOR TO REALISTIC + CLUTCH AND H-SHIFTER TO ON (GAME > EXTRAS).\n"
 "THE NEXT RACE ENTERED TAKES IT."
@@ -170,6 +180,138 @@ msgstr ""
 "JEJ BIEGI NIE SĄ ODCZYTYWANE W TYM WYŚCIGU. ABY JEJ UŻYĆ, USTAW\n"
 "PRZEŁĄCZANIE BIEGÓW NA REALISTYCZNE + SPRZĘGŁO I SKRZYNIĘ H NA WŁ.\n"
 "(GRA > DODATKI). DZIAŁA OD NASTĘPNEGO WYŚCIGU."
+
+#: src/game/app/pc_coop_race.cpp
+msgid "PLAYER %d'S PRIZE"
+msgstr "NAGRODA GRACZA %d"
+
+#: src/game/app/pc_coop_race.cpp
+msgid "PLAYER %d'S PRIZE CAR"
+msgstr "NAGRODOWY SAMOCHÓD GRACZA %d"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "LICENSE %s"
+msgstr "LICENCJA %s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "MACHINE TEST: %s"
+msgstr "TEST MASZYNY: %s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "TOP SPEED"
+msgstr "PRĘDKOŚĆ MAKSYMALNA"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "RACE"
+msgstr "WYŚCIG"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "QUALIFY"
+msgstr "KWALIFIKACJE"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "RECORDS"
+msgstr "REKORDY"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "REPLAY"
+msgstr "POWTÓRKA"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "OPTIONS"
+msgstr "OPCJE"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "NEXT RACE"
+msgstr "NASTĘPNY WYŚCIG"
+
+#: src/game/app/pc_coop_session.cpp src/platform/cockpit_osd.cpp
+msgid "SAVE"
+msgstr "ZAPISZ"
+
+#: src/game/app/pc_coop_session.cpp src/platform/system_menu.cpp
+msgid "EXIT"
+msgstr "WYJDŹ"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "%s CHAMPIONSHIP"
+msgstr "MISTRZOSTWA %s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "%s DEMO"
+msgstr "DEMO %s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "FREE RUN: %s"
+msgstr "JAZDA SWOBODNA: %s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "TRADE"
+msgstr "WYMIANA"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d WANTS TO EXIT."
+msgstr "GRACZ %d CHCE WYJŚĆ."
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d WANTS TO ENTER: %s"
+msgstr "GRACZ %d CHCE PRZEJŚĆ DO: %s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "YOU ARE WAITING TO EXIT."
+msgstr "CZEKASZ NA WYJŚCIE."
+
+#: src/game/app/pc_coop_session.cpp
+msgid "YOU ARE WAITING TO ENTER: %s"
+msgstr "CZEKASZ NA PRZEJŚCIE DO: %s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "YOU ARE REQUESTING TO SELL %s."
+msgstr "PROSISZ O SPRZEDAŻ: %s."
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d WANTS TO SELL %s."
+msgstr "GRACZ %d CHCE SPRZEDAĆ %s."
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d IS NOT READY: %s"
+msgstr "GRACZ %d NIE JEST GOTOWY: %s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "NOT IN A CAR"
+msgstr "BRAK SAMOCHODU"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d IS IN THIS CAR."
+msgstr "GRACZ %d JEŹDZI TYM SAMOCHODEM."
+
+#: src/game/app/pc_coop_session.cpp
+msgid "NOT AVAILABLE IN CO-OP RACES."
+msgstr "NIEDOSTĘPNE W WYŚCIGACH W TRYBIE KOOPERACJI."
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d IS BUSY."
+msgstr "GRACZ %d JEST ZAJĘTY."
+
+#: src/game/app/pc_coop_session.cpp
+msgid "MAIN MENU"
+msgstr "MENU GŁÓWNE"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d DECLINED."
+msgstr "GRACZ %d ODMÓWIŁ."
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d SOLD %s."
+msgstr "GRACZ %d SPRZEDAŁ %s."
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d BOUGHT WHEELS."
+msgstr "GRACZ %d KUPIŁ FELGI."
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d BOUGHT A CAR."
+msgstr "GRACZ %d KUPIŁ SAMOCHÓD."
 
 #: src/game/app/pc_customcam.cpp
 msgid "CUSTOM CAMERA"
@@ -192,20 +334,36 @@ msgid "COCKPIT CAM"
 msgstr "KAMERA Z KOKPITU"
 
 #: src/game/app/pc_customcam.cpp
-msgid "CHASE"
-msgstr "ZA AUTEM"
+msgid "ORBIT"
+msgstr "ORBITA"
+
+#: src/game/app/pc_customcam.cpp
+msgid "ROTATE"
+msgstr "ROTACJA"
 
 #: src/game/app/pc_customcam.cpp
 msgid "ONBOARD"
 msgstr "NA AUCIE"
 
 #: src/game/app/pc_customcam.cpp
+msgid "CHASE"
+msgstr "ZA AUTEM"
+
+#: src/game/app/pc_customcam.cpp src/platform/settings_menu.cpp
+msgid "DIGITAL"
+msgstr "CYFROWY"
+
+#: src/game/app/pc_customcam.cpp
 msgid "FROM"
 msgstr "BAZA"
 
 #: src/game/app/pc_customcam.cpp
-msgid "TYPE"
-msgstr "TYP"
+msgid "LOOK MODE"
+msgstr "TRYB WIDOKU"
+
+#: src/game/app/pc_customcam.cpp src/launcher/ui.cpp src/platform/settings_menu.cpp
+msgid "HUD"
+msgstr "HUD"
 
 #: src/game/app/pc_customcam.cpp src/game/app/pc_headcam.cpp
 msgid "SIDE"
@@ -366,6 +524,58 @@ msgstr "WŁ. (NIE ZNALEZIONO)"
 #: src/game/app/pc_headcam.cpp src/platform/settings_menu.cpp src/platform/texture_menu.cpp
 msgid "ON"
 msgstr "WŁ."
+
+#: src/game/app/pc_race_state.cpp
+msgid "LAP %d  %s"
+msgstr "OKRĄŻENIE %d  %s"
+
+#: src/game/app/pc_race_state.cpp
+msgid "%s, LAP %d / %d"
+msgstr "%s, OKRĄŻENIE %d / %d"
+
+#: src/game/app/pc_race_state.cpp
+msgid "RESUMED: %s"
+msgstr "WZNOWIONO: %s"
+
+#: src/game/app/pc_race_state.cpp
+msgid "THE QUICK SAVE COULD NOT BE RESUMED"
+msgstr "NIE UDAŁO SIĘ WZNOWIĆ SZYBKIEGO ZAPISU"
+
+#: src/game/app/pc_race_state.cpp
+msgid "THE RACE IS OVER"
+msgstr "WYŚCIG SKOŃCZONY"
+
+#: src/game/app/pc_race_state.cpp
+msgid "GT MODE RACES ONLY"
+msgstr "TYLKO WYŚCIGI TRYBU GT"
+
+#: src/game/app/pc_race_state.cpp
+msgid "NOT IN THIS MODE"
+msgstr "NIE W TYM TRYBIE"
+
+#: src/game/app/pc_race_state.cpp src/platform/game_state.cpp src/platform/settings_menu.cpp
+msgid "NOT IN A RACE"
+msgstr "BRAK WYŚCIGU"
+
+#: src/game/app/pc_race_state.cpp
+msgid "NOTHING TO REWIND"
+msgstr "NIE MA CZEGO COFAĆ"
+
+#: src/game/app/pc_race_state.cpp src/platform/settings_menu.cpp
+msgid "NO SAVE POINT"
+msgstr "BRAK PUNKTU ZAPISU"
+
+#: src/game/app/pc_race_state.cpp
+msgid "COULD NOT BE SAVED"
+msgstr "NIE UDAŁO SIĘ ZAPISAĆ"
+
+#: src/game/app/pc_race_state.cpp
+msgid "SAVE POINT: %s"
+msgstr "PUNKT ZAPISU: %s"
+
+#: src/game/app/pc_race_state.cpp
+msgid "BACK TO SAVE POINT: %s"
+msgstr "POWRÓT DO PUNKTU ZAPISU: %s"
 
 #: src/game/camera/T378_onboard_camera.cpp
 msgid "Driver"
@@ -687,8 +897,8 @@ msgstr "Wejście kierownicy"
 msgid "Steering curve - %s"
 msgstr "Krzywa skrętu - %s"
 
-#: src/launcher/controls.cpp src/launcher/mod_manager.cpp src/launcher/save_manager.cpp
-#: src/launcher/song_manager.cpp src/launcher/texture_manager.cpp
+#: src/launcher/controls.cpp src/launcher/save_manager.cpp src/launcher/song_manager.cpp
+#: src/launcher/texture_manager.cpp src/modtools/tools_window.cpp
 msgid "Close"
 msgstr "Zamknij"
 
@@ -793,6 +1003,10 @@ msgid "The controller (while both are connected)"
 msgstr "Kontroler (gdy podłączone są oba)"
 
 #: src/launcher/controls.cpp
+msgid "Both: the one last touched"
+msgstr "Oba: to dotknięte ostatnio"
+
+#: src/launcher/controls.cpp
 msgid "Device"
 msgstr "Urządzenie"
 
@@ -894,7 +1108,7 @@ msgstr ""
 msgid "Choose the engine to start:"
 msgstr "Wybierz silnik do uruchomienia:"
 
-#: src/launcher/engines.cpp
+#: src/launcher/engines.cpp src/launcher/ui.cpp
 msgid "&Start"
 msgstr "U&ruchom"
 
@@ -1200,24 +1414,44 @@ msgid "%d demo replays (the licence tests', the arcade time trials') written ove
 msgstr "Powtórki demo (testów licencyjnych, jazd na czas Arcade) zapisane w miejsce tych z płyty: %d."
 
 #: src/launcher/install.cpp
+msgid "it is not a RoFS volume"
+msgstr "to nie jest wolumin RoFS"
+
+#: src/launcher/install.cpp
+msgid "its RoFS version is %08X, retail's %08X"
+msgstr "jego wersja RoFS to %08X, wersji sklepowej %08X"
+
+#: src/launcher/install.cpp
+msgid "its table of contents is not in GT3.VOL's format"
+msgstr "jego spis treści nie ma formatu GT3.VOL"
+
+#: src/launcher/install.cpp
+msgid "it has no Gran Turismo 3 car database (database/paramdb.db)"
+msgstr "brak w nim bazy danych samochodów Gran Turismo 3 (database/paramdb.db)"
+
+#: src/launcher/install.cpp
 msgid "The game files in data were moved to %s (a data folder per version)."
 msgstr "Pliki gry z folderu data przeniesiono do %s (osobny folder danych dla każdej wersji)."
+
+#: src/launcher/install.cpp
+msgid "The disc image is incomplete: it ends before %s does. Make a new image of the disc."
+msgstr "Obraz płyty jest niekompletny: kończy się przed końcem %s. Utwórz nowy obraz płyty."
+
+#: src/launcher/install.cpp
+msgid "This disc image is not a Gran Turismo 3 engine disc: it has no CORE.GT3 (the engine's main program) and no game volume (GT3.VOL)."
+msgstr "Ten obraz płyty nie jest płytą z silnikiem Gran Turismo 3: brak CORE.GT3 (głównego programu silnika) i woluminu gry (GT3.VOL)."
+
+#: src/launcher/install.cpp
+msgid "This disc image is not a Gran Turismo 3 engine disc: it has no CORE.GT3 (the engine's main program), and its %s is not the version of retail Gran Turismo 3's GT3.VOL: %s."
+msgstr "Ten obraz płyty nie jest płytą z silnikiem Gran Turismo 3: brak CORE.GT3 (głównego programu silnika), a jego %s nie jest w wersji GT3.VOL sklepowego Gran Turismo 3: %s."
 
 #: src/launcher/install.cpp
 msgid "The disc image could not be read: %s."
 msgstr "Nie udało się odczytać obrazu płyty: %s."
 
 #: src/launcher/install.cpp
-msgid "This disc image is not a Gran Turismo 3 engine disc: it has no CORE.GT3 (the engine's main program)."
-msgstr "Ten obraz płyty nie jest płytą z silnikiem Gran Turismo 3: brak CORE.GT3 (głównego programu silnika)."
-
-#: src/launcher/install.cpp
 msgid "The disc image has CORE.GT3 but no game volume (GT3.VOL) beside it: the image is damaged. Make a new image of the disc."
 msgstr "Obraz płyty ma CORE.GT3, ale obok brak woluminu gry (GT3.VOL): obraz jest uszkodzony. Utwórz nowy obraz płyty."
-
-#: src/launcher/install.cpp
-msgid "The disc image is incomplete: it ends before %s does. Make a new image of the disc."
-msgstr "Obraz płyty jest niekompletny: kończy się przed końcem %s. Utwórz nowy obraz płyty."
 
 #: src/launcher/install.cpp
 msgid "%s on this disc image is damaged (it has no RoFS table of contents). Make a new image of the disc."
@@ -1327,7 +1561,7 @@ msgstr "Autor: %s"
 msgid "not there"
 msgstr "nie istnieje"
 
-#: src/launcher/mod_manager.cpp
+#: src/launcher/mod_manager.cpp src/modtools/modscript_list.cpp
 msgid "empty"
 msgstr "pusty"
 
@@ -1343,7 +1577,7 @@ msgstr "pliki: %d"
 msgid "The folder's path has characters gt3pc.ini cannot keep. Rename it, or move it to a folder with a plainer path."
 msgstr "Ścieżka folderu zawiera znaki, których gt3pc.ini nie może przechować. Zmień jego nazwę lub przenieś go do folderu o prostszej ścieżce."
 
-#: src/launcher/mod_manager.cpp
+#: src/launcher/mod_manager.cpp src/modtools/tools_window.cpp
 msgid "Mods"
 msgstr "Mody"
 
@@ -1431,7 +1665,9 @@ msgstr "W &górę"
 msgid "Move &down"
 msgstr "W dó&ł"
 
-#: src/launcher/mod_manager.cpp src/launcher/texture_manager.cpp
+#: src/launcher/mod_manager.cpp src/launcher/texture_manager.cpp src/modtools/addon_cars.cpp
+#: src/modtools/dealer_addons_page.cpp src/modtools/modscript_list.cpp
+#: src/modtools/wheel_addons_page.cpp
 msgid "&Open folder"
 msgstr "&Otwórz folder"
 
@@ -1523,15 +1759,15 @@ msgstr "Dodano 1 nowy utwór do utworów wyścigowych."
 msgid "%d new songs added to the race songs."
 msgstr "Nowe utwory dodane do utworów wyścigowych: %d."
 
-#: src/launcher/save_card.cpp
+#: src/launcher/save_card.cpp src/modtools/dealer_addons_page.cpp src/modtools/modscript_tool.cpp
 msgid "USA"
 msgstr "USA"
 
-#: src/launcher/save_card.cpp
+#: src/launcher/save_card.cpp src/modtools/modscript_tool.cpp
 msgid "Europe"
 msgstr "Europa"
 
-#: src/launcher/save_card.cpp
+#: src/launcher/save_card.cpp src/modtools/dealer_addons_page.cpp src/modtools/modscript_tool.cpp
 msgid "Japan"
 msgstr "Japonia"
 
@@ -1631,7 +1867,8 @@ msgstr "Tryb: %s"
 msgid "Comment: %s"
 msgstr "Komentarz: %s"
 
-#: src/launcher/save_card.cpp
+#: src/launcher/save_card.cpp src/modtools/db_source.cpp src/modtools/dealer_addons_page.cpp
+#: src/modtools/wheel_addons_page.cpp
 msgid "Folder: %s"
 msgstr "Folder: %s"
 
@@ -1976,6 +2213,7 @@ msgid "the disc's"
 msgstr "z płyty"
 
 #: src/launcher/song_manager.cpp src/launcher/texture_manager.cpp
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
 msgid "none"
 msgstr "brak"
 
@@ -1999,7 +2237,7 @@ msgstr "(cisza)"
 msgid "%s (+%d more)"
 msgstr "%s (+ jeszcze %d)"
 
-#: src/launcher/song_manager.cpp
+#: src/launcher/song_manager.cpp src/modtools/modscript_tool.cpp
 msgid "changed"
 msgstr "zmienione"
 
@@ -2329,10 +2567,6 @@ msgstr "Ustawienia"
 msgid "General"
 msgstr "Ogólne"
 
-#: src/launcher/ui.cpp src/platform/settings_menu.cpp
-msgid "HUD"
-msgstr "HUD"
-
 #: src/launcher/ui.cpp
 msgid "Cameras"
 msgstr "Kamery"
@@ -2441,7 +2675,7 @@ msgstr "Foldery tekstur: %ld"
 msgid "Time played: %.1f hours"
 msgstr "Czas gry: %.1f godz."
 
-#: src/launcher/ui.cpp
+#: src/launcher/ui.cpp src/modtools/db_source.cpp
 msgid "Disc image: %s"
 msgstr "Obraz płyty: %s"
 
@@ -2493,7 +2727,7 @@ msgstr "%s (rozmiar okna)"
 msgid "%s (not side by side)"
 msgstr "%s (nie obok siebie)"
 
-#: src/launcher/ui.cpp
+#: src/launcher/ui.cpp src/modtools/dealer_cars.cpp
 msgid "Automatic"
 msgstr "Automatycznie"
 
@@ -2769,7 +3003,8 @@ msgstr "Jednostka momentu"
 msgid "Starting credits"
 msgstr "Kredyty na start"
 
-#: src/launcher/ui.cpp
+#: src/launcher/ui.cpp src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp
+#: src/modtools/wheel_addons_page.cpp
 msgid "Custom"
 msgstr "Własne"
 
@@ -2838,6 +3073,18 @@ msgid "Chase cam angle"
 msgstr "Kąt kamery za autem"
 
 #: src/launcher/ui.cpp
+msgid "Look around"
+msgstr "Rozglądanie się"
+
+#: src/launcher/ui.cpp
+msgid "Cinematic"
+msgstr "Filmowe"
+
+#: src/launcher/ui.cpp
+msgid "Quick"
+msgstr "Szybkie"
+
+#: src/launcher/ui.cpp
 msgid "Cockpit camera"
 msgstr "Kamera z kokpitu"
 
@@ -2860,6 +3107,10 @@ msgstr "Skala trasy Z"
 #: src/launcher/ui.cpp
 msgid "Prize car randomizer"
 msgstr "Losowe auta-nagrody"
+
+#: src/launcher/ui.cpp
+msgid "Exclude sample cars"
+msgstr "Pomiń auta przykładowe"
 
 #: src/launcher/ui.cpp
 msgid "Course randomizer"
@@ -2886,8 +3137,32 @@ msgid "Cars in a race"
 msgstr "Auta w wyścigu"
 
 #: src/launcher/ui.cpp
+msgid "Custom (Extended)"
+msgstr "Własne (Rozszerzone)"
+
+#: src/launcher/ui.cpp
+msgid "Number of cars"
+msgstr "Liczba aut"
+
+#: src/launcher/ui.cpp
 msgid "Override race limits"
 msgstr "Pomiń limity wyścigów"
+
+#: src/launcher/ui.cpp
+msgid "Prioritize car variety"
+msgstr "Priorytet różnorodności aut"
+
+#: src/launcher/ui.cpp
+msgid "Bots in 2-player battle"
+msgstr "Boty w pojedynku 2 graczy"
+
+#: src/launcher/ui.cpp
+msgid "Allow qualify"
+msgstr "Zezwól na kwalifikacje"
+
+#: src/launcher/ui.cpp
+msgid "Always"
+msgstr "Zawsze"
 
 #: src/launcher/ui.cpp
 msgid "Rev cut behavior"
@@ -2932,6 +3207,30 @@ msgstr "Przyczepność (gracz)"
 #: src/launcher/ui.cpp
 msgid "Grip (enemies)"
 msgstr "Przyczepność (rywale)"
+
+#: src/launcher/ui.cpp
+msgid "Downforce (player)"
+msgstr "Docisk (gracz)"
+
+#: src/launcher/ui.cpp
+msgid "Downforce (enemies)"
+msgstr "Docisk (rywale)"
+
+#: src/launcher/ui.cpp
+msgid "Rubberbanding"
+msgstr "Efekt gumki"
+
+#: src/launcher/ui.cpp
+msgid "Rubberband boost"
+msgstr "Gumka: przyspieszenie"
+
+#: src/launcher/ui.cpp
+msgid "Rubberband slow"
+msgstr "Gumka: spowolnienie"
+
+#: src/launcher/ui.cpp
+msgid "Rubberband time scale"
+msgstr "Gumka: skala czasu"
 
 #: src/launcher/ui.cpp
 msgid "Tarmac grip"
@@ -3138,10 +3437,26 @@ msgid "The launcher shows the new language from its next start."
 msgstr "Launcher pokaże nowy język po następnym uruchomieniu."
 
 #: src/launcher/ui.cpp
+msgid ""
+"There is a Quick Save available.\n"
+"Do you want to resume from it?"
+msgstr ""
+"Dostępny jest szybki zapis.\n"
+"Wznowić go?"
+
+#: src/launcher/ui.cpp
+msgid "Saved: %s"
+msgstr "Zapisano: %s"
+
+#: src/launcher/ui.cpp
+msgid "&Quick Resume"
+msgstr "&Szybkie wznowienie"
+
+#: src/launcher/ui.cpp
 msgid "The game (%s) was not found in %s."
 msgstr "Nie znaleziono gry (%s) w %s."
 
-#: src/launcher/ui.cpp
+#: src/launcher/ui.cpp src/modtools/picture_maker.cpp
 msgid "The game could not be started: %s."
 msgstr "Nie udało się uruchomić gry: %s."
 
@@ -3437,6 +3752,1290 @@ msgstr "spis treści woluminu jest uszkodzony"
 msgid "a file of the volume lies past its end"
 msgstr "plik woluminu wykracza poza jego koniec"
 
+#: src/modtools/addon_cars.cpp
+msgid "No add-on cars yet: a car's folder in the car_addons folder is one."
+msgstr "Brak samochodów add-on: jest nim folder samochodu w folderze car_addons."
+
+#: src/modtools/addon_cars.cpp
+msgid "%d add-on cars, %d enabled."
+msgstr "%d samochodów add-on, %d włączonych."
+
+#: src/modtools/addon_cars.cpp
+msgid "no modscript.txt: nothing adds its car"
+msgstr "brak modscript.txt: nic nie dodaje jego samochodu"
+
+#: src/modtools/addon_cars.cpp
+msgid "its modscript adds no car"
+msgstr "jego modscript nie dodaje samochodu"
+
+#: src/modtools/addon_cars.cpp
+msgid "left out by the game: no %s"
+msgstr "pominięty przez grę: brak %s"
+
+#: src/modtools/addon_cars.cpp
+msgid "left out by the game: %s adds the same car"
+msgstr "pominięty przez grę: %s dodaje ten sam samochód"
+
+#: src/modtools/addon_cars.cpp
+msgid "Custom (X, Y)"
+msgstr "Własne (X, Y)"
+
+#: src/modtools/addon_cars.cpp
+msgid "addon.txt could not be read: %s."
+msgstr "Nie udało się odczytać addon.txt: %s."
+
+#: src/modtools/addon_cars.cpp
+msgid "addon.txt could not be written: %s."
+msgstr "Nie udało się zapisać addon.txt: %s."
+
+#: src/modtools/addon_cars.cpp
+msgid "%s: the logo's place is %d, %d now (addon.txt's LogoPlace) - the game shows it there at its next start."
+msgstr "%s: logo jest teraz w miejscu %d, %d (LogoPlace w addon.txt) - gra pokaże je tam przy następnym uruchomieniu."
+
+#: src/modtools/addon_cars.cpp
+msgid "Type the logo's left and top (0 - 639, 0 - 447 of the game's 640 x 448 screen), or drag the logo in the dealer picture."
+msgstr "Wpisz lewą i górną krawędź logo (0 - 639, 0 - 447 ekranu gry 640 x 448) albo przeciągnij logo na obrazie dealera."
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/dealer_presets.cpp
+msgid "Wheels:"
+msgstr "Koła:"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp
+msgid "Second car's wheels:"
+msgstr "Koła drugiego samochodu:"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "Drawing..."
+msgstr "Rysowanie..."
+
+#: src/modtools/addon_cars.cpp
+msgid "Select an add-on car."
+msgstr "Wybierz samochód add-on."
+
+#: src/modtools/addon_cars.cpp
+msgid "This add-on adds no car: there is nothing to draw."
+msgstr "Ten add-on nie dodaje samochodu: nie ma czego rysować."
+
+#: src/modtools/addon_cars.cpp
+msgid "The game leaves this add-on out: a folder before it adds the same car. A copied folder is a car of its own when its modscript writes the car's labels and model with {id}."
+msgstr "Gra pomija ten add-on: wcześniejszy folder dodaje ten sam samochód. Skopiowany folder jest osobnym samochodem, gdy jego modscript zapisuje etykiety i model samochodu za pomocą {id}."
+
+#: src/modtools/addon_cars.cpp
+msgid "The game leaves this add-on out (a model file is missing): there is nothing to draw."
+msgstr "Gra pomija ten add-on (brakuje pliku modelu): nie ma czego rysować."
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "The picture the game wrote could not be read."
+msgstr "Nie udało się odczytać obrazu zapisanego przez grę."
+
+#: src/modtools/addon_cars.cpp
+msgid "%s has no dealer.png yet: Make dealer.png writes one (the Preview tab shows what it draws)."
+msgstr "%s nie ma jeszcze dealer.png: Utwórz dealer.png zapisuje go (karta Podgląd pokazuje, co narysuje)."
+
+#: src/modtools/addon_cars.cpp
+msgid "Its dealer.png could not be read as a PNG picture."
+msgstr "Nie udało się odczytać jego dealer.png jako obrazu PNG."
+
+#: src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp src/modtools/wheel_addons_page.cpp
+msgid "A picture's width and height are %d to %d pixels."
+msgstr "Szerokość i wysokość obrazu to od %d do %d pikseli."
+
+#: src/modtools/addon_cars.cpp src/modtools/wheel_addons_page.cpp
+msgid ""
+"%s has a %s already (%d x %d).\n"
+"\n"
+"Replace it?"
+msgstr ""
+"%s ma już plik %s (%d x %d).\n"
+"\n"
+"Zastąpić go?"
+
+#: src/modtools/addon_cars.cpp src/modtools/wheel_addons_page.cpp
+msgid ""
+"%s has a %s already.\n"
+"\n"
+"Replace it?"
+msgstr ""
+"%s ma już plik %s.\n"
+"\n"
+"Zastąpić go?"
+
+#: src/modtools/addon_cars.cpp src/modtools/modscript_tool.cpp src/modtools/wheel_addons_page.cpp
+msgid "Tools"
+msgstr "Narzędzia"
+
+#: src/modtools/addon_cars.cpp src/modtools/wheel_addons_page.cpp
+msgid "Drawing %s (%d x %d)..."
+msgstr "Rysowanie %s (%d x %d)..."
+
+#: src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp src/modtools/wheel_addons_page.cpp
+msgid "%s could not be written: %s."
+msgstr "Nie udało się zapisać %s: %s."
+
+#: src/modtools/addon_cars.cpp src/modtools/wheel_addons_page.cpp
+msgid "%s written: %s, %d x %d."
+msgstr "%s: zapisano %s, %d x %d."
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_addons_page.cpp
+#: src/modtools/wheel_addons_page.cpp
+msgid "Its name has characters gt3pc_engine.ini cannot keep: rename the folder to switch it."
+msgstr "Jego nazwa ma znaki, których gt3pc_engine.ini nie zachowa: zmień nazwę folderu, aby go przełączyć."
+
+#: src/modtools/addon_cars.cpp
+msgid "%s switched on: the game adds its car at its next start."
+msgstr "Włączono %s: gra doda jego samochód przy następnym uruchomieniu."
+
+#: src/modtools/addon_cars.cpp
+msgid "%s switched off: the game leaves its car out at its next start."
+msgstr "Wyłączono %s: gra pominie jego samochód przy następnym uruchomieniu."
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_addons_page.cpp
+#: src/modtools/wheel_addons_page.cpp
+msgid "Add-on"
+msgstr "Add-on"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp
+msgid "Car"
+msgstr "Samochód"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_addons_page.cpp src/modtools/modscript_list.cpp
+#: src/modtools/wheel_addons_page.cpp
+msgid "Note"
+msgstr "Uwaga"
+
+#: src/modtools/addon_cars.cpp
+msgid "This engine's add-on cars (its car_addons folder). The game appends cars to the game externally and can be enabled or disabled freely. Here you can generate art assets for them. This tool renders the cars with the same camera angles as the original game to provide an official appearance."
+msgstr "Samochody add-on tego silnika (jego folder car_addons). Gra dodaje te samochody z zewnątrz i można je dowolnie włączać lub wyłączać. Tutaj możesz wygenerować dla nich grafiki. To narzędzie renderuje samochody z tymi samymi ujęciami kamery co oryginalna gra, aby wyglądały oficjalnie."
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "Car 1 color:"
+msgstr "Kolor samochodu 1:"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "Car 2 color:"
+msgstr "Kolor samochodu 2:"
+
+#: src/modtools/addon_cars.cpp
+msgid "Dealer picture style:"
+msgstr "Styl obrazu dealera:"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp
+msgid "Custom (picture style window)"
+msgstr "Własny (okno stylu obrazu)"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp
+msgid "Customize..."
+msgstr "Dostosuj..."
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "Logo position:"
+msgstr "Położenie logo:"
+
+#: src/modtools/addon_cars.cpp
+msgid "Dealer picture (dealer.png)"
+msgstr "Obraz dealera (dealer.png)"
+
+#: src/modtools/addon_cars.cpp
+msgid "Small picture (mini.png)"
+msgstr "Mały obraz (mini.png)"
+
+#: src/modtools/addon_cars.cpp
+msgid "Make &dealer.png"
+msgstr "Utwórz &dealer.png"
+
+#: src/modtools/addon_cars.cpp
+msgid "Make &mini.png"
+msgstr "Utwórz &mini.png"
+
+#: src/modtools/addon_cars.cpp
+msgid "Dealer picture"
+msgstr "Obraz dealera"
+
+#: src/modtools/addon_cars.cpp
+msgid "Selection thumbnail (car_mini)"
+msgstr "Miniatura wyboru (car_mini)"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "Background (R, G, B):"
+msgstr "Tło (R, G, B):"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "Choose..."
+msgstr "Wybierz..."
+
+#: src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp src/modtools/wheel_addons_page.cpp
+msgid "Size (width x height):"
+msgstr "Rozmiar (szerokość x wysokość):"
+
+#: src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp src/modtools/wheel_addons_page.cpp
+msgid "%d x %d (default)"
+msgstr "%d x %d (domyślnie)"
+
+#: src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp src/modtools/wheel_addons_page.cpp
+msgid "%d x %d (%dx)"
+msgstr "%d x %d (%dx)"
+
+#: src/modtools/addon_cars.cpp
+msgid "Current dealer.png"
+msgstr "Obecny dealer.png"
+
+#: src/modtools/addon_cars.cpp
+msgid "Preview"
+msgstr "Podgląd"
+
+#: src/modtools/addon_cars.cpp
+msgid "Make dealer.png (%d x %d)"
+msgstr "Utwórz dealer.png (%d x %d)"
+
+#: src/modtools/addon_cars.cpp
+msgid "A change makes the add-on's style Custom (kept while the Mods window is open); Make dealer.png writes it."
+msgstr "Zmiana ustawia styl add-onu na Własny (zachowany, dopóki okno Mody jest otwarte); Utwórz dealer.png go zapisuje."
+
+#: src/modtools/addon_cars.cpp
+msgid "%s: the picture's figures are the style's own again."
+msgstr "%s: wartości obrazu znów są wartościami stylu."
+
+#: src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp src/modtools/wheel_addons_page.cpp
+msgid "Starting the game to draw the pictures (a few seconds)..."
+msgstr "Uruchamianie gry, aby narysować obrazy (kilka sekund)..."
+
+#: src/modtools/addon_folder_row.cpp
+msgid "The folder with car_addons and dealer_addons"
+msgstr "Folder z car_addons i dealer_addons"
+
+#: src/modtools/addon_folder_row.cpp
+msgid "Use this folder"
+msgstr "Użyj tego folderu"
+
+#: src/modtools/addon_folder_row.cpp
+msgid "Add-ons folder: this engine's folder."
+msgstr "Folder add-onów: folder tego silnika."
+
+#: src/modtools/addon_folder_row.cpp src/modtools/dealer_cars.cpp
+msgid "gt3pc_engine.ini could not be written: %s."
+msgstr "Nie udało się zapisać gt3pc_engine.ini: %s."
+
+#: src/modtools/addon_folder_row.cpp
+msgid "Add-ons folder: %s (its car_addons and dealer_addons; the game reads them at its next start)."
+msgstr "Folder add-onów: %s (jego car_addons i dealer_addons; gra odczyta je przy następnym uruchomieniu)."
+
+#: src/modtools/addon_folder_row.cpp
+msgid "(The folder that holds the one picked.)"
+msgstr "(Folder, który zawiera wybrany.)"
+
+#: src/modtools/addon_folder_row.cpp
+msgid "Add-ons folder:"
+msgstr "Folder add-onów:"
+
+#: src/modtools/addon_folder_row.cpp
+msgid "This engine's folder"
+msgstr "Folder tego silnika"
+
+#: src/modtools/addon_folder_row.cpp
+msgid "Another folder"
+msgstr "Inny folder"
+
+#: src/modtools/addon_folder_row.cpp
+msgid "&Browse..."
+msgstr "&Przeglądaj..."
+
+#: src/modtools/addon_folder_row.cpp
+msgid "(no such folder)"
+msgstr "(brak takiego folderu)"
+
+#: src/modtools/db_source.cpp
+msgid "Installed version: %s"
+msgstr "Zainstalowana wersja: %s"
+
+#: src/modtools/db_source.cpp
+msgid "Mod folder: %s"
+msgstr "Folder moda: %s"
+
+#: src/modtools/db_source.cpp
+msgid "%s cannot be read"
+msgstr "Nie można odczytać %s"
+
+#: src/modtools/db_source.cpp
+msgid "the files of %s could not be read"
+msgstr "nie udało się odczytać plików %s"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Regions"
+msgstr "Regiony"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Dealers"
+msgstr "Dealerzy"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Sub-tuners"
+msgstr "Pod-tunerzy"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Germany"
+msgstr "Niemcy"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "France"
+msgstr "Francja"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Italy"
+msgstr "Włochy"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "United Kingdom"
+msgstr "Wielka Brytania"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Belgium"
+msgstr "Belgia"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Australia"
+msgstr "Australia"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "switched off"
+msgstr "wyłączony"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "left out: %s has the name \"%s\" too"
+msgstr "pominięty: %s też ma nazwę \"%s\""
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "addon.txt names no Region: not shown"
+msgstr "addon.txt nie podaje Region: nie jest pokazywany"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "its Region \"%s\" is no region: not shown"
+msgstr "jego Region \"%s\" nie jest regionem: nie jest pokazywany"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "its region is switched off: not shown"
+msgstr "jego region jest wyłączony: nie jest pokazywany"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "no add-on car names it (addon.txt's Dealer): not shown"
+msgstr "żaden samochód add-on go nie wskazuje (Dealer w addon.txt): nie jest pokazywany"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "none of its dealers is shown: not shown"
+msgstr "żaden z jego dealerów nie jest pokazywany: nie jest pokazywany"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "missing: %s"
+msgstr "brak: %s"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "No dealer add-ons yet: a folder in dealer_addons\\region, \\maker or \\subtuner is one."
+msgstr "Brak jeszcze dealerów add-on: każdy folder w dealer_addons\\region, \\maker lub \\subtuner to jeden z nich."
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "%d dealer add-ons, %d shown by the game."
+msgstr "Dealerzy add-on: %d, pokazywanych przez grę: %d."
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Name: %s"
+msgstr "Nazwa: %s"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Name: %s (the folder's: addon.txt has no Name)"
+msgstr "Nazwa: %s (nazwa folderu: addon.txt nie ma Name)"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Its page: %s"
+msgstr "Jego strona: %s"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Region: %s"
+msgstr "Region: %s"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Its pages: %s"
+msgstr "Jego strony: %s"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Brand number: %d (its cars' CAR.Brand)"
+msgstr "Numer marki: %d (CAR.Brand jego samochodów)"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Pictures:"
+msgstr "Obrazy:"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "%s: missing - the game shows it %d x %d (the discs' picture: %d x %d)"
+msgstr "%s: brak - gra pokazuje go w rozmiarze %d x %d (obraz z płyt: %d x %d)"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "%s: no PNG file the game can read"
+msgstr "%s: to nie jest plik PNG, który gra potrafi odczytać"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "%s: %d x %d - the game shows it %d x %d (the discs' picture: %d x %d)"
+msgstr "%s: %d x %d - gra pokazuje go w rozmiarze %d x %d (obraz z płyt: %d x %d)"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Texts: none (description.txt: the line its region's page scrolls)"
+msgstr "Teksty: brak (description.txt: wiersz przewijany na stronie jego regionu)"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Texts: %s"
+msgstr "Teksty: %s"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Its dealers:"
+msgstr "Jego dealerzy:"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "%s (add-on cars: %d)"
+msgstr "%s (samochody add-on: %d)"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "none (a dealer's addon.txt names its Region)"
+msgstr "brak (addon.txt dealera podaje jego Region)"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Add-on cars that name it (addon.txt's Dealer):"
+msgstr "Samochody add-on, które go wskazują (Dealer w addon.txt):"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Add-on cars that name it (addon.txt's Tuner):"
+msgstr "Samochody add-on, które go wskazują (Tuner w addon.txt):"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Note: %s"
+msgstr "Uwaga: %s"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Its row on the dealers' first screen, its name tinted as the game's."
+msgstr "Jego wiersz na pierwszym ekranie dealerów, nazwa zabarwiona jak nazwy gry."
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Its region's page while its button is focused. Grey: the game's own pictures; its frame and title are left out."
+msgstr "Strona jego regionu, gdy jego przycisk jest wybrany. Szare: własne obrazy gry; jej ramka i tytuł są pominięte."
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Its logo in the tune shop."
+msgstr "Jego logo w warsztacie tuningowym."
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Region"
+msgstr "Region"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Brand"
+msgstr "Marka"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Cars"
+msgstr "Auta"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Name"
+msgstr "Nazwa"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "%s switched on: the game shows it at its next start."
+msgstr "Włączono %s: gra pokaże go przy następnym uruchomieniu."
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/modscript_list.cpp
+#: src/modtools/wheel_addons_page.cpp
+msgid "%s switched off: the game leaves it out at its next start."
+msgstr "Wyłączono %s: gra pominie go przy następnym uruchomieniu."
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "This engine's dealer add-ons (its dealer_addons folder): There are three types of addons: Regions, Dealers, and Sub-tuners. You can inspect each addon's art and manage them here."
+msgstr "Dealerzy add-on tego silnika (jego folder dealer_addons): są trzy rodzaje add-onów: regiony, dealerzy i pod-tunerzy. Tutaj możesz obejrzeć grafiki każdego add-onu i nimi zarządzać."
+
+#: src/modtools/dealer_cars.cpp
+msgid "Manual"
+msgstr "Ręcznie"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Model"
+msgstr "Model"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Setting"
+msgstr "Ustawienie"
+
+#: src/modtools/dealer_cars.cpp
+msgid "No game version to read the cars of."
+msgstr "Brak wersji gry, z której można odczytać samochody."
+
+#: src/modtools/dealer_cars.cpp
+msgid "Reading the game's cars (the game starts for it: a few seconds)..."
+msgstr "Odczyt samochodów gry (gra uruchamia się w tym celu: kilka sekund)..."
+
+#: src/modtools/dealer_cars.cpp
+msgid "Select a car."
+msgstr "Wybierz samochód."
+
+#: src/modtools/dealer_cars.cpp
+msgid "Manual: these settings are kept in gt3pc_engine.ini ([DealerPictures]) and Make pictures draws the car with them. Automatic again forgets them."
+msgstr "Ręcznie: te ustawienia są zapisane w gt3pc_engine.ini ([DealerPictures]), a Utwórz obrazy rysuje z nimi samochód. Powrót do Automatycznie je usuwa."
+
+#: src/modtools/dealer_cars.cpp
+msgid "Automatic: the disc's own picture of this car - its style, its colors, its logo's place and its background."
+msgstr "Automatycznie: własny obraz tego samochodu z płyty - jego styl, kolory, położenie logo i tło."
+
+#: src/modtools/dealer_cars.cpp
+msgid "Automatic: no disc has a picture of this car - a style and a logo place the discs' pictures have, picked by its model's name, its first color and a background from that color."
+msgstr "Automatycznie: żadna płyta nie ma obrazu tego samochodu - styl i położenie logo, jakie mają obrazy z płyt, wybrane według nazwy jego modelu, jego pierwszy kolor i tło z tego koloru."
+
+#: src/modtools/dealer_cars.cpp
+msgid "The small rear view has the front view's color: Manual can give it another."
+msgstr "Mały widok z tyłu ma kolor widoku z przodu: Ręcznie można nadać mu inny."
+
+#: src/modtools/dealer_cars.cpp
+msgid "Its style is Custom: the cars as the picture style window placed them (Customize...)."
+msgstr "Jego styl to Własny: samochody tak, jak ustawiło je okno stylu obrazu (Dostosuj...)."
+
+#: src/modtools/dealer_cars.cpp
+msgid "The game lists no car of its own."
+msgstr "Gra nie ma na liście żadnego własnego samochodu."
+
+#: src/modtools/dealer_cars.cpp
+msgid "Each car's dealer picture (car_dealerbg) - add-on cars have their own dealer.png:"
+msgstr "Obraz dealera każdego samochodu (car_dealerbg) - samochody add-on mają własny dealer.png:"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Setting:"
+msgstr "Ustawienie:"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Dealer picture's style:"
+msgstr "Styl obrazu dealera:"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Background from the car's color"
+msgstr "Tło z koloru samochodu"
+
+#: src/modtools/dealer_cars.cpp
+msgid "The dealer picture, as the game shows it:"
+msgstr "Obraz dealera, tak jak pokazuje go gra:"
+
+#: src/modtools/dealer_cars.cpp
+msgid "A change makes the car Manual and its style Custom, kept in gt3pc_engine.ini ([DealerPictures]); Make pictures draws the pack with it."
+msgstr "Zmiana ustawia samochód na Ręcznie, a jego styl na Własny, zapisane w gt3pc_engine.ini ([DealerPictures]); Utwórz obrazy rysuje z nimi pakiet."
+
+#: src/modtools/dealer_presets.cpp
+msgid "Two side views"
+msgstr "Dwa widoki z boku"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Car 1 wheels:"
+msgstr "Koła samochodu 1:"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Car 2 wheels:"
+msgstr "Koła samochodu 2:"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Close-up, front"
+msgstr "Zbliżenie, przód"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Close-up, rear"
+msgstr "Zbliżenie, tył"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Front view with a small rear view"
+msgstr "Widok z przodu z małym widokiem z tyłu"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Front view's wheels:"
+msgstr "Koła widoku z przodu:"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Small rear view's wheels:"
+msgstr "Koła małego widoku z tyłu:"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Two cars: front and rear"
+msgstr "Dwa samochody: przód i tył"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Rear view's wheels:"
+msgstr "Koła widoku z tyłu:"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Side view"
+msgstr "Widok z boku"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Front view"
+msgstr "Widok z przodu"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Front view with a rear view beside it"
+msgstr "Widok z przodu z widokiem z tyłu obok"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Left"
+msgstr "W lewo"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Straight"
+msgstr "Prosto"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Right"
+msgstr "W prawo"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Top left"
+msgstr "U góry po lewej"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Top center"
+msgstr "U góry pośrodku"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Top right"
+msgstr "U góry po prawej"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Middle left"
+msgstr "Pośrodku po lewej"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Lower left"
+msgstr "Na dole po lewej"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Lower center"
+msgstr "Na dole pośrodku"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Lower right"
+msgstr "Na dole po prawej"
+
+#: src/modtools/modscript_list.cpp
+msgid "No modscripts yet: Compare databases saves one, or put one into the modscripts folder."
+msgstr "Brak modscriptów: Porównaj bazy danych zapisuje jeden, możesz też włożyć go do folderu modscripts."
+
+#: src/modtools/modscript_list.cpp
+msgid "%d modscripts, %d switched on."
+msgstr "Modscripty: %d, włączone: %d."
+
+#: src/modtools/modscript_list.cpp
+msgid "Tables: %s"
+msgstr "Tabele: %s"
+
+#: src/modtools/modscript_list.cpp
+msgid "Lines not understood:"
+msgstr "Niezrozumiałe wiersze:"
+
+#: src/modtools/modscript_list.cpp
+msgid "1 line not understood"
+msgstr "1 niezrozumiały wiersz"
+
+#: src/modtools/modscript_list.cpp
+msgid "%d lines not understood"
+msgstr "Niezrozumiałe wiersze: %d"
+
+#: src/modtools/modscript_list.cpp
+msgid "Its name has characters gt3pc_engine.ini cannot keep: rename the file to switch it."
+msgstr "Jego nazwa ma znaki, których gt3pc_engine.ini nie zachowa: zmień nazwę pliku, aby go przełączyć."
+
+#: src/modtools/modscript_list.cpp
+msgid "%s switched on: the game builds it in at its next start."
+msgstr "Włączono %s: gra wbuduje go przy następnym uruchomieniu."
+
+#: src/modtools/modscript_list.cpp
+msgid "Modscript"
+msgstr "Modscript"
+
+#: src/modtools/modscript_list.cpp
+msgid "Rows added"
+msgstr "Dodane wiersze"
+
+#: src/modtools/modscript_list.cpp
+msgid "Rows removed"
+msgstr "Usunięte wiersze"
+
+#: src/modtools/modscript_list.cpp src/modtools/modscript_tool.cpp
+msgid "Values"
+msgstr "Wartości"
+
+#: src/modtools/modscript_list.cpp
+msgid "This engine's parameter database modscripts (its modscripts folder). Modscripts edit the database safely without affecting the database files on disk, so you can always turn these back off without issues."
+msgstr "Modscripty bazy danych parametrów tego silnika (jego folder modscripts). Modscripty bezpiecznie zmieniają bazę danych, nie ruszając plików bazy na dysku, więc zawsze możesz je bez problemu z powrotem wyłączyć."
+
+#: src/modtools/modscript_tool.cpp
+msgid "Choose a folder..."
+msgstr "Wybierz folder..."
+
+#: src/modtools/modscript_tool.cpp
+msgid "Choose a folder laid out as the game's data folder"
+msgstr "Wybierz folder o układzie takim jak folder danych gry"
+
+#: src/modtools/modscript_tool.cpp src/modtools/picture_packs.cpp
+msgid "Choose"
+msgstr "Wybierz"
+
+#: src/modtools/modscript_tool.cpp
+msgid "the modded data's %s: %s"
+msgstr "%s zmodyfikowanych danych: %s"
+
+#: src/modtools/modscript_tool.cpp
+msgid "the original has no %s: not compared"
+msgstr "oryginał nie ma %s: nie porównano"
+
+#: src/modtools/modscript_tool.cpp
+msgid "the original's %s: %s"
+msgstr "%s oryginału: %s"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Choose the original, the modded data and a region both have."
+msgstr "Wybierz oryginał, zmodyfikowane dane i region, który mają oba."
+
+#: src/modtools/modscript_tool.cpp
+msgid "Comparing..."
+msgstr "Porównywanie..."
+
+#: src/modtools/modscript_tool.cpp
+msgid "added"
+msgstr "dodany"
+
+#: src/modtools/modscript_tool.cpp
+msgid "removed"
+msgstr "usunięty"
+
+#: src/modtools/modscript_tool.cpp
+msgid "first"
+msgstr "na początku"
+
+#: src/modtools/modscript_tool.cpp
+msgid "1 value"
+msgstr "1 wartość"
+
+#: src/modtools/modscript_tool.cpp
+msgid "%d values"
+msgstr "Wartości: %d"
+
+#: src/modtools/modscript_tool.cpp
+msgid "after %s"
+msgstr "po %s"
+
+#: src/modtools/modscript_tool.cpp
+msgid "%d of %d differences shown: %d rows added, %d removed, %d with values changed."
+msgstr "Pokazano różnice: %d z %d (wiersze dodane: %d, usunięte: %d, ze zmienionymi wartościami: %d)."
+
+#: src/modtools/modscript_tool.cpp
+msgid "the original: %s"
+msgstr "oryginał: %s"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Nothing compared: the sources have none of the region's databases (see below)."
+msgstr "Nic nie porównano: źródła nie mają żadnej z baz danych regionu (zob. niżej)."
+
+#: src/modtools/modscript_tool.cpp
+msgid "%s %s: still differs from the modded data"
+msgstr "%s %s: nadal różni się od zmodyfikowanych danych"
+
+#: src/modtools/modscript_tool.cpp
+msgid "%s: no such row in the original or the modscript"
+msgstr "%s: brak takiego wiersza w oryginale ani w modscripcie"
+
+#: src/modtools/modscript_tool.cpp src/modtools/tools_window.cpp
+msgid "Modscripts"
+msgstr "Modscripty"
+
+#: src/modtools/modscript_tool.cpp
+msgid "%s could not be written."
+msgstr "Nie udało się zapisać %s."
+
+#: src/modtools/modscript_tool.cpp
+msgid "Saved %s: %d rows added, %d removed, %d values."
+msgstr "Zapisano %s (wiersze dodane: %d, usunięte: %d, wartości: %d)."
+
+#: src/modtools/modscript_tool.cpp
+msgid "Checked: the original with this modscript has these rows as the modded data has them, and every row they name is there."
+msgstr "Sprawdzono: oryginał z tym modscriptem ma te wiersze takie jak zmodyfikowane dane, a każdy wiersz, który wskazują, istnieje."
+
+#: src/modtools/modscript_tool.cpp
+msgid "Checked: %d findings:"
+msgstr "Sprawdzono, uwagi: %d:"
+
+#: src/modtools/modscript_tool.cpp
+msgid "and %d more."
+msgstr "i jeszcze %d."
+
+#: src/modtools/modscript_tool.cpp
+msgid "It is switched off: tick it on the Modscripts tab to switch it on."
+msgstr "Jest wyłączony: zaznacz go na karcie Modscripty, aby go włączyć."
+
+#: src/modtools/modscript_tool.cpp
+msgid "Saved %s."
+msgstr "Zapisano %s."
+
+#: src/modtools/modscript_tool.cpp
+msgid "Table"
+msgstr "Tabela"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Row"
+msgstr "Wiersz"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Change"
+msgstr "Zmiana"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Original:"
+msgstr "Oryginał:"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Modded:"
+msgstr "Zmodyfikowane:"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Region:"
+msgstr "Region:"
+
+#: src/modtools/modscript_tool.cpp
+msgid "&Compare"
+msgstr "&Porównaj"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Show:"
+msgstr "Pokaż:"
+
+#: src/modtools/modscript_tool.cpp
+msgid "a table or row name (a car's label: its rows)"
+msgstr "nazwa tabeli lub wiersza (etykieta auta: jego wiersze)"
+
+#: src/modtools/modscript_tool.cpp
+msgid "With the rows they &use"
+msgstr "Z wierszami, których &używają"
+
+#: src/modtools/modscript_tool.cpp
+msgid "&Save as modscript..."
+msgstr "&Zapisz jako modscript..."
+
+#: src/modtools/modscript_tool.cpp
+msgid "Choose the original and the modded data, then Compare."
+msgstr "Wybierz oryginał i zmodyfikowane dane, potem Porównaj."
+
+#: src/modtools/picture_maker.cpp
+msgid "The game ended without an answer (its notes: %s beside %s)."
+msgstr "Gra zakończyła się bez odpowiedzi (jej notatki: %s obok %s)."
+
+#: src/modtools/picture_maker.cpp
+msgid "The game did not answer (its notes: %s beside %s)."
+msgstr "Gra nie odpowiedziała (jej notatki: %s obok %s)."
+
+#: src/modtools/picture_maker.cpp
+msgid "The game (%s) was not found in %s: it draws the pictures."
+msgstr "Nie znaleziono gry (%s) w %s: to ona rysuje obrazy."
+
+#: src/modtools/picture_maker.cpp
+msgid "This engine's game (%s) is from before the picture maker: it needs a newer build."
+msgstr "Gra tego silnika (%s) jest starsza niż generator obrazów: potrzebna jest nowsza kompilacja."
+
+#: src/modtools/picture_maker.cpp
+msgid "No work folder could be made for the game (the temporary files' folder)."
+msgstr "Nie udało się utworzyć folderu roboczego dla gry (folder plików tymczasowych)."
+
+#: src/modtools/picture_maker.cpp
+msgid "The game could not start as the picture maker: %s."
+msgstr "Gra nie mogła uruchomić się jako generator obrazów: %s."
+
+#: src/modtools/picture_maker.cpp
+msgid "The game did not give its list of cars: %s."
+msgstr "Gra nie podała listy samochodów: %s."
+
+#: src/modtools/picture_maker.cpp
+msgid "The game did not give the dealers' logos: %s."
+msgstr "Gra nie podała logo dealerów: %s."
+
+#: src/modtools/picture_maker.cpp
+msgid "This engine's game is older than the picture style window: build or update it."
+msgstr "Gra tego silnika jest starsza niż okno stylu obrazu: skompiluj ją lub zaktualizuj."
+
+#: src/modtools/picture_maker.cpp
+msgid "The game did not give the style's figures: %s."
+msgstr "Gra nie podała wartości stylu: %s."
+
+#: src/modtools/picture_maker.cpp
+msgid "The game did not give the style's figures."
+msgstr "Gra nie podała wartości stylu."
+
+#: src/modtools/picture_maker.cpp
+msgid "This engine's game is older than the wheel pictures: build or update it."
+msgstr "Gra tego silnika jest starsza niż obrazy felg: skompiluj ją lub zaktualizuj."
+
+#: src/modtools/picture_maker.cpp
+msgid "The game did not give its list of wheels: %s."
+msgstr "Gra nie podała listy felg: %s."
+
+#: src/modtools/picture_maker.cpp
+msgid "The game could not draw the picture: %s."
+msgstr "Gra nie mogła narysować obrazu: %s."
+
+#: src/modtools/picture_maker.cpp
+msgid "The game has no picture of %s: %s."
+msgstr "Gra nie ma obrazu %s: %s."
+
+#: src/modtools/picture_packs.cpp
+msgid "Licence center car pictures (car_thumbs)"
+msgstr "Obrazy samochodów centrum licencji (car_thumbs)"
+
+#: src/modtools/picture_packs.cpp
+msgid "Small car pictures of the dealers and the arcade mode (car_mini)"
+msgstr "Małe obrazy samochodów u dealerów i w trybie Arcade (car_mini)"
+
+#: src/modtools/picture_packs.cpp
+msgid "Dealer pictures (car_dealerbg)"
+msgstr "Obrazy dealerów (car_dealerbg)"
+
+#: src/modtools/picture_packs.cpp
+msgid "Wheel pictures of the wheel shop and the garage (wheel_thumbs)"
+msgstr "Obrazy felg sklepu z felgami i garażu (wheel_thumbs)"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s (data only)"
+msgstr "%s (tylko dane)"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s (disc image)"
+msgstr "%s (obraz płyty)"
+
+#: src/modtools/picture_packs.cpp
+msgid "%d replacements"
+msgstr "%d zamienników"
+
+#: src/modtools/picture_packs.cpp
+msgid "Output folder"
+msgstr "Folder docelowy"
+
+#: src/modtools/picture_packs.cpp
+msgid "Stopped: %d made, %d there already, %d not made (%d s)."
+msgstr "Zatrzymano: utworzono %d, już było %d, nie utworzono %d (%d s)."
+
+#: src/modtools/picture_packs.cpp
+msgid "Done: %d made, %d there already, %d not made (%d s)."
+msgstr "Gotowe: utworzono %d, już było %d, nie utworzono %d (%d s)."
+
+#: src/modtools/picture_packs.cpp
+msgid "%s, color %d (%s)"
+msgstr "%s, kolor %d (%s)"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s, a wheel add-on"
+msgstr "%s, felga add-on"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s: %d pictures of %d x %d - %d there already, %d to make."
+msgstr "%s: %d obrazów %d x %d - już jest %d, do utworzenia %d."
+
+#: src/modtools/picture_packs.cpp
+msgid "Not made: the folder %s could not be made (%s)."
+msgstr "Nie utworzono: nie można utworzyć folderu %s (%s)."
+
+#: src/modtools/picture_packs.cpp
+msgid "Not made: %s"
+msgstr "Nie utworzono: %s"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s: not made - %s"
+msgstr "%s: nie utworzono - %s"
+
+#: src/modtools/picture_packs.cpp
+msgid "The dealers' cars were not read: %s"
+msgstr "Nie odczytano samochodów dealerów: %s"
+
+#: src/modtools/picture_packs.cpp
+msgid "The game has %d cars and %d licence tests."
+msgstr "Gra ma %d samochodów i %d testów licencyjnych."
+
+#: src/modtools/picture_packs.cpp
+msgid "The game has %d cars."
+msgstr "Gra ma %d samochodów."
+
+#: src/modtools/picture_packs.cpp
+msgid "The game has %d wheels."
+msgstr "Gra ma %d felg."
+
+#: src/modtools/picture_packs.cpp
+msgid "the game gave no such color of the car"
+msgstr "gra nie podała takiego koloru samochodu"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s\\%s (%s): not made - %s"
+msgstr "%s\\%s (%s): nie utworzono - %s"
+
+#: src/modtools/picture_packs.cpp
+msgid "%d of %d"
+msgstr "%d z %d"
+
+#: src/modtools/picture_packs.cpp
+msgid "Choose the output folder."
+msgstr "Wybierz folder docelowy."
+
+#: src/modtools/picture_packs.cpp
+msgid "%s, into %s:"
+msgstr "%s, do %s:"
+
+#: src/modtools/picture_packs.cpp
+msgid "Stopping..."
+msgstr "Zatrzymywanie..."
+
+#: src/modtools/picture_packs.cpp
+msgid "The game's pictures of its cars and wheels, drawn again by the game itself from their models at a resolution of your choice."
+msgstr "Obrazy samochodów i felg z gry, narysowane ponownie przez samą grę z ich modeli w wybranej przez ciebie rozdzielczości."
+
+#: src/modtools/picture_packs.cpp
+msgid "Game version:"
+msgstr "Wersja gry:"
+
+#: src/modtools/picture_packs.cpp
+msgid "Output folder:"
+msgstr "Folder docelowy:"
+
+#: src/modtools/picture_packs.cpp
+msgid "Browse..."
+msgstr "Przeglądaj..."
+
+#: src/modtools/picture_packs.cpp
+msgid "Overwrite existing images"
+msgstr "Nadpisz istniejące obrazy"
+
+#: src/modtools/picture_packs.cpp
+msgid "&Make pictures"
+msgstr "&Utwórz obrazy"
+
+#: src/modtools/picture_packs.cpp
+msgid "&Stop"
+msgstr "&Zatrzymaj"
+
+#: src/modtools/picture_packs.cpp
+msgid "No installed game version in %s: install one in the launcher's Play tab first."
+msgstr "Brak zainstalowanej wersji gry w %s: najpierw zainstaluj jedną na karcie Graj launchera."
+
+#: src/modtools/style_editor.cpp
+msgid "Angle around:"
+msgstr "Kąt wokół:"
+
+#: src/modtools/style_editor.cpp
+msgid "Camera height:"
+msgstr "Wysokość kamery:"
+
+#: src/modtools/style_editor.cpp
+msgid "Distance:"
+msgstr "Odległość:"
+
+#: src/modtools/style_editor.cpp
+msgid "Sideways:"
+msgstr "Na bok:"
+
+#: src/modtools/style_editor.cpp
+msgid "Tilt:"
+msgstr "Pochylenie:"
+
+#: src/modtools/style_editor.cpp
+msgid "Front wheels:"
+msgstr "Przednie koła:"
+
+#: src/modtools/style_editor.cpp
+msgid "Size per metre:"
+msgstr "Rozmiar na metr:"
+
+#: src/modtools/style_editor.cpp
+msgid "Width at most:"
+msgstr "Maks. szerokość:"
+
+#: src/modtools/style_editor.cpp
+msgid "Height at most:"
+msgstr "Maks. wysokość:"
+
+#: src/modtools/style_editor.cpp
+msgid "Anchor X:"
+msgstr "Kotwica X:"
+
+#: src/modtools/style_editor.cpp
+msgid "Anchor Y:"
+msgstr "Kotwica Y:"
+
+#: src/modtools/style_editor.cpp
+msgid "Position X:"
+msgstr "Pozycja X:"
+
+#: src/modtools/style_editor.cpp
+msgid "Position Y:"
+msgstr "Pozycja Y:"
+
+#: src/modtools/style_editor.cpp
+msgid "Picture style - %s"
+msgstr "Styl obrazu - %s"
+
+#: src/modtools/style_editor.cpp
+msgid "Picture style"
+msgstr "Styl obrazu"
+
+#: src/modtools/style_editor.cpp
+msgid "Every figure of the dealer picture's cars, as the game draws them. Drag the logo or a car in the picture to move it; the mouse wheel over it sizes the car."
+msgstr "Każda wartość samochodów na obrazie dealera, tak jak rysuje je gra. Przeciągnij logo lub samochód na obrazie, aby go przesunąć; kółko myszy nad obrazem zmienia rozmiar samochodu."
+
+#: src/modtools/style_editor.cpp
+msgid "Car %d"
+msgstr "Samochód %d"
+
+#: src/modtools/style_editor.cpp
+msgid "Start from:"
+msgstr "Zacznij od:"
+
+#: src/modtools/style_editor.cpp
+msgid "&Reset"
+msgstr "&Resetuj"
+
+#: src/modtools/style_editor.cpp
+msgid "&Two cars"
+msgstr "&Dwa samochody"
+
+#: src/modtools/style_editor.cpp
+msgid "Camera"
+msgstr "Kamera"
+
+#: src/modtools/style_editor.cpp
+msgid "Size and place"
+msgstr "Rozmiar i położenie"
+
+#: src/modtools/tools_window.cpp
+msgid "Mod folders"
+msgstr "Foldery modów"
+
+#: src/modtools/tools_window.cpp
+msgid "Compare databases"
+msgstr "Porównaj bazy danych"
+
+#: src/modtools/tools_window.cpp
+msgid "Add-on cars"
+msgstr "Samochody add-on"
+
+#: src/modtools/tools_window.cpp
+msgid "Picture packs"
+msgstr "Pakiety obrazów"
+
+#: src/modtools/tools_window.cpp
+msgid "Dealer add-ons"
+msgstr "Dealerzy add-on"
+
+#: src/modtools/tools_window.cpp
+msgid "Wheel add-ons"
+msgstr "Felgi add-on"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "no wheel_race\\{id} and wheel_menu\\{id} files: left out"
+msgstr "brak plików wheel_race\\{id} i wheel_menu\\{id}: pominięta"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "no wheel_race\\{id} file: left out"
+msgstr "brak pliku wheel_race\\{id}: pominięta"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "no wheel_menu\\{id} file: left out"
+msgstr "brak pliku wheel_menu\\{id}: pominięta"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "addon.txt names no Dealer: not sold"
+msgstr "addon.txt nie podaje Dealer: nie w sprzedaży"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "its dealer is switched off: not sold"
+msgstr "jej dealer jest wyłączony: nie w sprzedaży"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "its Dealer \"%s\" is no wheel maker: not sold"
+msgstr "jej Dealer \"%s\" nie jest producentem felg: nie w sprzedaży"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "no wheel add-on names it (addon.txt's Dealer): not shown"
+msgstr "żadna felga add-on go nie podaje (Dealer w addon.txt): nie pokazany"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "none of its wheels is in the game: not shown"
+msgstr "żadnej z jego felg nie ma w grze: nie pokazany"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "No wheel add-ons yet: a folder in wheel_addons\\wheel or \\dealer is one."
+msgstr "Brak jeszcze felg add-on: każdy folder w wheel_addons\\wheel lub \\dealer to jeden add-on."
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "%d wheels (%d sold in the shop), %d dealers (%d shown)."
+msgstr "Felgi: %d (w sprzedaży w sklepie: %d), dealerzy: %d (pokazani: %d)."
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Wheel id: %s (its WHEEL row, its model files and its name in a garage)"
+msgstr "Id felgi: %s (jej wiersz WHEEL, jej pliki modelu i jej nazwa w garażu)"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Dealer: %s - the dealer add-on %s (its page %s)"
+msgstr "Dealer: %s - dealer add-on %s (jego strona %s)"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Dealer: %s - the shop's maker %s (its page %s)"
+msgstr "Dealer: %s - producent ze sklepu %s (jego strona %s)"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Dealer: %s"
+msgstr "Dealer: %s"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Model files:"
+msgstr "Pliki modelu:"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "%s\\{id}: missing (the game reads it as %s)"
+msgstr "%s\\{id}: brak (gra czyta go jako %s)"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "%s\\%s: %d bytes, read as %s"
+msgstr "%s\\%s: %d bajtów, czytany jako %s"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "%s: not read (a model file is named {id} or %s)"
+msgstr "%s: nieczytany (plik modelu nazywa się {id} lub %s)"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Wheel add-ons that name it (addon.txt's Dealer):"
+msgstr "Felgi add-on, które go podają (Dealer w addon.txt):"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Its maker's page in the wheel shop while it is focused. Grey: the game's own wheels; the car and the shop's picture are left out."
+msgstr "Strona jej producenta w sklepie z felgami, gdy jest zaznaczona. Szare: felgi samej gry; samochód i obraz sklepu są pominięte."
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "The wheel shop's first screen while its button is focused. Grey: the game's own makers; the shop's picture and banner are left out."
+msgstr "Pierwszy ekran sklepu z felgami, gdy jego przycisk jest zaznaczony. Szare: producenci samej gry; obraz i baner sklepu są pominięte."
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Dealer"
+msgstr "Dealer"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Wheel id"
+msgstr "Id felgi"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Wheels"
+msgstr "Felgi"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "%s has no wheel_menu\\{id} file: its picture is drawn from that model."
+msgstr "%s nie ma pliku wheel_menu\\{id}: jej obraz jest rysowany z tego modelu."
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "This engine's wheel add-ons (its wheel_addons folder): Wheels are new wheels for the wheel shop, sold by one of its makers or a dealer add-on. Dealers are new wheel makers, each a button on the shop's first screen and a page of its wheels. You can inspect each addon's art and manage them here."
+msgstr "Felgi add-on tego silnika (jego folder wheel_addons): Felgi to nowe felgi do sklepu z felgami, sprzedawane przez jednego z jego producentów lub dealera add-on. Dealerzy to nowi producenci felg, każdy jako przycisk na pierwszym ekranie sklepu i strona jego felg. Tutaj możesz obejrzeć grafiki każdego add-onu i nimi zarządzać."
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Make &wheel.png"
+msgstr "Utwórz &wheel.png"
+
 #: src/platform/audio.cpp
 msgid ""
 "AUDIO: KERNEL STREAMING: THE DEVICE IS BUSY\n"
@@ -3561,11 +5160,7 @@ msgstr "TAKŻE STEROWANIE KAMERĄ"
 msgid "THE OTHER PAD: TAKE OVER"
 msgstr "DRUGI PAD: PRZEJMIJ"
 
-#: src/platform/cockpit_osd.cpp
-msgid "SAVE"
-msgstr "ZAPISZ"
-
-#: src/platform/cockpit_osd.cpp
+#: src/platform/cockpit_osd.cpp src/platform/coop_osd.cpp
 msgid "CANCEL"
 msgstr "ANULUJ"
 
@@ -3580,6 +5175,14 @@ msgstr "GRACZ 2"
 #: src/platform/cockpit_osd.cpp src/platform/settings_menu.cpp
 msgid "PLAYER 1"
 msgstr "GRACZ 1"
+
+#: src/platform/coop_osd.cpp
+msgid "ACCEPT"
+msgstr "AKCEPTUJ"
+
+#: src/platform/coop_osd.cpp
+msgid "DECLINE"
+msgstr "ODRZUĆ"
 
 #: src/platform/debug_camera.cpp
 msgid "DEBUG CAMERA ENABLED"
@@ -3624,6 +5227,14 @@ msgstr "%s NASTĘPNY TAKT   %s WZNÓW"
 #: src/platform/frame_step.cpp
 msgid "%s NEXT TICK"
 msgstr "%s NASTĘPNY TAKT"
+
+#: src/platform/game_state.cpp
+msgid "SAVE SUCCESSFUL."
+msgstr "ZAPIS UDANY."
+
+#: src/platform/game_state.cpp
+msgid "EXITING GAME... %d"
+msgstr "ZAMYKANIE GRY... %d"
 
 #: src/platform/gamepad.cpp src/platform/hotkey_hint.cpp
 msgid "CROSS"
@@ -4282,6 +5893,18 @@ msgid "Screenshot"
 msgstr "Zrzut ekranu"
 
 #: src/platform/input_map.cpp
+msgid "Live ParamDB editor"
+msgstr "Edytor ParamDB na żywo"
+
+#: src/platform/input_map.cpp
+msgid "Race rewind: save point"
+msgstr "Cofanie wyścigu: punkt zapisu"
+
+#: src/platform/input_map.cpp
+msgid "Race rewind: back to save point"
+msgstr "Cofanie wyścigu: wróć do punktu zapisu"
+
+#: src/platform/input_map.cpp
 msgid "Button %d"
 msgstr "Przycisk %d"
 
@@ -4349,6 +5972,46 @@ msgstr "WŁOSKI"
 msgid "SPANISH"
 msgstr "HISZPAŃSKI"
 
+#: src/platform/param_editor.cpp
+msgid "LIVE PARAMDB EDITOR"
+msgstr "EDYTOR PARAMDB NA ŻYWO"
+
+#: src/platform/progress.cpp
+msgid "WON"
+msgstr "WYGRANE"
+
+#: src/platform/progress.cpp
+msgid "PLACE %d"
+msgstr "MIEJSCE %d"
+
+#: src/platform/progress.cpp
+msgid "%d / %d WON"
+msgstr "%d / %d WYGRANYCH"
+
+#: src/platform/progress.cpp
+msgid "SUSPENDED"
+msgstr "WSTRZYMANE"
+
+#: src/platform/progress.cpp
+msgid "RECORDS: %d"
+msgstr "REKORDY: %d"
+
+#: src/platform/progress.cpp
+msgid "%d / %d TESTS, %d GOLD"
+msgstr "%d / %d TESTÓW, %d ZŁOTYCH"
+
+#: src/platform/progress.cpp
+msgid "%d / %d PASSED"
+msgstr "%d / %d ZDANYCH"
+
+#: src/platform/progress.cpp
+msgid "%d / %d IN 1ST PLACE"
+msgstr "%d / %d NA 1. MIEJSCU"
+
+#: src/platform/progress.cpp
+msgid "%s COMPLETE"
+msgstr "UKOŃCZONO %s"
+
 #: src/platform/save_folders.cpp
 msgid "A save folder needs a name."
 msgstr "Folder zapisów musi mieć nazwę."
@@ -4376,6 +6039,10 @@ msgstr "Tę nazwę Windows rezerwuje dla urządzenia (CON, NUL, COM1 ...)."
 #: src/platform/save_folders.cpp
 msgid "That name has characters gt3pc_engine.ini cannot keep: use plainer letters."
 msgstr "Ta nazwa zawiera znaki, których gt3pc_engine.ini nie może przechować: użyj prostszych liter."
+
+#: src/platform/score_osd.cpp
+msgid "WINS: %d"
+msgstr "WYGRANE: %d"
 
 #: src/platform/screenshot.cpp
 msgid "SCREENSHOT: %s %d X %d"
@@ -4426,6 +6093,14 @@ msgid "REDUCED"
 msgstr "OGRANICZONA"
 
 #: src/platform/settings_menu.cpp
+msgid "QUICK"
+msgstr "SZYBKIE"
+
+#: src/platform/settings_menu.cpp
+msgid "CINEMATIC"
+msgstr "FILMOWE"
+
+#: src/platform/settings_menu.cpp
 msgid "ALWAYS"
 msgstr "ZAWSZE"
 
@@ -4466,12 +6141,16 @@ msgid "HORIZONTAL"
 msgstr "POZIOMO"
 
 #: src/platform/settings_menu.cpp
-msgid "ANALOG"
-msgstr "ANALOGOWY"
+msgid "MT"
+msgstr "MT"
 
 #: src/platform/settings_menu.cpp
-msgid "DIGITAL"
-msgstr "CYFROWY"
+msgid "AT"
+msgstr "AT"
+
+#: src/platform/settings_menu.cpp
+msgid "ANALOG"
+msgstr "ANALOGOWY"
 
 #: src/platform/settings_menu.cpp
 msgid "ITS RED, 0 .. 255. ENTER: THE GAME'S."
@@ -4578,6 +6257,46 @@ msgid "CUSTOM"
 msgstr "WŁASNE"
 
 #: src/platform/settings_menu.cpp
+msgid "ERASING..."
+msgstr "USUWANIE..."
+
+#: src/platform/settings_menu.cpp
+msgid "NOT NOW"
+msgstr "NIE TERAZ"
+
+#: src/platform/settings_menu.cpp
+msgid "SAVED"
+msgstr "ZAPISANO"
+
+#: src/platform/settings_menu.cpp
+msgid "MEMORY CARD BUSY"
+msgstr "KARTA PAMIĘCI ZAJĘTA"
+
+#: src/platform/settings_menu.cpp
+msgid "NO QUICK SAVE"
+msgstr "BRAK SZYBKIEGO ZAPISU"
+
+#: src/platform/settings_menu.cpp
+msgid "FROM ANOTHER VERSION"
+msgstr "Z INNEJ WERSJI"
+
+#: src/platform/settings_menu.cpp
+msgid "DELETED"
+msgstr "USUNIĘTO"
+
+#: src/platform/settings_menu.cpp
+msgid "REWINDING..."
+msgstr "COFANIE..."
+
+#: src/platform/settings_menu.cpp
+msgid "1 SECOND"
+msgstr "1 SEKUNDA"
+
+#: src/platform/settings_menu.cpp
+msgid "%d SECONDS"
+msgstr "SEKUND: %d"
+
+#: src/platform/settings_menu.cpp
 msgid "FORCE FEEDBACK STRENGTH"
 msgstr "SIŁA FORCE FEEDBACKU"
 
@@ -4630,6 +6349,10 @@ msgid "REALISTIC + CLUTCH"
 msgstr "REALISTYCZNE + SPRZĘGŁO"
 
 #: src/platform/settings_menu.cpp
+msgid "SAME AS PLAYER 1"
+msgstr "JAK GRACZ 1"
+
+#: src/platform/settings_menu.cpp
 msgid "THE CLUTCH IS MAPPED TO"
 msgstr "SPRZĘGŁO PRZYPISANE DO"
 
@@ -4644,6 +6367,14 @@ msgstr ""
 "DODAJ PRZYPISANIE W LAUNCHERZE: STEROWANIE, KONTROLER\n"
 "LUB KIEROWNICA, SPRZĘGŁO. DO TEGO CZASU BIEGI\n"
 "ZMIENIAJĄ SIĘ JAK W TRYBIE REALISTYCZNE."
+
+#: src/platform/settings_menu.cpp
+msgid "CUSTOM (EXTENDED)"
+msgstr "WŁASNE (ROZSZERZONE)"
+
+#: src/platform/settings_menu.cpp
+msgid "DEFAULT"
+msgstr "DOMYŚLNE"
 
 #: src/platform/settings_menu.cpp
 msgid "%.2f (GAME'S)"
@@ -4752,16 +6483,26 @@ msgid "2 (COARSEST)"
 msgstr "2 (NAJPROSTSZY)"
 
 #: src/platform/settings_menu.cpp
-msgid "WHEEL"
-msgstr "KIEROWNICA"
-
-#: src/platform/settings_menu.cpp
 msgid "CONTROLLER"
 msgstr "KONTROLER"
 
 #: src/platform/settings_menu.cpp
-msgid "THE DEVICE IN USE WHILE BOTH A CONTROLLER AND A WHEEL ARE CONNECTED."
-msgstr "URZĄDZENIE UŻYWANE, GDY PODŁĄCZONE SĄ KONTROLER I KIEROWNICA."
+msgid "WHEEL"
+msgstr "KIEROWNICA"
+
+#: src/platform/settings_menu.cpp
+msgid "BOTH"
+msgstr "OBA"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE DEVICE IN USE WHILE BOTH A CONTROLLER AND A WHEEL ARE CONNECTED.\n"
+"BOTH: THE ONE LAST TOUCHED. EITHER WORKS IN THE MENUS,\n"
+"A RACE IS DRIVEN WITH ONE AT A TIME."
+msgstr ""
+"URZĄDZENIE UŻYWANE, GDY PODŁĄCZONE SĄ KONTROLER I KIEROWNICA.\n"
+"OBA: TO, KTÓRE DOTKNIĘTO OSTATNIO. W MENU DZIAŁA KAŻDE Z NICH,\n"
+"W WYŚCIGU JEDZIE SIĘ TYLKO JEDNYM NARAZ."
 
 #: src/platform/settings_menu.cpp
 msgid ""
@@ -4868,6 +6609,138 @@ msgstr ""
 "GDY GRA JĄ WYSYŁA (W PCSX2: 'WORKAROUND FOR INTERMITTENT FFB LOSS').\n"
 "WŁĄCZ TYLKO W RAZIE POTRZEBY: NA WIELU KIEROWNICACH SIŁY\n"
 "STAJĄ SIĘ NIEWYRAŹNE LUB ZANIKAJĄ."
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"ERASE RACE PROGRESS BY MODE OR LEAGUE: ENTER TWICE ON A ROW.\n"
+"THE GARAGE, MONEY, DAYS AND STATISTICS STAY. PRIZE CARS CAN BE WON\n"
+"AGAIN. THE MEMORY CARD KEEPS IT ONCE THE GAME IS SAVED."
+msgstr ""
+"KASUJE POSTĘPY WG TRYBU LUB LIGI: DWA RAZY ENTER NA WIERSZU.\n"
+"GARAŻ, PIENIĄDZE, DNI I STATYSTYKI ZOSTAJĄ. SAMOCHODY-NAGRODY MOŻNA\n"
+"WYGRAĆ PONOWNIE. KARTA PAMIĘCI ZACHOWA TO PO ZAPISANIU GRY."
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE SINGLE RACES' PLACES AND TIMES, BY DIFFICULTY. THE COURSES\n"
+"AND CARS THEIR WINS OPENED CLOSE AGAIN. ENTER TWICE ERASES."
+msgstr ""
+"MIEJSCA I CZASY POJEDYNCZYCH WYŚCIGÓW, WG POZIOMU TRUDNOŚCI. TRASY\n"
+"I SAMOCHODY ODBLOKOWANE ZWYCIĘSTWAMI ZNÓW SĄ ZABLOKOWANE.\n"
+"DWA RAZY ENTER KASUJE."
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE TIME TRIAL RANKINGS, BY COURSE: YOUR TIMES GO, THE GAME'S\n"
+"OWN THREE STAY. ENTER TWICE ERASES."
+msgstr ""
+"RANKINGI JAZDY NA CZAS, WG TRASY: TWOJE CZASY ZNIKAJĄ,\n"
+"TRZY CZASY GRY ZOSTAJĄ. DWA RAZY ENTER KASUJE."
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE LICENSE TESTS' MEDALS AND RANKINGS. THE EVENTS A LICENSE\n"
+"OPENED CLOSE AGAIN. ENTER TWICE ERASES."
+msgstr ""
+"MEDALE I RANKINGI TESTÓW LICENCYJNYCH. ZAWODY ODBLOKOWANE\n"
+"PRZEZ LICENCJĘ ZNÓW SĄ ZABLOKOWANE. DWA RAZY ENTER KASUJE."
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE RESULTS OF ITS EVENTS, AND A SUSPENDED CHAMPIONSHIP OF THEM.\n"
+"THEIR PRIZE CARS CAN BE WON AGAIN (THE ONES WON STAY).\n"
+"ENTER TWICE ERASES."
+msgstr ""
+"WYNIKI JEJ ZAWODÓW ORAZ WSTRZYMANE MISTRZOSTWA Z NICH.\n"
+"SAMOCHODY-NAGRODY MOŻNA WYGRAĆ PONOWNIE (WYGRANE ZOSTAJĄ).\n"
+"DWA RAZY ENTER KASUJE."
+
+#: src/platform/settings_menu.cpp
+msgid "THE FREE RUN RANKINGS, BY COURSE. ENTER TWICE ERASES."
+msgstr "RANKINGI JAZDY SWOBODNEJ, WG TRASY. DWA RAZY ENTER KASUJE."
+
+#: src/platform/settings_menu.cpp
+msgid "THE MACHINE TEST RANKINGS. ENTER TWICE ERASES."
+msgstr "RANKINGI TESTU MASZYNY. DWA RAZY ENTER KASUJE."
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"EVERY RESULT, RECORD AND LICENSE ABOVE. ENTER TWICE ERASES.\n"
+"THE GARAGE, MONEY, DAYS AND STATISTICS STAY.\n"
+"THE MEMORY CARD KEEPS IT ONCE THE GAME IS SAVED."
+msgstr ""
+"WSZYSTKIE WYNIKI, REKORDY I LICENCJE POWYŻEJ. DWA RAZY ENTER KASUJE.\n"
+"GARAŻ, PIENIĄDZE, DNI I STATYSTYKI ZOSTAJĄ.\n"
+"KARTA PAMIĘCI ZACHOWA TO PO ZAPISANIU GRY."
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"SAVE A RACE AND COME BACK TO IT: QUICK SAVE / RESUME KEEPS IT IN A\n"
+"FILE (EVEN AFTER THE GAME IS CLOSED), RACE REWIND IN MEMORY WHILE\n"
+"IT RUNS."
+msgstr ""
+"ZAPISZ WYŚCIG I WRÓĆ DO NIEGO: SZYBKI ZAPIS / WZNÓW TRZYMA GO W PLIKU\n"
+"(TAKŻE PO ZAMKNIĘCIU GRY), COFANIE WYŚCIGU W PAMIĘCI, GDY TRWA."
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"A GT MODE RACE OR CHAMPIONSHIP RACE KEPT IN ONE FILE WITH YOUR GAME\n"
+"AS IT IS THEN: COME BACK TO IT LATER, EVEN AFTER THE GAME IS CLOSED."
+msgstr ""
+"WYŚCIG TRYBU GT LUB MISTRZOSTW ZAPISANY W JEDNYM PLIKU Z TWOJĄ GRĄ\n"
+"W TYM STANIE: WRÓĆ DO NIEGO PÓŹNIEJ, NAWET PO ZAMKNIĘCIU GRY."
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"SAVES THE GAME STATE AT THIS MOMENT.\n"
+"ENTER TWICE TO SAVE."
+msgstr ""
+"ZAPISUJE STAN GRY W TEJ CHWILI.\n"
+"DWA RAZY ENTER, ABY ZAPISAĆ."
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"SAVES THE GAME STATE AT THIS MOMENT AND ALSO QUITS THE GAME.\n"
+"ENTER TWICE TO SAVE."
+msgstr ""
+"ZAPISUJE STAN GRY W TEJ CHWILI I DODATKOWO WYCHODZI Z GRY.\n"
+"DWA RAZY ENTER, ABY ZAPISAĆ."
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"RESUME FROM THE SAVED STATE.\n"
+"ENTER TWICE TO LOAD."
+msgstr ""
+"WZNAWIA OD ZAPISANEGO STANU.\n"
+"DWA RAZY ENTER, ABY WCZYTAĆ."
+
+#: src/platform/settings_menu.cpp
+msgid "DELETES THE QUICK SAVE. ENTER TWICE."
+msgstr "USUWA SZYBKI ZAPIS. DWA RAZY ENTER."
+
+#: src/platform/settings_menu.cpp
+msgid "WHEN THE QUICK SAVE WAS MADE (THIS PC'S DATE AND TIME)."
+msgstr "KIEDY WYKONANO SZYBKI ZAPIS (DATA I GODZINA TEGO PC)."
+
+#: src/platform/settings_menu.cpp
+msgid "REVERT BACK TO AN EARLIER POINT IN THE RACE."
+msgstr "WRACA DO WCZEŚNIEJSZEGO MOMENTU WYŚCIGU."
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"REWIND THE RACE BY THIS AMOUNT OF TIME.\n"
+"USE LEFT / RIGHT TO ADJUST THE REWIND AMOUNT"
+msgstr ""
+"COFA WYŚCIG O TEN CZAS.\n"
+"LEWO / PRAWO USTAWIA CZAS COFANIA"
+
+#: src/platform/settings_menu.cpp
+msgid "SAVES THIS MOMENT IN THE RACE. REWIND TO IT WITH THE HOTKEY"
+msgstr "ZAPISUJE TEN MOMENT WYŚCIGU. COFNIJ DO NIEGO SKRÓTEM KLAWISZOWYM"
+
+#: src/platform/settings_menu.cpp
+msgid "REWIND BACK TO THE SAVE POINT."
+msgstr "COFA DO PUNKTU ZAPISU."
 
 #: src/platform/settings_menu.cpp
 msgid "DISPLAY"
@@ -5210,6 +7083,22 @@ msgstr ""
 "POWYŻEJ 0 PATRZY NA AUTO Z GÓRY. ENTER: 0."
 
 #: src/platform/settings_menu.cpp
+msgid "LOOK AROUND"
+msgstr "ROZGLĄDANIE SIĘ"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE CAMERA CONTROLS LOOKING ROUND: CHASE, COCKPIT, CUSTOM.\n"
+"CINEMATIC: THE STICK TURNS THE VIEW SMOOTHLY,\n"
+"IT SWINGS BACK WHEN LET GO.\n"
+"QUICK: THE SAME, TWICE AS FAST."
+msgstr ""
+"ROZGLĄDANIE SIĘ STEROWANIEM KAMERĄ: ZA AUTEM, Z KOKPITU, WŁASNE.\n"
+"FILMOWE: GAŁKA PŁYNNIE OBRACA WIDOK,\n"
+"PO PUSZCZENIU WRACA.\n"
+"SZYBKIE: TO SAMO, DWA RAZY SZYBCIEJ."
+
+#: src/platform/settings_menu.cpp
 msgid "COCKPIT CAMERA"
 msgstr "KAMERA Z KOKPITU"
 
@@ -5344,6 +7233,124 @@ msgstr ""
 "OD NASTĘPNEGO WYŚCIGU LUB POWTÓRKI."
 
 #: src/platform/settings_menu.cpp
+msgid "START SIDE BY SIDE"
+msgstr "START OBOK SIEBIE"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"IN THE 2-PLAYER BATTLE BOTH PLAYERS START LEVEL:\n"
+"PLAYER 1 IS PLACED BESIDE PLAYER 2.\n"
+"NOT WITH A HANDICAP START. FROM THE NEXT RACE."
+msgstr ""
+"W POJEDYNKU 2 GRACZY OBAJ GRACZE STARTUJĄ NA RÓWNI:\n"
+"GRACZ 1 STAJE OBOK GRACZA 2.\n"
+"NIE PRZY STARCIE Z HANDICAPEM. OD NASTĘPNEGO WYŚCIGU."
+
+#: src/platform/settings_menu.cpp
+msgid "RACE TO 1ST PLACE"
+msgstr "WYŚCIG O 1. MIEJSCE"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"RACE ENDS IMMEDIATELY WHEN A PLAYER REACHES 1ST PLACE.\n"
+"NEEDS BOTS IN 2-PLAYER BATTLE (GAME > EXTRAS)."
+msgstr ""
+"WYŚCIG KOŃCZY SIĘ OD RAZU, GDY GRACZ OSIĄGNIE 1. MIEJSCE.\n"
+"WYMAGA BOTÓW W POJEDYNKU 2 GRACZY (GRA > DODATKI)."
+
+#: src/platform/settings_menu.cpp
+msgid "SCOREBOARD"
+msgstr "TABLICA WYNIKÓW"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"COUNTS EACH PLAYER'S WINS IN THE ARCADE'S 2-PLAYER BATTLE\n"
+"AND SHOWS THEM BETWEEN THE TWO SCREENS."
+msgstr ""
+"LICZY WYGRANE KAŻDEGO GRACZA W POJEDYNKU 2 GRACZY TRYBU ARCADE\n"
+"I POKAZUJE JE MIĘDZY DWOMA EKRANAMI."
+
+#: src/platform/settings_menu.cpp
+msgid "RESET SCORES"
+msgstr "ZERUJ WYNIKI"
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 1'S AND PLAYER 2'S WINS. ENTER TWICE: BOTH BACK TO 0."
+msgstr "WYGRANE GRACZA 1 I GRACZA 2. DWA RAZY ENTER: OBA NA 0."
+
+#: src/platform/settings_menu.cpp
+msgid "CO-OP"
+msgstr "KOOPERACJA"
+
+#: src/platform/settings_menu.cpp
+msgid "2-PLAYER CO-OP MODE SETTINGS"
+msgstr "USTAWIENIA TRYBU KOOPERACJI DLA 2 GRACZY"
+
+#: src/platform/settings_menu.cpp
+msgid "CO-OP MODE"
+msgstr "TRYB KOOPERACJI"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"PLAY SIMULATION MODE WITH A FRIEND\n"
+"TO EARN EXTRA CREDITS AND PRIZE CARS!"
+msgstr ""
+"GRAJ W TRYB SYMULACJI ZE ZNAJOMYM,\n"
+"ABY ZDOBYĆ DODATKOWE KREDYTY I SAMOCHODY W NAGRODĘ!"
+
+#: src/platform/settings_menu.cpp
+msgid "MENU SPLIT SCREEN"
+msgstr "PODZIELONY EKRAN MENU"
+
+#: src/platform/settings_menu.cpp
+msgid "SPLIT SCREEN LAYOUT FOR THE MENUS. SEPARATE FROM THE RACING SPLIT SCREEN LAYOUT"
+msgstr "UKŁAD PODZIELONEGO EKRANU MENU. OSOBNY OD UKŁADU W WYŚCIGU"
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 2'S TRANSMISSION"
+msgstr "SKRZYNIA BIEGÓW GRACZA 2"
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 2'S TRANSMISSION SETTING"
+msgstr "USTAWIENIE SKRZYNI BIEGÓW GRACZA 2"
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 2'S SHIFT BEHAVIOR"
+msgstr "PRZEŁĄCZANIE BIEGÓW GRACZA 2"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"PLAYER 2'S GEAR SHIFT BEHAVIOR. SAME AS PLAYER 1: GAME > EXTRAS >\n"
+"GEAR SHIFT BEHAVIOR. PLAYER 1 AND THE COMPUTER'S CARS KEEP THAT ONE.\n"
+"REALISTIC + CLUTCH NEEDS PLAYER 2'S TRANSMISSION ON MT.\n"
+"FROM THE NEXT RACE ENTERED."
+msgstr ""
+"PRZEŁĄCZANIE BIEGÓW GRACZA 2. JAK GRACZ 1: GRA > DODATKI >\n"
+"PRZEŁĄCZANIE BIEGÓW. GRACZ 1 I SAMOCHODY KOMPUTERA ZACHOWUJĄ TO USTAWIENIE.\n"
+"REALISTYCZNE + SPRZĘGŁO WYMAGA SKRZYNI BIEGÓW GRACZA 2 NA MT.\n"
+"OD NASTĘPNEGO WYŚCIGU."
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 2'S H-SHIFTER"
+msgstr "SKRZYNIA H GRACZA 2"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"PLAYER 2'S GEARS FROM THEIR H-SHIFTER'S GATES (THE LAUNCHER:\n"
+"CONTROLS, H-SHIFTER 2). FROM THE NEXT RACE ENTERED."
+msgstr ""
+"BIEGI GRACZA 2 Z POZYCJI JEGO SKRZYNI H (LAUNCHER: STEROWANIE,\n"
+"SKRZYNIA H 2). OD NASTĘPNEGO WYŚCIGU."
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 2'S MONEY"
+msgstr "PIENIĄDZE GRACZA 2"
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 2'S MONEY. THIS IS STORED INSIDE A SINGLE SAVE FILE."
+msgstr "PIENIĄDZE GRACZA 2. SĄ PRZECHOWYWANE W JEDNYM PLIKU ZAPISU."
+
+#: src/platform/settings_menu.cpp
 msgid "AUDIO"
 msgstr "DŹWIĘK"
 
@@ -5468,6 +7475,14 @@ msgid ""
 msgstr ""
 "UŻYWANE WYJŚCIE I JEGO OPÓŹNIENIE\n"
 "(WYJŚCIE + HARMONOGRAM)"
+
+#: src/platform/settings_menu.cpp
+msgid "SMOOTH SOUND"
+msgstr "PŁYNNY DŹWIĘK"
+
+#: src/platform/settings_menu.cpp
+msgid "SMOOTH TRANSITIONS OF VOLUME AND PITCH BETWEEN FRAMES. FIXES CRACKLING ENGINE SOUNDS."
+msgstr "PŁYNNE ZMIANY GŁOŚNOŚCI I WYSOKOŚCI DŹWIĘKU MIĘDZY KLATKAMI. USUWA TRZASKI SILNIKA."
 
 #: src/platform/settings_menu.cpp
 msgid "GAME"
@@ -5809,12 +7824,12 @@ msgstr "DODATKI"
 msgid ""
 "THE COURSES SCALED: THEIR MODELS, ROAD, CAMERAS...\n"
 "THE CARS KEEP THEIR SIZE.\n"
-"RANDOM PRIZE CARS. RANDOM COURSES. CAR MULTIPLIERS.\n"
+"RANDOM PRIZE CARS. RANDOM COURSES. CAR MODIFIERS.\n"
 "SURFACE GRIP AND RESISTANCE. THE REV CUT BEHAVIOR. THE GEAR SHIFT BEHAVIOR."
 msgstr ""
 "SKALOWANIE TRAS: ICH MODELE, DROGA, KAMERY...\n"
 "AUTA ZACHOWUJĄ ROZMIAR.\n"
-"LOSOWE AUTA-NAGRODY. LOSOWE TRASY. MNOŻNIKI AUT.\n"
+"LOSOWE AUTA-NAGRODY. LOSOWE TRASY. MODYFIKATORY AUT.\n"
 "PRZYCZEPNOŚĆ I OPÓR NAWIERZCHNI. ODCIĘCIE OBROTÓW. PRZEŁĄCZANIE BIEGÓW."
 
 #: src/platform/settings_menu.cpp
@@ -5868,6 +7883,18 @@ msgid "THE PRIZE CARS ARE DRAWN FROM ALL CARS IN THE GAME'S DATABASE."
 msgstr "AUTA-NAGRODY SĄ LOSOWANE ZE WSZYSTKICH AUT W BAZIE DANYCH GRY."
 
 #: src/platform/settings_menu.cpp
+msgid "EXCLUDE SAMPLE CARS"
+msgstr "POMIŃ AUTA PRZYKŁADOWE"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE RANDOMIZER NEVER GIVES THE DATABASE'S SAMPLE CARS\n"
+"(SAMPLE001 - SAMPLE010)."
+msgstr ""
+"LOSOWANIE NIGDY NIE DAJE AUT PRZYKŁADOWYCH Z BAZY DANYCH\n"
+"(SAMPLE001 - SAMPLE010)."
+
+#: src/platform/settings_menu.cpp
 msgid "COURSE RANDOMIZER"
 msgstr "LOSOWE TRASY"
 
@@ -5915,6 +7942,22 @@ msgstr "AUTA W WYŚCIGU"
 
 #: src/platform/settings_menu.cpp
 msgid ""
+"ORIGINAL: THE GAME'S OWN (6; RALLY 2, WET COURSES 4).\n"
+"CUSTOM: YOUR OWN NUMBER OF CARS, 2 - 32.\n"
+"CUSTOM (EXTENDED): YOUR OWN NUMBER OF CARS, 2 - 99.\n"
+"FROM THE NEXT RACE ENTERED."
+msgstr ""
+"ORYGINALNE: JAK W GRZE (6; RAJD 2, MOKRE TRASY 4).\n"
+"WŁASNE: WŁASNA LICZBA AUT, 2 - 32.\n"
+"WŁASNE (ROZSZERZONE): WŁASNA LICZBA AUT, 2 - 99.\n"
+"OD NASTĘPNEGO WYŚCIGU."
+
+#: src/platform/settings_menu.cpp
+msgid "NUMBER OF CARS"
+msgstr "LICZBA AUT"
+
+#: src/platform/settings_menu.cpp
+msgid ""
 "THE AMOUNT OF CARS IN A RACE.\n"
 " IF A RACE HAS A LIMIT, IT WILL NEED TO BE OVERRIDDEN WITH THE SETTING BELOW."
 msgstr ""
@@ -5922,12 +7965,56 @@ msgstr ""
 " JEŚLI WYŚCIG MA LIMIT, TRZEBA GO POMINĄĆ USTAWIENIEM PONIŻEJ."
 
 #: src/platform/settings_menu.cpp
-msgid "  OVERRIDE RACE LIMITS"
-msgstr "  POMIŃ LIMITY WYŚCIGÓW"
+msgid "OVERRIDE RACE LIMITS"
+msgstr "POMIŃ LIMITY WYŚCIGÓW"
 
 #: src/platform/settings_menu.cpp
 msgid "RALLY AND WET COURSES CAN HAVE MORE CARS TOO."
 msgstr "TRASY RAJDOWE I MOKRE TEŻ MOGĄ MIEĆ WIĘCEJ AUT."
+
+#: src/platform/settings_menu.cpp
+msgid "PRIORITIZE CAR VARIETY"
+msgstr "PRIORYTET RÓŻNORODNOŚCI AUT"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"OPPONENTS ARE PICKED FOR VARIETY: CARS NOT IN THE RACE YET FIRST\n"
+"(YOUR CAR COUNTS), THEN COLORS NOT USED YET, THEN AS FEW REPEATS\n"
+"AS POSSIBLE. AN EVENT'S FIXED COLORS STAY.\n"
+"FROM THE NEXT RACE ENTERED."
+msgstr ""
+"RYWALE SĄ WYBIERANI DLA RÓŻNORODNOŚCI: NAJPIERW AUTA, KTÓRYCH JESZCZE\n"
+"NIE MA W WYŚCIGU (TWOJE SIĘ LICZY), POTEM NIEUŻYTE KOLORY, POTEM JAK\n"
+"NAJMNIEJ POWTÓRZEŃ. STAŁE KOLORY Z WYDARZENIA ZOSTAJĄ.\n"
+"OD NASTĘPNEGO WYŚCIGU."
+
+#: src/platform/settings_menu.cpp
+msgid "BOTS IN 2-PLAYER BATTLE"
+msgstr "BOTY W POJEDYNKU 2 GRACZY"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"COMPUTER CARS JOIN THE ARCADE'S 2-PLAYER BATTLE.\n"
+"THE FIELD IS AN ARCADE RACE'S: 6 CARS, OR CARS IN A RACE'S NUMBER.\n"
+"FROM THE NEXT BATTLE ENTERED."
+msgstr ""
+"AUTA KOMPUTERA DOŁĄCZAJĄ DO POJEDYNKU 2 GRACZY TRYBU ARCADE.\n"
+"STAWKA JAK W WYŚCIGU ARCADE: 6 AUT LUB LICZBA Z AUTA W WYŚCIGU.\n"
+"OD NASTĘPNEGO POJEDYNKU."
+
+#: src/platform/settings_menu.cpp
+msgid "ALLOW QUALIFY"
+msgstr "ZEZWÓL NA KWALIFIKACJE"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"ORIGINAL: NO QUALIFY ON DIRT COURSES, AS THE GAME HAS IT.\n"
+"ALWAYS: QUALIFY ON EVERY COURSE.\n"
+"A COURSE WITHOUT A PIT LANE STARTS YOU AT THE START LINE."
+msgstr ""
+"ORYGINALNE: BEZ KWALIFIKACJI NA TRASACH SZUTROWYCH, JAK W GRZE.\n"
+"ZAWSZE: KWALIFIKACJE NA KAŻDEJ TRASIE.\n"
+"BEZ ALEI SERWISOWEJ START Z LINII STARTU."
 
 #: src/platform/settings_menu.cpp
 msgid "REV CUT BEHAVIOR"
@@ -5980,12 +8067,16 @@ msgstr ""
 "OD NASTĘPNEGO WYŚCIGU."
 
 #: src/platform/settings_menu.cpp
-msgid "CAR MULTIPLIERS"
-msgstr "MNOŻNIKI AUT"
+msgid "CAR MODIFIERS"
+msgstr "MODYFIKATORY AUT"
 
 #: src/platform/settings_menu.cpp
-msgid "THE CARS' TIRE WEAR, POWER AND GRIP."
-msgstr "ZUŻYCIE OPON, MOC I PRZYCZEPNOŚĆ AUT."
+msgid ""
+"THE CARS' TIRE WEAR, POWER AND GRIP.\n"
+"THEIR DOWNFORCE. THE RUBBERBANDING."
+msgstr ""
+"ZUŻYCIE OPON, MOC I PRZYCZEPNOŚĆ AUT.\n"
+"ICH DOCISK. EFEKT GUMKI."
 
 #: src/platform/settings_menu.cpp
 msgid "TIRE WEAR (PLAYER)"
@@ -6034,6 +8125,97 @@ msgid ""
 msgstr ""
 "PRZYCZEPNOŚĆ OPON; KOMPUTER POKONUJE ZAKRĘTY\n"
 "ZGODNIE Z TĄ PRZYCZEPNOŚCIĄ. ENTER: 100%."
+
+#: src/platform/settings_menu.cpp
+msgid "DOWNFORCE (PLAYER)"
+msgstr "DOCISK (GRACZ)"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"ADDED TO THE CAR'S FRONT AND REAR DOWNFORCE (THE CAR SETTINGS' VALUES:\n"
+"MOST ROAD CARS 0.12 - 0.60, FIXED; RACING CARS UP TO 1.00 / 1.50).\n"
+"NEVER BELOW 0.00. MORE DOWNFORCE, MORE DRAG. ENTER: 0.00.\n"
+"FROM THE NEXT RACE ENTERED."
+msgstr ""
+"DODAWANY DO PRZEDNIEGO I TYLNEGO DOCISKU AUTA (WARTOŚCI USTAWIEŃ AUTA:\n"
+"WIĘKSZOŚĆ AUT DROGOWYCH 0.12 - 0.60, STAŁY; AUTA WYŚCIGOWE DO 1.00 / 1.50).\n"
+"NIGDY PONIŻEJ 0.00. WIĘCEJ DOCISKU, WIĘKSZY OPÓR. ENTER: 0.00.\n"
+"OD NASTĘPNEGO WYŚCIGU."
+
+#: src/platform/settings_menu.cpp
+msgid "DOWNFORCE (ENEMIES)"
+msgstr "DOCISK (RYWALE)"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE SAME FOR THE COMPUTER'S CARS; THEY DRIVE THE CORNERS\n"
+"AT THE DOWNFORCE THEY HAVE. ENTER: 0.00. FROM THE NEXT RACE ENTERED."
+msgstr ""
+"TO SAMO DLA AUT KOMPUTERA; POKONUJĄ ZAKRĘTY\n"
+"ZGODNIE ZE SWOIM DOCISKIEM. ENTER: 0.00. OD NASTĘPNEGO WYŚCIGU."
+
+#: src/platform/settings_menu.cpp
+msgid "RUBBERBANDING"
+msgstr "EFEKT GUMKI"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE CARS AHEAD OF YOU ARE SLOWED AND THE CARS BEHIND SPED UP.\n"
+"DEFAULT: BY EACH RACE'S OWN AMOUNTS (THE EVENT DATABASE: BOOST, SLOW,\n"
+"TIME SCALE). CUSTOM: BY THE AMOUNTS BELOW IN EVERY RACE THAT HAS IT.\n"
+"OFF: NONE OF IT, EVERY CAR AT ITS OWN PACE. FROM THE NEXT RACE ENTERED."
+msgstr ""
+"AUTA PRZED TOBĄ SĄ SPOWALNIANE, A AUTA ZA TOBĄ PRZYSPIESZANE.\n"
+"DOMYŚLNE: O WARTOŚCI KAŻDEGO WYŚCIGU (BAZA EVENT: PRZYSPIESZENIE,\n"
+"SPOWOLNIENIE, SKALA CZASU). WŁASNE: O WARTOŚCI PONIŻEJ W KAŻDYM WYŚCIGU,\n"
+"KTÓRY TO MA. WYŁ.: NIC Z TEGO, KAŻDE AUTO WE WŁASNYM TEMPIE.\n"
+"OD NASTĘPNEGO WYŚCIGU."
+
+#: src/platform/settings_menu.cpp
+msgid "BOOST"
+msgstr "PRZYSPIESZENIE"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE CARS BEHIND YOU ARE SPED UP BY UP TO THIS % - THE EVENT DATABASE'S\n"
+"SLOW ENEMY BOOST MAX (THE GAME'S RACES: 0 - 20, MOSTLY 10). MORE THE\n"
+"FURTHER BEHIND, BY THE RACE'S DISTANCES (NONE: FROM 40 M, FULL AT 100 M).\n"
+"0: NONE. ENTER: 10."
+msgstr ""
+"AUTA ZA TOBĄ SĄ PRZYSPIESZANE O MAKSYMALNIE TEN % - SLOW ENEMY BOOST MAX\n"
+"BAZY EVENT (WYŚCIGI GRY: 0 - 20, ZWYKLE 10). TYM MOCNIEJ, IM DALEJ Z TYŁU,\n"
+"WEDŁUG DYSTANSÓW WYŚCIGU (BEZ NICH: OD 40 M, W PEŁNI PRZY 100 M).\n"
+"0: BRAK. ENTER: 10."
+
+#: src/platform/settings_menu.cpp
+msgid "SLOW"
+msgstr "SPOWOLNIENIE"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE CARS AHEAD OF YOU ARE SLOWED BY UP TO THIS % - THE EVENT DATABASE'S\n"
+"FAST ENEMY RESTRAIN MAX (THE GAME'S RACES: 0 - 30, MOSTLY 20). MORE THE\n"
+"FURTHER AHEAD, BY THE RACE'S DISTANCES (NONE: FROM 40 M, FULL AT 100 M).\n"
+"0: NONE. ENTER: 20."
+msgstr ""
+"AUTA PRZED TOBĄ SĄ SPOWALNIANE O MAKSYMALNIE TEN % - FAST ENEMY RESTRAIN\n"
+"MAX BAZY EVENT (WYŚCIGI GRY: 0 - 30, ZWYKLE 20). TYM MOCNIEJ, IM DALEJ Z\n"
+"PRZODU, WEDŁUG DYSTANSÓW WYŚCIGU (BEZ NICH: OD 40 M, W PEŁNI PRZY 100 M).\n"
+"0: BRAK. ENTER: 20."
+
+#: src/platform/settings_menu.cpp
+msgid "TIME SCALE"
+msgstr "SKALA CZASU"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE OTHER CARS' PACE - THE EVENT DATABASE'S ENEMY DT MASTER VOLUME:\n"
+"100 THE NORMAL PACE (EVERY RACE OF THE GAME HAS 100). 10 - 200.\n"
+"ENTER: 100."
+msgstr ""
+"TEMPO POZOSTAŁYCH AUT - ENEMY DT MASTER VOLUME BAZY EVENT:\n"
+"100 TO NORMALNE TEMPO (KAŻDY WYŚCIG GRY MA 100). 10 - 200.\n"
+"ENTER: 100."
 
 #: src/platform/settings_menu.cpp
 msgid "SURFACE GRIP"
@@ -6098,6 +8280,142 @@ msgstr ""
 "CO SPOWALNIA AUTA NA KAŻDEJ NAWIERZCHNI (OPÓR TOCZENIA,\n"
 "0.00 .. 327.67). WARTOŚCI GRY: DROGA 0.10, TRAWA 0.20, ŻWIR 0.30,\n"
 "SZUTER 0.20, PIASEK 25.50. KAŻDE AUTO. OD NASTĘPNEGO WYŚCIGU."
+
+#: src/platform/settings_menu.cpp
+msgid "PROGRESS"
+msgstr "POSTĘPY"
+
+#: src/platform/settings_menu.cpp
+msgid "ARCADE"
+msgstr "ARCADE"
+
+#: src/platform/settings_menu.cpp
+msgid "ALL OF THEM"
+msgstr "WSZYSTKIE"
+
+#: src/platform/settings_menu.cpp
+msgid "EASY"
+msgstr "ŁATWY"
+
+#: src/platform/settings_menu.cpp
+msgid "HARD"
+msgstr "TRUDNY"
+
+#: src/platform/settings_menu.cpp
+msgid "PROFESSIONAL"
+msgstr "PROFESJONALNY"
+
+#: src/platform/settings_menu.cpp
+msgid "TIME TRIAL"
+msgstr "JAZDA NA CZAS"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSES"
+msgstr "LICENCJE"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSE B"
+msgstr "LICENCJA B"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSE A"
+msgstr "LICENCJA A"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSE IB"
+msgstr "LICENCJA IB"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSE IA"
+msgstr "LICENCJA IA"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSE S"
+msgstr "LICENCJA S"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSE R"
+msgstr "LICENCJA R"
+
+#: src/platform/settings_menu.cpp
+msgid "BEGINNER LEAGUE"
+msgstr "LIGA POCZĄTKUJĄCYCH"
+
+#: src/platform/settings_menu.cpp
+msgid "AMATEUR LEAGUE"
+msgstr "LIGA AMATORSKA"
+
+#: src/platform/settings_menu.cpp
+msgid "PROFESSIONAL LEAGUE"
+msgstr "LIGA PROFESJONALNA"
+
+#: src/platform/settings_menu.cpp
+msgid "RALLY EVENTS"
+msgstr "ZAWODY RAJDOWE"
+
+#: src/platform/settings_menu.cpp
+msgid "ENDURANCE RACES"
+msgstr "WYŚCIGI DŁUGODYSTANSOWE"
+
+#: src/platform/settings_menu.cpp
+msgid "FREE RUN"
+msgstr "JAZDA SWOBODNA"
+
+#: src/platform/settings_menu.cpp
+msgid "MACHINE TEST"
+msgstr "TEST MASZYNY"
+
+#: src/platform/settings_menu.cpp
+msgid "MAX SPEED"
+msgstr "PRĘDKOŚĆ MAKS."
+
+#: src/platform/settings_menu.cpp
+msgid "ALL PROGRESS"
+msgstr "CAŁE POSTĘPY"
+
+#: src/platform/settings_menu.cpp
+msgid "GAME STATE"
+msgstr "STAN GRY"
+
+#: src/platform/settings_menu.cpp
+msgid "QUICK SAVE / RESUME"
+msgstr "SZYBKI ZAPIS / WZNÓW"
+
+#: src/platform/settings_menu.cpp
+msgid "QUICK SAVE"
+msgstr "SZYBKI ZAPIS"
+
+#: src/platform/settings_menu.cpp
+msgid "SAVE AND QUIT"
+msgstr "ZAPISZ I WYJDŹ"
+
+#: src/platform/settings_menu.cpp
+msgid "RESUME"
+msgstr "WZNÓW"
+
+#: src/platform/settings_menu.cpp
+msgid "SAVED ON"
+msgstr "ZAPISANO"
+
+#: src/platform/settings_menu.cpp
+msgid "DELETE QUICK SAVE"
+msgstr "USUŃ SZYBKI ZAPIS"
+
+#: src/platform/settings_menu.cpp
+msgid "RACE REWIND"
+msgstr "COFANIE WYŚCIGU"
+
+#: src/platform/settings_menu.cpp
+msgid "REWIND"
+msgstr "COFNIJ"
+
+#: src/platform/settings_menu.cpp
+msgid "SAVE POINT"
+msgstr "PUNKT ZAPISU"
+
+#: src/platform/settings_menu.cpp
+msgid "BACK TO SAVE POINT"
+msgstr "WRÓĆ DO PUNKTU ZAPISU"
 
 #: src/platform/settings_menu.cpp
 msgid "ADDITIONAL GAME RULES"
@@ -6496,10 +8814,6 @@ msgstr ""
 "NIEZAPISANE POSTĘPY ZOSTANĄ UTRACONE."
 
 #: src/platform/system_menu.cpp
-msgid "EXIT"
-msgstr "WYJDŹ"
-
-#: src/platform/system_menu.cpp
 msgid ""
 "CLOSES THE GAME.\n"
 "WHAT IS NOT SAVED IS LOST."
@@ -6670,6 +8984,196 @@ msgstr "GÓRA / DÓŁ  LEWO / PRAWO  %s%sESC ZAMKNIJ"
 #: src/platform/texture_menu.cpp
 msgid "TEXTURES"
 msgstr "TEKSTURY"
+
+#~ msgid ""
+#~ "HOW MUCH THE CARS BEHIND YOU ARE SPED UP: % OF THE RACE'S OWN\n"
+#~ "(THE GAME'S RACES: UP TO 20% PER CAR). SCALED, NO CAR GOES OVER\n"
+#~ "TWICE ITS PACE. 0%: NONE. ENTER: 100%."
+#~ msgstr ""
+#~ "JAK BARDZO AUTA ZA TOBĄ SĄ PRZYSPIESZANE: % WARTOŚCI WYŚCIGU\n"
+#~ "(WYŚCIGI GRY: DO 20% NA AUTO). PRZY ZMIANIE ŻADNE AUTO NIE PRZEKRACZA\n"
+#~ "DWUKROTNOŚCI SWOJEGO TEMPA. 0%: BRAK. ENTER: 100%."
+
+#~ msgid ""
+#~ "HOW MUCH THE CARS AHEAD OF YOU ARE SLOWED: % OF THE RACE'S OWN\n"
+#~ "(THE GAME'S RACES: UP TO 30% PER CAR). SCALED, NO CAR GOES UNDER\n"
+#~ "A TENTH OF ITS PACE. 0%: NONE. ENTER: 100%."
+#~ msgstr ""
+#~ "JAK BARDZO AUTA PRZED TOBĄ SĄ SPOWALNIANE: % WARTOŚCI WYŚCIGU\n"
+#~ "(WYŚCIGI GRY: DO 30% NA AUTO). PRZY ZMIANIE ŻADNE AUTO NIE SCHODZI\n"
+#~ "PONIŻEJ JEDNEJ DZIESIĄTEJ SWOJEGO TEMPA. 0%: BRAK. ENTER: 100%."
+
+#~ msgid ""
+#~ "THE RACE'S TIME SCALE FOR THE OTHER CARS: % OF ITS DIFFERENCE FROM 100%.\n"
+#~ "EVERY RACE OF THE GAME HAS 100% (NONE): ONLY A MODDED EVENT'S CHANGES.\n"
+#~ "0%: NONE. ENTER: 100%."
+#~ msgstr ""
+#~ "SKALA CZASU WYŚCIGU DLA POZOSTAŁYCH AUT: % JEJ RÓŻNICY OD 100%.\n"
+#~ "KAŻDY WYŚCIG GRY MA 100% (BRAK): TYLKO ZMIANY ZMODYFIKOWANEGO EVENTU.\n"
+#~ "0%: BRAK. ENTER: 100%."
+
+#~ msgid "Make dealer.png"
+#~ msgstr "Utwórz dealer.png"
+
+#~ msgid "Every figure of the dealer picture's cars, as the game draws them. Drag the logo or a car in the picture to move it; the mouse wheel over it sizes the car. A change makes the add-on's style Custom (kept while the Mods window is open); Make dealer.png writes it."
+#~ msgstr "Każda wartość samochodów na obrazie dealera, tak jak rysuje je gra. Przeciągnij logo lub samochód na obrazie, aby go przesunąć; kółko myszy nad obrazem zmienia rozmiar samochodu. Zmiana ustawia styl add-onu na Własny (zachowany, dopóki okno Mody jest otwarte); Utwórz dealer.png go zapisuje."
+
+#~ msgid "%d, %d (addon.txt's own)"
+#~ msgstr "%d, %d (z addon.txt)"
+
+#~ msgid "This engine's add-on cars (its car_addons folder). Ticked: switched on - the game adds the car at its next start. The pictures of the selected one are drawn by the game itself, in the styles of the discs' own."
+#~ msgstr "Samochody add-on tego silnika (jego folder car_addons). Zaznaczony: włączony - gra doda samochód przy następnym uruchomieniu. Obrazy wybranego rysuje sama gra, w stylach obrazów z płyt."
+
+#~ msgid "Second car's color:"
+#~ msgstr "Kolor drugiego samochodu:"
+
+#~ msgid "Logo's place:"
+#~ msgstr "Położenie logo:"
+
+#~ msgid "%d x %d (the game's own)"
+#~ msgstr "%d x %d (rozmiar z gry)"
+
+#~ msgid "This engine's dealer add-ons (its dealer_addons folder): regions of the dealers' first screen, dealers of a region (maker), sub-tuners of the tune shop (subtuner). Ticked: switched on - the game shows it at its next start. An add-on car's addon.txt names its dealer (Dealer) and its sub-tuner (Tuner)."
+#~ msgstr "Dealerzy add-on tego silnika (jego folder dealer_addons): regiony pierwszego ekranu dealerów, dealerzy regionu (maker), pod-tunerzy warsztatu tuningowego (subtuner). Zaznaczony: włączony - gra pokaże go przy następnym uruchomieniu. addon.txt samochodu add-on podaje jego dealera (Dealer) i pod-tunera (Tuner)."
+
+#~ msgid "Left car's wheels:"
+#~ msgstr "Koła lewego samochodu:"
+
+#~ msgid "Right car's wheels:"
+#~ msgstr "Koła prawego samochodu:"
+
+#~ msgid "This engine's modscripts (its modscripts folder). Ticked: switched on - the game builds them into its databases at its next start, in this order; where two change the same value, the later one's."
+#~ msgstr "Modscripty tego silnika (jego folder modscripts). Zaznaczony: włączony - gra wbudowuje je w swoje bazy danych przy następnym uruchomieniu, w tej kolejności; gdy dwa zmieniają tę samą wartość, liczy się późniejszy."
+
+#~ msgid "Pictures there: %d"
+#~ msgstr "Obrazów w folderze: %d"
+
+#~ msgid "The game's pictures of its cars, drawn again by the game itself from the cars' models at a size of your choice. With the folders beside gt3pc_engine.ini, the licence centre shows car_thumbs' pictures in place of the discs' own, the dealers and the arcade mode car_mini's, the dealers' car pages car_dealerbg's (at the game's next start). A picture that is there at the size asked for (a dealer picture: with the same settings) is left as it is."
+#~ msgstr "Obrazy samochodów gry, narysowane na nowo przez samą grę z modeli samochodów w wybranym przez Ciebie rozmiarze. Gdy foldery leżą obok gt3pc_engine.ini, centrum licencji pokazuje obrazy z car_thumbs zamiast obrazów z płyt, dealerzy i tryb Arcade obrazy z car_mini, a strony samochodów u dealerów obrazy z car_dealerbg (od następnego uruchomienia gry). Obraz, który już jest w żądanym rozmiarze (obraz dealera: z tymi samymi ustawieniami), zostaje bez zmian."
+
+#~ msgid "Draw again the pictures that are there"
+#~ msgstr "Narysuj ponownie obrazy, które już są"
+
+#~ msgid ""
+#~ "ENTER: THE RACE AS IT WAS WHEN THIS MENU OPENED, AND YOUR GAME, INTO\n"
+#~ "THE QUICK SAVE. ENTER TWICE WHEN ONE IS THERE: IT REPLACES IT."
+#~ msgstr ""
+#~ "ENTER: WYŚCIG Z CHWILI OTWARCIA TEGO MENU ORAZ TWOJA GRA DO SZYBKIEGO\n"
+#~ "ZAPISU. DWA RAZY ENTER, GDY JUŻ JAKIŚ JEST: ZASTĘPUJE GO."
+
+#~ msgid "THE QUICK SAVE (ABOVE), THEN THE GAME CLOSES. ENTER TWICE."
+#~ msgstr "SZYBKI ZAPIS (POWYŻEJ), POTEM GRA SIĘ ZAMYKA. DWA RAZY ENTER."
+
+#~ msgid ""
+#~ "THE GAME STARTS AGAIN AND GOES ON WITH THE SAVED RACE, PAUSED, WITH\n"
+#~ "YOUR GAME AS IT WAS AT THE SAVE: WHAT WAS PLAYED SINCE AND NOT SAVED\n"
+#~ "ON A MEMORY CARD IS LOST. ENTER TWICE. THE FILE STAYS."
+#~ msgstr ""
+#~ "GRA URUCHAMIA SIĘ PONOWNIE I KONTYNUUJE ZAPISANY WYŚCIG, WSTRZYMANY,\n"
+#~ "Z TWOJĄ GRĄ Z CHWILI ZAPISU: TO, CO ROZEGRANO OD TEGO CZASU I NIE\n"
+#~ "ZAPISANO NA KARCIE PAMIĘCI, PRZEPADA. DWA RAZY ENTER. PLIK ZOSTAJE."
+
+#~ msgid ""
+#~ "BACK IN THE RACE BEING DRIVEN (IN MEMORY, NOT SAVED): A FEW SECONDS,\n"
+#~ "OR TO A SAVE POINT. THE RACE THEN WAITS IN ITS PAUSE MENU. A REPLAY\n"
+#~ "SHOWS THE RACE AS IT WENT ON. NOT ONCE YOUR CAR HAS FINISHED."
+#~ msgstr ""
+#~ "COFNIĘCIE W TRWAJĄCYM WYŚCIGU (W PAMIĘCI, BEZ ZAPISU): O KILKA SEKUND\n"
+#~ "LUB DO PUNKTU ZAPISU. WYŚCIG CZEKA POTEM W SWOIM MENU PAUZY. POWTÓRKA\n"
+#~ "POKAZUJE WYŚCIG TAK, JAK SIĘ POTOCZYŁ. NIE PO TWOIM DOJECHANIU DO METY."
+
+#~ msgid ""
+#~ "LEFT / RIGHT: HOW FAR. ENTER: THAT FAR BACK FROM WHEN THIS MENU\n"
+#~ "OPENED (THE RACE'S LAST MINUTE IS KEPT)."
+#~ msgstr ""
+#~ "LEWO / PRAWO: JAK DALEKO. ENTER: TYLE WSTECZ OD OTWARCIA TEGO MENU\n"
+#~ "(PAMIĘTANA JEST OSTATNIA MINUTA WYŚCIGU)."
+
+#~ msgid ""
+#~ "ENTER: KEEPS THE RACE AS IT WAS WHEN THIS MENU OPENED (ONE POINT,\n"
+#~ "A NEW ONE REPLACES IT, UNTIL THE RACE ENDS). ITS HOTKEY (IN BRACKETS)\n"
+#~ "KEEPS IT AS IT IS WHILE YOU DRIVE."
+#~ msgstr ""
+#~ "ENTER: ZAPAMIĘTUJE WYŚCIG Z CHWILI OTWARCIA TEGO MENU (JEDEN PUNKT,\n"
+#~ "NOWY GO ZASTĘPUJE, DO KOŃCA WYŚCIGU). JEGO SKRÓT (W NAWIASIE)\n"
+#~ "ZAPAMIĘTUJE GO TAKIM, JAKI JEST W TRAKCIE JAZDY."
+
+#~ msgid ""
+#~ "ENTER: THE RACE GOES BACK TO THE SAVE POINT, THEN WAITS IN ITS PAUSE\n"
+#~ "MENU. ITS HOTKEY (IN BRACKETS): BACK, AND DRIVING ON AT ONCE."
+#~ msgstr ""
+#~ "ENTER: WYŚCIG WRACA DO PUNKTU ZAPISU, POTEM CZEKA W SWOIM MENU PAUZY.\n"
+#~ "JEGO SKRÓT (W NAWIASIE): POWRÓT I OD RAZU DALSZA JAZDA."
+
+#~ msgid ""
+#~ "2 PLAYERS IN THE SIMULATION MODE, IN SPLIT SCREEN: ONE GARAGE, ONE\n"
+#~ "PROGRESS, EACH PLAYER'S OWN MONEY. PLAYER 2'S IS KEPT BESIDE EACH SAVE."
+#~ msgstr ""
+#~ "2 GRACZY W TRYBIE SYMULACJI, NA PODZIELONYM EKRANIE: JEDEN GARAŻ,\n"
+#~ "JEDEN POSTĘP, WŁASNE PIENIĄDZE KAŻDEGO GRACZA. PIENIĄDZE GRACZA 2\n"
+#~ "SĄ ZAPISYWANE OBOK KAŻDEGO ZAPISU."
+
+#~ msgid ""
+#~ "ON: THE SIMULATION MODE FOR 2 PLAYERS, EACH WITH A MENU OF THEIR OWN\n"
+#~ "(PLAYER 2: PAD 2), LAID OUT AS SPLIT SCREEN > SPLIT SCREEN. TAKES\n"
+#~ "EFFECT WHEN THE SIMULATION MODE IS ENTERED FROM THE MAIN MENU."
+#~ msgstr ""
+#~ "WŁ.: TRYB SYMULACJI DLA 2 GRACZY, KAŻDY Z WŁASNYM MENU (GRACZ 2:\n"
+#~ "PAD 2), UŁOŻONE JAK PODZIELONY EKRAN > PODZIELONY EKRAN. DZIAŁA PO\n"
+#~ "WEJŚCIU DO TRYBU SYMULACJI Z MENU GŁÓWNEGO."
+
+#~ msgid ""
+#~ "THE CO-OP MENUS' SPLIT, APART FROM THE RACES' (SPLIT SCREEN >\n"
+#~ "SPLIT SCREEN). HORIZONTAL: ONE MENU ABOVE THE OTHER.\n"
+#~ "VERTICAL: SIDE BY SIDE.\n"
+#~ "TWO MONITORS: PLAYER 2'S MENU ON A SECOND MONITOR."
+#~ msgstr ""
+#~ "PODZIAŁ EKRANU MENU W KOOPERACJI, NIEZALEŻNY OD WYŚCIGÓW\n"
+#~ "(PODZIELONY EKRAN > PODZIELONY EKRAN). POZIOMO: JEDNO MENU NAD DRUGIM.\n"
+#~ "PIONOWO: OBOK SIEBIE.\n"
+#~ "DWA MONITORY: MENU GRACZA 2 NA DRUGIM MONITORZE."
+
+#~ msgid ""
+#~ "PLAYER 2'S GEARBOX IN CO-OP RACES: AT (AUTOMATIC) OR MT (MANUAL).\n"
+#~ "PLAYER 1'S IS THE GAME'S OWN OPTION. FROM THE NEXT RACE."
+#~ msgstr ""
+#~ "SKRZYNIA BIEGÓW GRACZA 2 W WYŚCIGACH KOOPERACJI: AT (AUTOMATYCZNA)\n"
+#~ "LUB MT (MANUALNA). GRACZ 1 UŻYWA OPCJI GRY. OD NASTĘPNEGO WYŚCIGU."
+
+#~ msgid ""
+#~ "PLAYER 2'S OWN MONEY. MONEY EARNED IS BOTH PLAYERS': EVERY PRIZE AND\n"
+#~ "EVERY CAR SALE OF PLAYER 1 IN SINGLE PLAYER GOES TO PLAYER 2 TOO.\n"
+#~ "KEPT IN A FILE BESIDE EACH SAVE (A SAVE WITHOUT ONE: PLAYER 1'S)."
+#~ msgstr ""
+#~ "WŁASNE PIENIĄDZE GRACZA 2. ZAROBIONE PIENIĄDZE SĄ OBU GRACZY: KAŻDA\n"
+#~ "NAGRODA I KAŻDA SPRZEDAŻ AUTA GRACZA 1 W TRYBIE JEDNEGO GRACZA TRAFIA\n"
+#~ "TEŻ DO GRACZA 2. W PLIKU OBOK KAŻDEGO ZAPISU (BEZ NIEGO: JAK GRACZ 1)."
+
+#~ msgid ""
+#~ "ON: A SOUND'S VOLUME AND PITCH MOVE SMOOTHLY\n"
+#~ "FROM ONE FRAME'S VALUE TO THE NEXT.\n"
+#~ "OFF: IN STEPS ONCE A FRAME, AS THE PS2:\n"
+#~ "AN ENGINE CRACKLES WHEN ITS REVS MOVE FAST."
+#~ msgstr ""
+#~ "WŁ.: GŁOŚNOŚĆ I WYSOKOŚĆ DŹWIĘKU ZMIENIAJĄ SIĘ PŁYNNIE\n"
+#~ "OD WARTOŚCI JEDNEJ KLATKI DO NASTĘPNEJ.\n"
+#~ "WYŁ.: SKOKOWO, RAZ NA KLATKĘ, JAK NA PS2:\n"
+#~ "SILNIK TRZESZCZY, GDY OBROTY SZYBKO SIĘ ZMIENIAJĄ."
+
+#~ msgid "T&ools..."
+#~ msgstr "&Narzędzia..."
+
+#~ msgid "PLAYER %d IS IN THE GARAGE."
+#~ msgstr "GRACZ %d JEST W GARAŻU."
+
+#~ msgid "ENTER: THE RACE GOES BACK TO THE SAVE POINT."
+#~ msgstr "ENTER: WYŚCIG WRACA DO PUNKTU ZAPISU."
+
+#~ msgid "THE DEVICE IN USE WHILE BOTH A CONTROLLER AND A WHEEL ARE CONNECTED."
+#~ msgstr "URZĄDZENIE UŻYWANE, GDY PODŁĄCZONE SĄ KONTROLER I KIEROWNICA."
+
+#~ msgid "TYPE"
+#~ msgstr "TYP"
 
 #~ msgid ""
 #~ "FOR A WHEEL WHOSE FORCES STOP PARTWAY INTO A RACE:\n"

@@ -147,5 +147,8 @@ public:
 EGCS_SIZE(gt2k_menu::GarageButton, 0x3BC);
 EGCS_SIZE(gt2k_menu::GarageButtonList, 0x33C);
 
+/* PC (2026-11-30, ROADMAP 113): openPage's record (its bytes), each co-op
+ * player's own (game/app/pc_coop_menus.cpp) */
+void *pc_garage_list_button(size_t *bytes);
 
 #endif /* GAME_T219_GARAGE_BUTTON_LIST_H */

@@ -718,6 +718,24 @@ const char *dump_dir()
     return g_pend->dir;
 }
 
+void device_lost()
+{
+    if (g_pend != nullptr) {
+        pclog::write("pgl capture: the device was removed before the GPU's results for frame %llu came: written"
+                     " without them", (unsigned long long)g_pend->frame);
+        write_files(*g_pend);
+        g_pend = nullptr;
+    }
+    g_readState.store(0);
+    for (uint32_t i = 0; i < kMaxDraws; i++) {
+        g_ts0[i].reset();
+        g_ts1[i].reset();
+        g_stats[i].reset();
+    }
+    g_disjoint.reset();
+    g_queried.store(0);
+}
+
 void poll()
 {
     if (g_pend == nullptr)

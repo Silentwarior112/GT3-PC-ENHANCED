@@ -335,20 +335,41 @@ std::unordered_map<uint32_t, Capture> g_captures;
 
 /* PC: the high-resolution images (registry_hires_readback): the native
  * pixels of a readback, by the content of its GS pixels (hires_key); at most
- * kHiresMax, the least recently used dropped. */
+ * kHiresMax, the least recently used dropped.  PC (2026-12-04, user: "car
+ * thumbnails that popup during a race. With 99 cars, they aren't the high
+ * resolution anymore"): 128, was 64 - a race makes its cars' icons at once
+ * (T184), up to PC_RACE_CARS_MAX (99) since ROADMAP 119; with 64 the first
+ * 35 were dropped as they were made - the front of the field, whose icons
+ * the race shows (the leader, the gaps). ~240 KB an icon at 4K. */
 struct Hires {
     Com<ID3D11Texture2D> tex;
     Com<ID3D11ShaderResourceView> srv;
     int w = 0, h = 0;                           /* its GS size */
     uint64_t used = 0;
 };
-constexpr size_t kHiresMax = 64;
+constexpr size_t kHiresMax = 128;
 std::unordered_map<uint64_t, Hires> g_hires;
 uint64_t g_hiresClock = 0;
 
 uint64_t hires_key(const void *pixels, int w, int h)
 {
     return mix(hash_bytes(pixels, (size_t)w * (size_t)h * 4), (uint32_t)w | (uint64_t)(uint32_t)h << 32) | 1;
+}
+
+/* Debug aid (PC 2026-12-04): GT3PC_HIRES_LOG=1 logs (first 3000 lines)
+ * every CT32 upload of up to 256 x 256 while high-res images are held -
+ * found among them (drawn high-res) or not - and every one dropped. */
+bool hires_log()
+{
+    static int state = -1;
+    static int lines = 0;
+    if (state < 0) {
+        const char *e = getenv("GT3PC_HIRES_LOG");
+        state = (e != nullptr && atoi(e) > 0) ? 1 : 0;
+        if (state)
+            pclog::write("pgl: logging the high-res images' uploads and drops (GT3PC_HIRES_LOG, 3000 lines)");
+    }
+    return state == 1 && lines++ < 3000;
 }
 
 /* Debug aid: GT3PC_AFTERIMAGE_LOG=1 logs (first 400 lines, with the frame
@@ -2154,12 +2175,21 @@ void registry_hires_readback(Target &src, int x, int y, int w, int h, const void
     ID3D11Texture2D *to = hr.tex.get();
     q::run([to, from, box] { qdc()->CopySubresourceRegion(to, 0, 0, 0, 0, from, 0, &box); });
     hr.used = ++g_hiresClock;
+    if (hires_log())
+        pclog::write("pgl: hires: %dx%d image %016llX kept at %dx%d (%zu held)", w, h, (unsigned long long)key,
+                     nx1 - nx0, ny1 - ny0, g_hires.size());
     while (g_hires.size() > kHiresMax) {
         auto oldest = g_hires.begin();
         for (auto it = g_hires.begin(); it != g_hires.end(); ++it)
             if (it->second.used < oldest->second.used)
                 oldest = it;
+        if (hires_log())
+            pclog::write("pgl: hires: %dx%d image %016llX dropped (%zu held at most; used %llu, now %llu)",
+                         oldest->second.w, oldest->second.h, (unsigned long long)oldest->first, kHiresMax,
+                         (unsigned long long)oldest->second.used, (unsigned long long)g_hiresClock);
         g_hires.erase(oldest);
+        log_once("pgl-hires-drop", "pgl: more high-res images than %zu: the least recently used dropped (their "
+                 "uploads drawn at GS resolution: car icons low-res)", kHiresMax);
     }
     char key64[48];
     snprintf(key64, sizeof(key64), "pgl-hires-%dx%d", w, h);
@@ -2194,7 +2224,12 @@ void registry_upload(uint32_t dbp, uint32_t dbw, uint32_t dpsm, int dx, int dy, 
         uint64_t hk = 0;
         if (!g_hires.empty() && w <= 256 && h <= 256 && bytes >= (size_t)w * (size_t)h * 4) {
             hk = hires_key(data, w, h);
-            if (g_hires.find(hk) == g_hires.end())
+            const bool found = g_hires.find(hk) != g_hires.end();
+            if (hires_log())
+                pclog::write("pgl: hires: a %dx%d upload at %d,%d of buffer %05X: %s (%016llX; %zu held)", w, h, dx,
+                             dy, (unsigned)dbp, found ? "high-res" : "NOT FOUND - GS resolution",
+                             (unsigned long long)hk, g_hires.size());
+            if (!found)
                 hk = 0;
         }
         if (hk != 0) {
@@ -3522,6 +3557,51 @@ void registry_trace_owners()
 size_t registry_cache_bytes()               /* PC (2026-11-07) */
 {
     return g_texBytes;
+}
+
+/* PC (2026-11-28): the device removed (pgl_render.h).  The registry itself -
+ * who owns each block, the sets, the uploads' bytes, the CLUT buffer - is the
+ * game's and stays.  What was made of it on the GPU goes: the decoded
+ * textures (all of them, as an eviction of the whole cache: decoded again at
+ * their next binds; those decoded ahead and not taken yet too), the
+ * surfaces' textures (made again from their pixels), the planes' captures
+ * and decoded pictures and the high-resolution images (GPU pictures with no
+ * other copy: gone until the game makes them again - the afterimage's
+ * planes at the next split, the car icons at the next readback; their
+ * textures are the plain ones meanwhile). */
+void registry_device_lost()
+{
+    for (auto &e : g_cache)
+        cache_forget(e.second);
+    g_cache.clear();
+    g_byHash.clear();
+    g_texBytes = 0;
+    g_replBytes = 0;
+    g_tagEpoch++;                           /* (the binds' fronts and the runs' records pointed into it) */
+    AcquireSRWLockExclusive(&g_preTexLock);
+    g_preTex->clear();
+    g_preTexCount.store(0, std::memory_order_relaxed);
+    ReleaseSRWLockExclusive(&g_preTexLock);
+    for (auto &e : g_objs) {
+        Obj &o = *e.second;
+        o.stex.reset();
+        o.ssrv.reset();
+        o.texW = o.texH = 0;
+        if (o.kind == OBJ_SURFACE && o.sw > 0 && o.sh > 0) {
+            o.dx0 = o.dy0 = 0;              /* (all of it to the new texture: surface_srv) */
+            o.dx1 = o.sw;
+            o.dy1 = o.sh;
+        }
+        o.hkey = 0;                         /* (its high-resolution image is gone: g_hires) */
+        o.pcap.reset();
+        o.pdec.reset();
+        o.pdecRtv.reset();
+        o.pdecSrv.reset();
+        o.pdecKey = 0;
+    }
+    g_captures.clear();
+    g_hires.clear();
+    g_lastTexIdent = TexIdent();
 }
 
 void registry_end_frame()

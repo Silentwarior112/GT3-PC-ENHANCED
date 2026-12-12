@@ -170,6 +170,15 @@ int GarageButtonList::getCursor()
  * 0x0049C840..0x0049C98C). */
 static gt2k_menu::ButtonData g_0049C840;     /* 0x0049C840 */
 
+/* PC (2026-11-30, ROADMAP 113): that record, each co-op player's own (the
+ * page manager keeps a pointer to it as the decided button:
+ * game/app/pc_coop_menus.cpp swaps it) */
+void *pc_garage_list_button(size_t *bytes)
+{
+    *bytes = sizeof(g_0049C840);
+    return &g_0049C840;
+}
+
 namespace gt2k_menu {
 
 /* Opens `page`: a copy of the focused button's record with link = page, the

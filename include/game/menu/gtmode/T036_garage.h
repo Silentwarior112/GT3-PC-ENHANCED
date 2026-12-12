@@ -205,6 +205,9 @@ gt2k_menu::Transitive *make_car_logo(void *ctx, gt2k_menu::PageLayout *layout,
  * static table g_0049BC20 (T036 .bss), and their count; the setter repaints
  * MenuStatus::carItem and sets MenuStatus::color. */
 u32 *car_color_box_colors(int *count);      /* 0x0011E958 */
+/* PC (2026-11-30, ROADMAP 113): that table (its bytes), each co-op player's
+ * own (game/app/pc_coop_menus.cpp) */
+void *pc_garage_color_table(size_t *bytes);
 void car_color_box_select(gt2k_menu::GtmodeControl *ctl, int color);             /* 0x0011E9A8 */
 void text_car_color_name(gt2k_menu::GtmodeControl *ctl, char *buf, int size);    /* 0x0011EA08 " " for a
                                                name starting with '-' */

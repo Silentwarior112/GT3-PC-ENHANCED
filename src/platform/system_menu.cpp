@@ -6,6 +6,7 @@
 #include "platform/memcard.h"
 #include "platform/overlay.h"
 #include "platform/ui_text.h"                  /* PC (2026-11-16): the interface's languages */
+#include "platform/wheel.h"                    /* PC (2026-11-29): a wheel's buttons (wheel::menu_buttons) */
 #include "platform/window.h"
 
 #include <windows.h>
@@ -44,6 +45,7 @@ constexpr int kItemCount = (int)(sizeof(kItems) / sizeof(kItems[0]));
 std::atomic<bool> g_shown{false};
 std::atomic<bool> g_restart{false};
 std::atomic<bool> g_restartNewGame{false};
+std::atomic<bool> g_restartResume{false};      /* PC (2026-11-30, ROADMAP 112): restart_to_resume */
 bool g_newGameRun;                              /* set once, before the game threads */
 std::mutex g_lock;                             /* the selection and the pending action (window / render threads) */
 int g_sel;
@@ -102,14 +104,25 @@ void close_menu()
 enum : uint16_t {
     PAD_UP = 1u << 4, PAD_DOWN = 1u << 6, PAD_CIRCLE = 1u << 13, PAD_CROSS = 1u << 14
 };
-uint16_t g_padPrev[2];
+/* PC (2026-11-29, user: "Wheel devices need to be able to navigate the F2 /
+ * Esc menu"): four of them - the controllers of ports 1 / 2, then Wheel 1 /
+ * 2 (wheel::menu_buttons: the wheel's mapped D-pad, Cross and Circle as the
+ * same bits) */
+constexpr int kPadSources = 4;
+uint16_t g_padPrev[kPadSources];
 bool g_padSync = true;                          /* the next read only takes the buttons down (just opened) */
 
 void poll_pads()
 {
-    for (int port = 0; port < 2; port++) {
-        gamepad::State st;
-        const uint16_t b = gamepad::read(port, &st) ? st.buttons : 0;
+    for (int port = 0; port < kPadSources; port++) {
+        uint16_t b = 0;
+        if (port < 2) {
+            gamepad::State st;
+            b = gamepad::read(port, &st) ? st.buttons : 0;
+        } else {
+            unsigned w;                         /* PC (2026-11-29): a wheel's */
+            b = wheel::menu_buttons(port - 2, &w) ? (uint16_t)w : 0;
+        }
         const uint16_t pressed = g_padSync ? 0 : (uint16_t)(b & ~g_padPrev[port]);
         g_padPrev[port] = b;
         if (pressed & PAD_CIRCLE) {
@@ -309,6 +322,32 @@ void set_new_game_run()
 bool new_game_run()
 {
     return g_newGameRun;
+}
+
+/* PC (2026-11-30, ROADMAP 112) */
+bool restart_to_resume()
+{
+    if (memcard::busy())
+        return false;
+    pclog::write("game state: restart into the quick save");
+    g_restartResume = true;
+    g_restart = true;
+    close_window();
+    return true;
+}
+
+bool restart_resume()
+{
+    return g_restartResume.load();
+}
+
+bool exit_game()
+{
+    if (memcard::busy())
+        return false;
+    pclog::write("game state: exit after the quick save");
+    close_window();
+    return true;
 }
 
 } // namespace system_menu

@@ -197,13 +197,56 @@ int CarDataBase::copy(const CarDataBase &src)
     return 1;
 }
 
+/* PC (2026-12-05, ROADMAP 121): the missing-record guard (the header's
+ * pc_cardb_guard).  The game reads a part's record without a look
+ * (CarEquipments::setCar's reset* functions, the car's set-up for the
+ * showroom ...): on the PS2 a missing one's fields were whatever sat at
+ * address 0, here it is a crash - and the car picture maker sets up cars it
+ * was only told the names of (an add-on car whose modscript left a part's
+ * row out; the EU database's own cars without a brake controller row).
+ * While the guard is on, a part's record that is not there is a record of
+ * zeros, and the miss is counted. */
+static int g_pcGuard = 0, g_pcMisses = 0, g_pcMissTable = -1;
+static u64 g_pcMissCode = 0;
+alignas(16) static const u8 g_pcZeroRecord[0x1000] = {0};  /* (a part table's record is 0x100 bytes at most) */
+
+void pc_cardb_guard(int on)
+{
+    g_pcGuard = on;
+    if (on) {
+        g_pcMisses = 0;
+        g_pcMissTable = -1;
+        g_pcMissCode = 0;
+    }
+}
+
+int pc_cardb_misses(int *table, u64 *code)
+{
+    if (table != NULL)
+        *table = g_pcMissTable;
+    if (code != NULL)
+        *code = g_pcMissCode;
+    return g_pcMisses;
+}
+
 // FUNC 0x002315D8 CarDataBase::getRecord
 void *CarDataBase::getRecord(int table, u64 code)
 {
     int index = getDataBlock(table)->search(code);
 
-    if (index == -1)
+    if (index == -1) {
+        /* PC (2026-12-05): under the guard, a part's missing record (the
+         * tables before the cars': their readers do not look; the cars',
+         * races' ... readers do, and get their NULL) */
+        if (g_pcGuard != 0 && table >= 0 && table < 0x1E) {
+            if (g_pcMisses++ == 0) {
+                g_pcMissTable = table;
+                g_pcMissCode = code;
+            }
+            return (void *)g_pcZeroRecord;
+        }
         return NULL;
+    }
     return getDataBlock(table)->getElement(index);
 }
 

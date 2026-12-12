@@ -44,6 +44,9 @@ void DynamicsConductorFreePractice::getEachEntrantInfo_(int car, int *tyreFlag, 
 //   -(n x 200 + 300), 120 km/h.  The code sets no result: $v0 is left 6 or
 //   the start argument (initialize ignores it); returned here, so that the
 //   function does not fall off its end.
+//   PC (2026-11-29): on a course without a pit lane car 0's type 6 is a
+//   standing start at the start line (DynCar_initialize, T330: there was no
+//   pit box to read).
 //   PC: races of up to 32 cars (game/race/race_cars.h).  The start point
 //   is clamped to the lap (racingLinePoint: lap length - 20 m), so the cars
 //   whose 200 m steps run past it all stood at that one point.  When the

@@ -84,6 +84,20 @@ void host_text_scale(float sx, float sy)
     g_textScale.store(sy, std::memory_order_relaxed);
 }
 
+/* PC (2026-11-28): the device removed (pgl_render.h): the images' textures
+ * let go - each is made again from its pixels at its next bind */
+void host_images_device_lost()
+{
+    const int n = g_hostCount.load(std::memory_order_acquire);
+    for (int i = 0; i < n; i++) {
+        HostEntry &e = g_hosts[i];
+        std::lock_guard<std::mutex> hold(e.lock);
+        e.srv.reset();
+        e.tex.reset();
+        e.texW = e.texH = 0;
+    }
+}
+
 bool host_image_bind(uint64_t tex0Key, TexBinding &out)
 {
     const uint32_t idx = (uint32_t)(tex0Key & 0x3FFF);

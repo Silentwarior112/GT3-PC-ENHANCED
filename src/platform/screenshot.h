@@ -39,4 +39,12 @@ void save(std::vector<uint8_t> &&rgba, int w, int h);
  * TAKE SCREENSHOT shows SAVING...). */
 int pending();
 
+/* PC (2026-12-05, ROADMAP 121: the car picture maker, game/app/
+ * pc_car_pictures.h): the next picture presented goes to `sink' in place of
+ * a file - once, at a present, on the thread that presents (w = 0: it could
+ * not be taken; no message on the screen either way).  False while another
+ * one asked for this way is still on its way. */
+typedef void (*Sink)(void *ctx, std::vector<uint8_t> &&rgba, int w, int h);
+bool request_to(Sink sink, void *ctx);
+
 } // namespace screenshot

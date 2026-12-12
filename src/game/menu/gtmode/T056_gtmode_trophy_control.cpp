@@ -66,6 +66,7 @@
 #include "engine/pdistd/T532_heap.h"                 /* memalign, free */
 #include "engine/pdistd/T534_sprintf.h"              /* sprintf */
 #include "game/data/T484_race_database.h"        /* PC: PC_RESULT_LAST_PLACE */
+#include "game/app/pc_coop.h"                   /* PC (2026-11-30, ROADMAP 113): pc_coop_earned */
 #include "game/menu/gtmode/trophy_internal.h"
 
 using namespace gt2k_menu;
@@ -383,6 +384,9 @@ int trophy_prize_screen(int prize, int rank, int type, int consolation)
         }
         getGameStatus()->incPrize(prize);
         getGameStatus()->incMoney(prize);
+        /* PC (2026-11-30, ROADMAP 113): money earned is both players'
+         * (game/app/pc_coop.h) */
+        pc_coop_earned(getGameStatus(), prize, "a race's prize");
         gfx_vsync(1);
     }
     menu_heap_pop();

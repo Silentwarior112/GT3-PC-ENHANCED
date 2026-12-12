@@ -42,6 +42,7 @@ std::atomic<bool> g_rearView[kRearViewCameras] = {{true}, {false}};     /* bumpe
 const char *const kRearViewKeys[kRearViewCameras] = {"RearViewBumper", "RearViewChase"};
 std::atomic<bool> g_extraCameras{false};
 std::atomic<int> g_chaseAngle{0};
+std::atomic<bool> g_lookQuick{false};       /* PC (2026-12-10): [Graphics] LookAround=quick */
 std::atomic<bool> g_cockpitCamera{false};   /* PC (2026-11-07): [Graphics] CockpitCamera, CockpitFov */
 std::atomic<int> g_cockpitFov{kCockpitFovDefault};
 std::atomic<bool> g_menuWheels{false};          /* PC (2026-11-12): [Graphics] MenuWheels */
@@ -108,6 +109,7 @@ const char *const kAudioNames[kAudioOutputCount] = {"auto", "ks", "wasapi"};
 std::atomic<int> g_audioOut{(int)AudioOutput::wasapi};     /* (PC 2026-11-15: the default; was automatic) */
 std::atomic<double> g_audioBuffer{2.0};
 std::atomic<int> g_audioGen{0};
+std::atomic<bool> g_audioSmooth{true};          /* PC (2026-11-28): [Audio] SmoothSound */
 
 double clamp_buffer(double ms)
 {
@@ -139,6 +141,7 @@ bool g_debugConsole;
 bool g_debugFileLog;
 bool g_debugSyncLog;
 bool g_debugReplaySync;
+bool g_debugTireWearValues;                 /* PC (2026-11-28): [Debug] TireWearValues */
 std::atomic<bool> g_debugCameraYLook{false};
 std::atomic<bool> g_debugCameraGround{false};
 int g_physicsThreads;                           /* [Debug] PhysicsThreads */
@@ -169,6 +172,7 @@ std::atomic<int> g_startingCreditsCustom{kStartingCreditsCustomDefault};    /* P
 std::atomic<int> g_courseScale[3] = {100, 100, 100};   /* [Game] CourseScaleX / Y / Z, percent */
 const char *const kCourseScaleKeys[3] = {"CourseScaleX", "CourseScaleY", "CourseScaleZ"};
 std::atomic<bool> g_prizeCarRandomizer{false};  /* [Game] PrizeCarRandomizer */
+std::atomic<bool> g_prizeCarExcludeSamples{false};  /* PC (2026-12-10): [Game] PrizeCarExcludeSamples */
 std::atomic<bool> g_unrestrictedWheels{false};  /* PC (2026-11-13): [Game] UnrestrictedWheels */
 std::atomic<bool> g_buyNotForSale{false};       /* PC (2026-11-14): [Game] BuyNotForSale */
 std::atomic<bool> g_newCarAssistsOff{false};    /* PC (2026-11-23): [Game] NewCarAssistsOff */
@@ -179,13 +183,31 @@ const char *const kChallengeNames[kChallengeCount] = {"money decay", "car decay"
 std::atomic<bool> g_challenge[kChallengeCount] = {{false}, {false}, {false}};
 std::atomic<int> g_courseRandomizer{(int)CourseRandomizer::off};    /* [Game] CourseRandomizer */
 const char *const kCourseRandomizerNames[kCourseRandomizerCount] = {"off", "on", "extended"};    /* PC (2026-11-07) */
+std::atomic<int> g_allowQualify{(int)AllowQualify::original};   /* PC (2026-11-29) [Game] AllowQualify */
+const char *const kAllowQualifyNames[kAllowQualifyCount] = {"original", "always"};
 std::atomic<int> g_revCut{(int)RevCut::original};       /* PC (2026-11-08) [Game] RevCut */
 const char *const kRevCutNames[kRevCutCount] = {"original", "realistic"};
 std::atomic<int> g_shiftBehavior{(int)ShiftBehavior::original};    /* PC (2026-11-08) [Game] ShiftBehavior */
 const char *const kShiftBehaviorNames[kShiftBehaviorCount] = {"original", "realistic", "clutch"};
 std::atomic<bool> g_hShifter{false};            /* PC (2026-11-09) [Game] HShifter */
-std::atomic<int> g_raceCars{6};                 /* [Game] RaceCars */
+std::atomic<int> g_raceCarsMode{(int)RaceCarsMode::original};   /* PC (2026-11-29) [Game] RaceCarsMode */
+const char *const kRaceCarsModeNames[kRaceCarsModeCount] = {"original", "custom",
+                                                             "extended"};  /* (PC 2026-12-03: extended) */
+std::atomic<int> g_raceCars{kRaceCarsDefault};  /* [Game] RaceCars (PC 2026-12-03: up to kRaceCarsExtendedMax,
+                                                   race_cars() holds it to the mode's cap) */
 std::atomic<bool> g_raceCarsOverride{false};    /* [Game] RaceCarsOverride */
+std::atomic<bool> g_carVariety{false};          /* PC (2026-12-03, ROADMAP 117) [Game] CarVariety */
+/* PC (2026-11-30): the 2-player battle's - [Game] SplitBots, SplitRaceToFirst,
+ * SplitScoreboard, SplitWins1 / SplitWins2 */
+std::atomic<bool> g_splitBots{false}, g_splitRaceToFirst{false}, g_splitScoreboard{false};
+std::atomic<bool> g_splitSideStart{false};      /* PC (2026-11-30) [Game] SplitSideStart */
+std::atomic<bool> g_coop{false};                /* PC (2026-11-30, ROADMAP 113) [Game] Coop */
+std::atomic<bool> g_coopP2Manual{false};        /* PC (2026-12-01, ROADMAP 113) [Game] CoopP2Transmission=mt */
+std::atomic<int> g_coopP2Shift{0};              /* PC (2026-12-09, ROADMAP 140) [Game] CoopP2ShiftBehavior (0 same) */
+std::atomic<bool> g_coopP2HShifter{false};      /* PC (2026-12-09, ROADMAP 140) [Game] CoopP2HShifter */
+std::atomic<int> g_coopMenuSplit{(int)SplitScreen::horizontal};    /* PC (2026-12-08, ROADMAP 136) [Game] CoopMenuSplit */
+std::atomic<int> g_splitWins[2] = {{0}, {0}};
+const char *const kSplitWinsKeys[2] = {"SplitWins1", "SplitWins2"};
 /* [Game] TireWearPlayer .. GripEnemies, percent: [tune][0 the players', 1 the
  * enemies'] */
 std::atomic<int> g_carTune[kCarTunes][2] = {{{100}, {100}}, {{100}, {100}}, {{100}, {100}}};
@@ -197,6 +219,44 @@ int clamp_car_tune(CarTune t, int p)
 {
     const int lo = car_tune_min(t);
     return p < lo ? lo : p > kCarTuneMax ? kCarTuneMax : p;
+}
+
+/* PC (2026-12-10, ROADMAP 152): [Game] Rubberbanding, DownforcePlayer /
+ * DownforceEnemies (hundredths).  PC (2026-12-12, ROADMAP 157): Rubberbanding
+ * off / default / custom, the custom values (RubberbandCustom*: the EVENT
+ * database's own) in place of 152's percents */
+std::atomic<int> g_rubberband{(int)RubberbandMode::def};
+const char *const kRubberbandModeNames[kRubberbandModeCount] = {"off", "default", "custom"};
+const int kRubberbandMin[kRubberbands] = {0, 0, 10}, kRubberbandMaxOf[kRubberbands] = {100, 90, 200},
+          kRubberbandDefault[kRubberbands] = {10, 20, 100};
+std::atomic<int> g_rubberbandValue[kRubberbands] = {{10}, {20}, {100}};
+const char *const kRubberbandKeys[kRubberbands] = {"RubberbandCustomBoost", "RubberbandCustomSlow",
+                                                   "RubberbandCustomTimeScale"};
+std::atomic<int> g_downforce[2] = {{0}, {0}};
+const char *const kDownforceKeys[2] = {"DownforcePlayer", "DownforceEnemies"};
+
+int clamp_rubberband(int r, int v)
+{
+    return v < kRubberbandMin[r] ? kRubberbandMin[r] : v > kRubberbandMaxOf[r] ? kRubberbandMaxOf[r] : v;
+}
+
+int clamp_downforce(int h)
+{
+    return h < -kDownforceOffsetMax ? -kDownforceOffsetMax : h > kDownforceOffsetMax ? kDownforceOffsetMax : h;
+}
+
+std::string ini_path();
+
+/* "0.25", "-0.10", "0.00" (a missing or unreadable value: 0) */
+int read_downforce(const char *key)
+{
+    char v[32] = "";
+    GetPrivateProfileStringA(kGame, key, "", v, sizeof(v), ini_path().c_str());
+    char *end = nullptr;
+    const double d = strtod(v, &end);
+    if (v[0] == '\0' || end == v)
+        return 0;
+    return clamp_downforce((int)floor(d * 100.0 + 0.5));
 }
 
 /* [Game] SurfaceGrip<key> / SurfaceResistance<key>, hundredths or
@@ -498,6 +558,12 @@ void load()
         if (g_extraCameras.load() || g_chaseAngle.load() != 0)
             pclog::write("settings: extra cameras %s, chase camera angle %d", g_extraCameras.load() ? "on" : "off",
                          g_chaseAngle.load());
+        /* PC (2026-12-10): [Graphics] LookAround */
+        char look[16] = "";
+        GetPrivateProfileStringA(kGraphics, "LookAround", "cinematic", look, sizeof(look), ini_path().c_str());
+        g_lookQuick = _stricmp(look, "quick") == 0;
+        if (g_lookQuick.load())
+            pclog::write("settings: look around quick (the camera controls' swing twice as fast)");
         char cockpit[16] = "", fov[16] = "";
         GetPrivateProfileStringA(kGraphics, "CockpitCamera", "off", cockpit, sizeof(cockpit), ini_path().c_str());
         g_cockpitCamera = _stricmp(cockpit, "on") == 0 || strcmp(cockpit, "1") == 0;
@@ -638,6 +704,12 @@ void load()
         GetPrivateProfileStringA(kAudio, "Buffer", "2", buf, sizeof(buf), ini_path().c_str());
         g_audioBuffer = clamp_buffer(atof(buf));
         pclog::write("settings: audio output %s, buffer %.1f ms", kAudioNames[v], g_audioBuffer.load());
+        /* PC (2026-11-28): the voices' volume / pitch glide (settings.h) */
+        char smooth[16] = "";
+        GetPrivateProfileStringA(kAudio, "SmoothSound", "on", smooth, sizeof(smooth), ini_path().c_str());
+        g_audioSmooth = !(_stricmp(smooth, "off") == 0 || strcmp(smooth, "0") == 0);
+        if (!g_audioSmooth.load())
+            pclog::write("settings: smooth sound off (volume and pitch in steps, as the PS2's)");
         for (int i = 0; i < kVolumeCount; i++) {
             GetPrivateProfileStringA(kAudio, kVolumeKeys[i], "", buf, sizeof(buf), ini_path().c_str());
             g_volume[i] = buf[0] != '\0' ? clamp_volume(atoi(buf)) : kVolumeDefaults[i];
@@ -676,6 +748,9 @@ void load()
         g_debugSyncLog = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
         GetPrivateProfileStringA("Debug", "ReplaySync", "off", con, sizeof(con), ini_path().c_str());
         g_debugReplaySync = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
+        /* PC (2026-11-28): the tyre wear's readout (game/app/pc_tyre_wear.h) */
+        GetPrivateProfileStringA("Debug", "TireWearValues", "off", con, sizeof(con), ini_path().c_str());
+        g_debugTireWearValues = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
         GetPrivateProfileStringA("Debug", "CameraYLook", "off", con, sizeof(con), ini_path().c_str());
         g_debugCameraYLook = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
         GetPrivateProfileStringA("Debug", "CameraGround", "off", con, sizeof(con), ini_path().c_str());
@@ -819,6 +894,11 @@ void load()
         g_prizeCarRandomizer = _stricmp(on, "on") == 0 || strcmp(on, "1") == 0;
         if (g_prizeCarRandomizer.load())
             pclog::write("settings: prize car randomizer on");
+        /* PC (2026-12-10): [Game] PrizeCarExcludeSamples */
+        GetPrivateProfileStringA(kGame, "PrizeCarExcludeSamples", "off", on, sizeof(on), ini_path().c_str());
+        g_prizeCarExcludeSamples = _stricmp(on, "on") == 0 || strcmp(on, "1") == 0;
+        if (g_prizeCarRandomizer.load() && g_prizeCarExcludeSamples.load())
+            pclog::write("settings: prize car randomizer: sample cars excluded (sample001 .. sample010)");
         /* PC (2026-11-13): [Game] UnrestrictedWheels */
         GetPrivateProfileStringA(kGame, "UnrestrictedWheels", "off", on, sizeof(on), ini_path().c_str());
         g_unrestrictedWheels = _stricmp(on, "on") == 0 || strcmp(on, "1") == 0;
@@ -847,6 +927,11 @@ void load()
                                                                               : (int)CourseRandomizer::off;
         if (g_courseRandomizer.load() != (int)CourseRandomizer::off)
             pclog::write("settings: course randomizer %s", kCourseRandomizerNames[g_courseRandomizer.load()]);
+        /* PC (2026-11-29): the free session on every course */
+        GetPrivateProfileStringA(kGame, "AllowQualify", "original", on, sizeof(on), ini_path().c_str());
+        g_allowQualify = _stricmp(on, "always") == 0 ? (int)AllowQualify::always : (int)AllowQualify::original;
+        if (g_allowQualify.load() != (int)AllowQualify::original)
+            pclog::write("settings: allow qualify %s", kAllowQualifyNames[g_allowQualify.load()]);
         /* PC (2026-11-08): the rev cut behavior */
         GetPrivateProfileStringA(kGame, "RevCut", "original", on, sizeof(on), ini_path().c_str());
         g_revCut = _stricmp(on, "realistic") == 0 ? (int)RevCut::realistic : (int)RevCut::original;
@@ -864,13 +949,90 @@ void load()
         g_hShifter = _stricmp(on, "on") == 0 || strcmp(on, "1") == 0;
         if (g_hShifter.load())
             pclog::write("settings: H-shifter on");
-        const int cars = (int)GetPrivateProfileIntA(kGame, "RaceCars", kRaceCarsMin, ini_path().c_str());
-        g_raceCars = cars < kRaceCarsMin ? kRaceCarsMin : cars > kRaceCarsMax ? kRaceCarsMax : cars;
+        const int cars = (int)GetPrivateProfileIntA(kGame, "RaceCars", kRaceCarsDefault, ini_path().c_str());
+        /* (PC 2026-12-03: kept up to kRaceCarsExtendedMax - the custom mode's
+         * race_cars() takes kRaceCarsMax of more) */
+        g_raceCars = cars < kRaceCarsMin ? kRaceCarsMin : cars > kRaceCarsExtendedMax ? kRaceCarsExtendedMax : cars;
         GetPrivateProfileStringA(kGame, "RaceCarsOverride", "off", on, sizeof(on), ini_path().c_str());
         g_raceCarsOverride = _stricmp(on, "on") == 0 || strcmp(on, "1") == 0;
-        if (g_raceCars.load() != kRaceCarsMin || g_raceCarsOverride.load())
-            pclog::write("settings: %d cars in a race%s", g_raceCars.load(),
-                         g_raceCarsOverride.load() ? " (also the races of fewer)" : "");
+        /* PC (2026-11-29, user: "Cars in a race: Need Original > Custom"): the
+         * mode.  A file from before the key: custom when it asks for other
+         * than the game's 6 or for the override - what it set goes on - and
+         * the key written, so the mode stays whatever the number is set to
+         * later (the launcher does the same, ui.cpp's build_options) */
+        GetPrivateProfileStringA(kGame, "RaceCarsMode", "", on, sizeof(on), ini_path().c_str());
+        if (on[0] != '\0') {
+            g_raceCarsMode = _stricmp(on, "custom") == 0     ? (int)RaceCarsMode::custom
+                             : _stricmp(on, "extended") == 0 ? (int)RaceCarsMode::extended   /* PC (2026-12-03) */
+                                                             : (int)RaceCarsMode::original;
+        } else if (cars != kRaceCarsDefault || g_raceCarsOverride.load()) {
+            g_raceCarsMode = (int)RaceCarsMode::custom;
+            WritePrivateProfileStringA(kGame, "RaceCarsMode", "custom", ini_path().c_str());
+            pclog::write("settings: cars in a race: no RaceCarsMode in the file, which sets RaceCars %d%s - custom, "
+                         "written", cars, g_raceCarsOverride.load() ? " and the override" : "");
+        }
+        if (g_raceCarsMode.load() != (int)RaceCarsMode::original)
+            pclog::write("settings: cars in a race %s: %d%s%s", kRaceCarsModeNames[g_raceCarsMode.load()], race_cars(),
+                         race_cars() != g_raceCars.load() ? " (the file's more: custom's most)" : "",
+                         g_raceCarsOverride.load() ? " (past the limit of the races of fewer too)"
+                                                   : " (up to the limit of the races of fewer)");
+        /* PC (2026-11-30, user: "Splitscreen with bots"): the 2-player battle's */
+        const auto on_key = [&](const char *key) {
+            GetPrivateProfileStringA(kGame, key, "off", on, sizeof(on), ini_path().c_str());
+            return _stricmp(on, "on") == 0 || strcmp(on, "1") == 0;
+        };
+        /* PC (2026-12-03, ROADMAP 117): the opponents drawn for variety */
+        g_carVariety = on_key("CarVariety");
+        if (g_carVariety.load())
+            pclog::write("settings: car variety: a race's opponents drawn for the most variety");
+        g_splitBots = on_key("SplitBots");
+        g_splitRaceToFirst = on_key("SplitRaceToFirst");
+        g_splitScoreboard = on_key("SplitScoreboard");
+        g_splitSideStart = on_key("SplitSideStart");
+        if (g_splitSideStart.load())
+            pclog::write("settings: 2-player battle: the players start side by side");
+        g_coop = on_key("Coop");            /* PC (2026-11-30, ROADMAP 113) */
+        if (g_coop.load())
+            pclog::write("settings: co-op mode on (from the GT mode's next entry from the main menu)");
+        /* PC (2026-12-01, ROADMAP 113, user: "Under CO-OP, add an option to
+         * set AT/MT for Player 2"): at (the default) / mt */
+        GetPrivateProfileStringA(kGame, "CoopP2Transmission", "at", on, sizeof(on), ini_path().c_str());
+        g_coopP2Manual = _stricmp(on, "mt") == 0;
+        if (g_coopP2Manual.load())
+            pclog::write("settings: co-op: player 2's transmission MT");
+        /* PC (2026-12-09, ROADMAP 140): player 2's gear shifts (same: player 1's) */
+        GetPrivateProfileStringA(kGame, "CoopP2ShiftBehavior", "same", on, sizeof(on), ini_path().c_str());
+        g_coopP2Shift = 0;
+        for (int i = 0; i < kShiftBehaviorCount; i++)
+            if (_stricmp(on, kShiftBehaviorNames[i]) == 0)
+                g_coopP2Shift = 1 + i;
+        GetPrivateProfileStringA(kGame, "CoopP2HShifter", "off", on, sizeof(on), ini_path().c_str());
+        g_coopP2HShifter = _stricmp(on, "on") == 0 || strcmp(on, "1") == 0;
+        if (g_coopP2Shift.load() != 0)
+            pclog::write("settings: co-op: player 2's gear shift behavior %s%s",
+                         kShiftBehaviorNames[g_coopP2Shift.load() - 1],
+                         g_coopP2Shift.load() - 1 == (int)ShiftBehavior::clutch && g_coopP2HShifter.load()
+                             ? ", H-shifter on" : "");
+        /* PC (2026-12-08, ROADMAP 136, user: "a Split screen menu split
+         * setting separate from the racing screen split"): the names of
+         * [Graphics] SplitScreen's */
+        char menuSplit[16] = "";
+        GetPrivateProfileStringA(kGame, "CoopMenuSplit", "horizontal", menuSplit, sizeof(menuSplit), ini_path().c_str());
+        int ms = (int)SplitScreen::horizontal;
+        for (int i = 0; i < kSplitScreenCount; i++)
+            if (_stricmp(menuSplit, kSplitNames[i]) == 0)
+                ms = i;
+        g_coopMenuSplit = ms;
+        if (ms != (int)SplitScreen::horizontal)
+            pclog::write("settings: co-op: the menus' split screen %s", kSplitNames[ms]);
+        for (int p = 0; p < 2; p++) {
+            const int w = (int)GetPrivateProfileIntA(kGame, kSplitWinsKeys[p], 0, ini_path().c_str());
+            g_splitWins[p] = w < 0 ? 0 : w > kSplitWinsMax ? kSplitWinsMax : w;
+        }
+        if (g_splitBots.load() || g_splitRaceToFirst.load() || g_splitScoreboard.load())
+            pclog::write("settings: 2-player battle: bots %s, race to 1st place %s, scoreboard %s (wins %d - %d)",
+                         g_splitBots.load() ? "on" : "off", g_splitRaceToFirst.load() ? "on" : "off",
+                         g_splitScoreboard.load() ? "on" : "off", g_splitWins[0].load(), g_splitWins[1].load());
     }
     {
         bool any = false;
@@ -884,6 +1046,30 @@ void load()
             pclog::write("settings: car multipliers (players / enemies): tyre wear %d%% / %d%%, power %d%% / %d%%, "
                          "grip %d%% / %d%%", g_carTune[0][0].load(), g_carTune[0][1].load(), g_carTune[1][0].load(),
                          g_carTune[1][1].load(), g_carTune[2][0].load(), g_carTune[2][1].load());
+    }
+    {
+        /* PC (2026-12-10, ROADMAP 152): the rubberbanding, the downforce
+         * offsets.  PC (2026-12-12, ROADMAP 157): off / default / custom
+         * (152's "on" / "1": default), the custom values */
+        char mode[16] = "";
+        GetPrivateProfileStringA(kGame, "Rubberbanding", "default", mode, sizeof(mode), ini_path().c_str());
+        g_rubberband = (int)(_stricmp(mode, "off") == 0 || strcmp(mode, "0") == 0 ? RubberbandMode::off
+                             : _stricmp(mode, "custom") == 0                     ? RubberbandMode::custom
+                                                                                 : RubberbandMode::def);
+        bool any = g_rubberband.load() != (int)RubberbandMode::def;
+        for (int r = 0; r < kRubberbands; r++)
+            g_rubberbandValue[r] = clamp_rubberband(r, (int)GetPrivateProfileIntA(kGame, kRubberbandKeys[r],
+                                                                                  kRubberbandDefault[r],
+                                                                                  ini_path().c_str()));
+        for (int e = 0; e < 2; e++) {
+            g_downforce[e] = read_downforce(kDownforceKeys[e]);
+            any = any || g_downforce[e].load() != 0;
+        }
+        if (any)
+            pclog::write("settings: rubberbanding %s (custom: boost %d, slow %d, time scale %d), downforce offsets "
+                         "%+.2f / %+.2f (players / enemies)", kRubberbandModeNames[g_rubberband.load()],
+                         g_rubberbandValue[0].load(), g_rubberbandValue[1].load(), g_rubberbandValue[2].load(),
+                         g_downforce[0].load() / 100.0, g_downforce[1].load() / 100.0);
     }
     {
         std::string line;
@@ -1012,6 +1198,21 @@ void set_prize_car_randomizer(bool on)
     pclog::write("settings: prize car randomizer %s (from the next prize car screen)", on ? "on" : "off");
 }
 
+/* PC (2026-12-10): [Game] PrizeCarExcludeSamples (settings.h) */
+bool prize_car_exclude_samples()
+{
+    return g_prizeCarExcludeSamples.load(std::memory_order_relaxed);
+}
+
+void set_prize_car_exclude_samples(bool on)
+{
+    if (g_prizeCarExcludeSamples.exchange(on) == on)
+        return;
+    WritePrivateProfileStringA(kGame, "PrizeCarExcludeSamples", on ? "on" : "off", ini_path().c_str());
+    pclog::write("settings: prize car randomizer: sample cars %s (from the next prize car screen)",
+                 on ? "excluded" : "included");
+}
+
 /* PC (2026-11-13): [Game] UnrestrictedWheels */
 bool unrestricted_wheels()
 {
@@ -1090,6 +1291,21 @@ void set_course_randomizer(CourseRandomizer mode)
     pclog::write("settings: course randomizer %s (from the next event entered)", kCourseRandomizerNames[v]);
 }
 
+/* PC (2026-11-29) */
+AllowQualify allow_qualify()
+{
+    return (AllowQualify)g_allowQualify.load(std::memory_order_relaxed);
+}
+
+void set_allow_qualify(AllowQualify mode)
+{
+    const int v = (int)mode;
+    if (v < 0 || v >= kAllowQualifyCount || g_allowQualify.exchange(v) == v)
+        return;
+    WritePrivateProfileStringA(kGame, "AllowQualify", kAllowQualifyNames[v], ini_path().c_str());
+    pclog::write("settings: allow qualify %s", kAllowQualifyNames[v]);
+}
+
 /* PC (2026-11-08) */
 RevCut rev_cut()
 {
@@ -1146,14 +1362,38 @@ void set_h_shifter(bool on)
     pclog::write("settings: H-shifter %s (from the next race entered)", on ? "on" : "off");
 }
 
+/* PC (2026-11-29): original / custom (PC 2026-12-03: / extended) */
+RaceCarsMode race_cars_mode()
+{
+    return (RaceCarsMode)g_raceCarsMode.load(std::memory_order_relaxed);
+}
+
+void set_race_cars_mode(RaceCarsMode m)
+{
+    const int v = (int)m < 0 || (int)m >= kRaceCarsModeCount ? (int)RaceCarsMode::original : (int)m;
+    if (g_raceCarsMode.exchange(v) == v)
+        return;
+    WritePrivateProfileStringA(kGame, "RaceCarsMode", kRaceCarsModeNames[v], ini_path().c_str());
+    pclog::write("settings: cars in a race %s (from the next race entered)", kRaceCarsModeNames[v]);
+}
+
+/* PC (2026-12-03): the mode's cap */
+int race_cars_max()
+{
+    return race_cars_mode() == RaceCarsMode::extended ? kRaceCarsExtendedMax : kRaceCarsMax;
+}
+
 int race_cars()
 {
-    return g_raceCars.load(std::memory_order_relaxed);
+    const int n = g_raceCars.load(std::memory_order_relaxed);
+    const int most = race_cars_max();
+    return n > most ? most : n;                 /* PC (2026-12-03): the mode's cap */
 }
 
 void set_race_cars(int cars)
 {
-    cars = cars < kRaceCarsMin ? kRaceCarsMin : cars > kRaceCarsMax ? kRaceCarsMax : cars;
+    const int most = race_cars_max();           /* PC (2026-12-03): the mode's cap (was kRaceCarsMax) */
+    cars = cars < kRaceCarsMin ? kRaceCarsMin : cars > most ? most : cars;
     if (g_raceCars.exchange(cars) == cars)
         return;
     char s[16];
@@ -1172,8 +1412,165 @@ void set_race_cars_override(bool on)
     if (g_raceCarsOverride.exchange(on) == on)
         return;
     WritePrivateProfileStringA(kGame, "RaceCarsOverride", on ? "on" : "off", ini_path().c_str());
-    pclog::write("settings: cars in a race %s the races of fewer (from the next race entered)",
-                 on ? "for" : "not for");
+    pclog::write("settings: cars in a race %s the limit of the races of fewer (from the next race entered)",
+                 on ? "past" : "up to");
+}
+
+/* PC (2026-12-03, ROADMAP 117) */
+bool car_variety()
+{
+    return g_carVariety.load(std::memory_order_relaxed);
+}
+
+void set_car_variety(bool on)
+{
+    if (g_carVariety.exchange(on) == on)
+        return;
+    WritePrivateProfileStringA(kGame, "CarVariety", on ? "on" : "off", ini_path().c_str());
+    pclog::write("settings: car variety %s (from the next race entered)", on ? "on" : "off");
+}
+
+/* PC (2026-11-30): the 2-player battle's */
+bool split_bots()
+{
+    return g_splitBots.load(std::memory_order_relaxed);
+}
+
+void set_split_bots(bool on)
+{
+    if (g_splitBots.exchange(on) == on)
+        return;
+    WritePrivateProfileStringA(kGame, "SplitBots", on ? "on" : "off", ini_path().c_str());
+    pclog::write("settings: 2-player battle bots %s (from the next battle entered)", on ? "on" : "off");
+}
+
+bool split_race_to_first()
+{
+    return g_splitRaceToFirst.load(std::memory_order_relaxed);
+}
+
+void set_split_race_to_first(bool on)
+{
+    if (g_splitRaceToFirst.exchange(on) == on)
+        return;
+    WritePrivateProfileStringA(kGame, "SplitRaceToFirst", on ? "on" : "off", ini_path().c_str());
+    pclog::write("settings: 2-player battle race to 1st place %s", on ? "on" : "off");
+}
+
+bool split_scoreboard()
+{
+    return g_splitScoreboard.load(std::memory_order_relaxed);
+}
+
+void set_split_scoreboard(bool on)
+{
+    if (g_splitScoreboard.exchange(on) == on)
+        return;
+    WritePrivateProfileStringA(kGame, "SplitScoreboard", on ? "on" : "off", ini_path().c_str());
+    pclog::write("settings: 2-player battle scoreboard %s", on ? "on" : "off");
+}
+
+bool split_side_start()
+{
+    return g_splitSideStart.load(std::memory_order_relaxed);
+}
+
+void set_split_side_start(bool on)
+{
+    if (g_splitSideStart.exchange(on) == on)
+        return;
+    WritePrivateProfileStringA(kGame, "SplitSideStart", on ? "on" : "off", ini_path().c_str());
+    pclog::write("settings: 2-player battle: the players start %s (from the next race)",
+                 on ? "side by side" : "one behind the other");
+}
+
+bool coop()
+{
+    return g_coop.load(std::memory_order_relaxed);
+}
+
+void set_coop(bool on)
+{
+    if (g_coop.exchange(on) == on)
+        return;
+    WritePrivateProfileStringA(kGame, "Coop", on ? "on" : "off", ini_path().c_str());
+    pclog::write("settings: co-op mode %s (from the GT mode's next entry from the main menu)", on ? "on" : "off");
+}
+
+bool coop_p2_manual()
+{
+    return g_coopP2Manual.load(std::memory_order_relaxed);
+}
+
+void set_coop_p2_manual(bool manual)
+{
+    if (g_coopP2Manual.exchange(manual) == manual)
+        return;
+    WritePrivateProfileStringA(kGame, "CoopP2Transmission", manual ? "mt" : "at", ini_path().c_str());
+    pclog::write("settings: co-op: player 2's transmission %s (from the next race)", manual ? "MT" : "AT");
+}
+
+/* PC (2026-12-09, ROADMAP 140) */
+int coop_p2_shift()
+{
+    return g_coopP2Shift.load(std::memory_order_relaxed);
+}
+
+void set_coop_p2_shift(int v)
+{
+    if (v < 0 || v >= kCoopP2ShiftCount || g_coopP2Shift.exchange(v) == v)
+        return;
+    WritePrivateProfileStringA(kGame, "CoopP2ShiftBehavior", v == 0 ? "same" : kShiftBehaviorNames[v - 1],
+                               ini_path().c_str());
+    pclog::write("settings: co-op: player 2's gear shift behavior %s (from the next race)",
+                 v == 0 ? "the same as player 1's" : kShiftBehaviorNames[v - 1]);
+}
+
+bool coop_p2_h_shifter()
+{
+    return g_coopP2HShifter.load(std::memory_order_relaxed);
+}
+
+void set_coop_p2_h_shifter(bool on)
+{
+    if (g_coopP2HShifter.exchange(on) == on)
+        return;
+    WritePrivateProfileStringA(kGame, "CoopP2HShifter", on ? "on" : "off", ini_path().c_str());
+    pclog::write("settings: co-op: player 2's H-shifter %s (from the next race)", on ? "on" : "off");
+}
+
+/* PC (2026-12-08, ROADMAP 136) */
+SplitScreen coop_menu_split()
+{
+    return (SplitScreen)g_coopMenuSplit.load(std::memory_order_relaxed);
+}
+
+void set_coop_menu_split(SplitScreen s)
+{
+    const int v = (int)s;
+    if (v < 0 || v >= kSplitScreenCount || v == g_coopMenuSplit.load())
+        return;
+    g_coopMenuSplit = v;
+    WritePrivateProfileStringA(kGame, "CoopMenuSplit", kSplitNames[v], ini_path().c_str());
+    pclog::write("settings: co-op: the menus' split screen %s", kSplitNames[v]);
+}
+
+int split_wins(int player)
+{
+    return player == 0 || player == 1 ? g_splitWins[player].load(std::memory_order_relaxed) : 0;
+}
+
+void set_split_wins(int player, int wins)
+{
+    if (player != 0 && player != 1)
+        return;
+    wins = wins < 0 ? 0 : wins > kSplitWinsMax ? kSplitWinsMax : wins;
+    if (g_splitWins[player].exchange(wins) == wins)
+        return;
+    char s[16];
+    snprintf(s, sizeof(s), "%d", wins);
+    WritePrivateProfileStringA(kGame, kSplitWinsKeys[player], s, ini_path().c_str());
+    pclog::write("settings: 2-player battle: player %d's wins %d", player + 1, wins);
 }
 
 int car_tune_min(CarTune t)
@@ -1199,6 +1596,76 @@ void set_car_tune(CarTune t, bool enemies, int percent)
     snprintf(s, sizeof(s), "%d", percent);
     WritePrivateProfileStringA(kGame, kCarTuneKeys[i][enemies ? 1 : 0], s, ini_path().c_str());
     pclog::write("settings: %s %d%% (from the next race entered)", kCarTuneKeys[i][enemies ? 1 : 0], percent);
+}
+
+/* PC (2026-12-10, ROADMAP 152; 2026-12-12, ROADMAP 157: off / default /
+ * custom, the custom values) */
+RubberbandMode rubberband()
+{
+    return (RubberbandMode)g_rubberband.load(std::memory_order_relaxed);
+}
+
+void set_rubberband(RubberbandMode m)
+{
+    const int i = (int)m;
+    if (i < 0 || i >= kRubberbandModeCount || g_rubberband.exchange(i) == i)
+        return;
+    WritePrivateProfileStringA(kGame, "Rubberbanding", kRubberbandModeNames[i], ini_path().c_str());
+    pclog::write("settings: rubberbanding %s (from the next race entered)", kRubberbandModeNames[i]);
+}
+
+int rubberband_min(Rubberband r)
+{
+    const int i = (int)r;
+    return i >= 0 && i < kRubberbands ? kRubberbandMin[i] : 0;
+}
+
+int rubberband_max(Rubberband r)
+{
+    const int i = (int)r;
+    return i >= 0 && i < kRubberbands ? kRubberbandMaxOf[i] : 0;
+}
+
+int rubberband_default(Rubberband r)
+{
+    const int i = (int)r;
+    return i >= 0 && i < kRubberbands ? kRubberbandDefault[i] : 0;
+}
+
+int rubberband_value(Rubberband r)
+{
+    const int i = (int)r;
+    return i >= 0 && i < kRubberbands ? g_rubberbandValue[i].load(std::memory_order_relaxed) : 0;
+}
+
+void set_rubberband_value(Rubberband r, int v)
+{
+    const int i = (int)r;
+    if (i < 0 || i >= kRubberbands)
+        return;
+    v = clamp_rubberband(i, v);
+    if (g_rubberbandValue[i].exchange(v) == v)
+        return;
+    char s[16];
+    snprintf(s, sizeof(s), "%d", v);
+    WritePrivateProfileStringA(kGame, kRubberbandKeys[i], s, ini_path().c_str());
+    pclog::write("settings: %s %d (from the next race entered)", kRubberbandKeys[i], v);
+}
+
+int downforce_offset(bool enemies)
+{
+    return g_downforce[enemies ? 1 : 0].load(std::memory_order_relaxed);
+}
+
+void set_downforce_offset(bool enemies, int hundredths)
+{
+    hundredths = clamp_downforce(hundredths);
+    if (g_downforce[enemies ? 1 : 0].exchange(hundredths) == hundredths)
+        return;
+    char s[16];
+    snprintf(s, sizeof(s), "%.2f", hundredths / 100.0);
+    WritePrivateProfileStringA(kGame, kDownforceKeys[enemies ? 1 : 0], s, ini_path().c_str());
+    pclog::write("settings: %s %s (from the next race entered)", kDownforceKeys[enemies ? 1 : 0], s);
 }
 
 const char *surface_key(int s)
@@ -1499,6 +1966,11 @@ bool debug_replay_sync()
     return g_debugReplaySync;
 }
 
+bool debug_tire_wear_values()
+{
+    return g_debugTireWearValues;
+}
+
 bool debug_camera_y_look()
 {
     return g_debugCameraYLook.load(std::memory_order_relaxed);
@@ -1640,6 +2112,20 @@ void set_audio_buffer_ms(double ms)
     snprintf(s, sizeof(s), "%.1f", ms);
     WritePrivateProfileStringA(kAudio, "Buffer", s, ini_path().c_str());
     pclog::write("settings: audio buffer %.1f ms", ms);
+}
+
+/* PC (2026-11-28): [Audio] SmoothSound (settings.h) */
+bool audio_smooth()
+{
+    return g_audioSmooth.load(std::memory_order_relaxed);
+}
+
+void set_audio_smooth(bool on)
+{
+    if (g_audioSmooth.exchange(on) == on)
+        return;
+    WritePrivateProfileStringA(kAudio, "SmoothSound", on ? "on" : "off", ini_path().c_str());
+    pclog::write("settings: smooth sound %s", on ? "on" : "off");
 }
 
 int audio_generation()
@@ -1958,6 +2444,20 @@ void set_chase_angle(int degrees)
     pclog::write("settings: chase camera angle %d", degrees);
 }
 
+/* PC (2026-12-10): [Graphics] LookAround (settings.h) */
+bool look_quick()
+{
+    return g_lookQuick.load(std::memory_order_relaxed);
+}
+
+void set_look_quick(bool on)
+{
+    if (g_lookQuick.exchange(on) == on)
+        return;
+    WritePrivateProfileStringA(kGraphics, "LookAround", on ? "quick" : "cinematic", ini_path().c_str());
+    pclog::write("settings: look around %s", on ? "quick" : "cinematic");
+}
+
 bool cockpit_camera()
 {
     return g_cockpitCamera.load(std::memory_order_relaxed);
@@ -2103,12 +2603,15 @@ void set_cockpit_offset(const char *model, int slot, const float v[4])
     pclog::write("settings: cockpit camera offsets of %s: %s", key.c_str(), s);
 }
 
-/* PC (2026-11-14): [CustomCameras] <scope>.<n> = "from type x y z pan tilt
- * angle fov r1 .. r8 name" (settings.h) */
+/* PC (2026-11-14): [CustomCameras] <scope>.<n> = "from look hud x y z pan
+ * tilt angle fov r1 .. r8 name" (settings.h; PC 2026-11-28: `look hud' was
+ * the one word `type') */
 namespace {
 const char kCustomCameras[] = "CustomCameras";
 const char *const kCustomFromNames[kCustomFromCount] = {"center", "bumper", "chase", "cockpit"};
-const char *const kCustomTypeNames[kCustomTypeCount] = {"chase", "onboard"};
+const char *const kCustomLookNames[kCustomLookCount] = {"orbit", "rotate"};
+const char *const kCustomTypeNames[kCustomLookCount] = {"chase", "onboard"};    /* (the look words before) */
+const char *const kCustomHudNames[kCustomHudCount] = {"onboard", "chase", "digital"};
 
 float custom_clamp(float v, float lo, float hi)
 {
@@ -2119,12 +2622,10 @@ float custom_clamp(float v, float lo, float hi)
  * not one). */
 bool custom_parse(const char *v, CustomCamera *c)
 {
-    char from[16] = "", type[16] = "";
-    int used = 0;
+    char from[16] = "", look[16] = "", hud[16] = "";
+    int head = 0, hudEnd = 0, used = 0;
     CustomCamera t = {};
-    if (sscanf(v, "%15s %15s %f %f %f %f %f %f %f %d %d %d %d %d %d %d %d %n", from, type, &t.pos[0], &t.pos[1],
-               &t.pos[2], &t.pan, &t.tilt, &t.angle, &t.fov, &t.rigid[0], &t.rigid[1], &t.rigid[2], &t.rigid[3],
-               &t.rigid[4], &t.rigid[5], &t.rigid[6], &t.rigid[7], &used) < 17)
+    if (sscanf(v, "%15s %15s %n", from, look, &head) < 2)
         return false;
     t.from = -1;
     for (int i = 0; i < kCustomFromCount; i++)
@@ -2132,11 +2633,28 @@ bool custom_parse(const char *v, CustomCamera *c)
             t.from = i;
     if (_stricmp(from, "centre") == 0)
         t.from = kCustomFromCentre;
-    t.type = -1;
-    for (int i = 0; i < kCustomTypeCount; i++)
-        if (_stricmp(type, kCustomTypeNames[i]) == 0)
-            t.type = i;
-    if (t.from < 0 || t.type < 0)
+    t.look = -1;
+    for (int i = 0; i < kCustomLookCount; i++)
+        if (_stricmp(look, kCustomLookNames[i]) == 0 || _stricmp(look, kCustomTypeNames[i]) == 0)
+            t.look = i;
+    if (t.from < 0 || t.look < 0)
+        return false;
+    /* PC (2026-11-28): the hud word - or the offset's first number: a line
+     * from before the word, its type's HUD (chase: the chase view's,
+     * onboard: the bumper view's) */
+    const char *rest = v + head;
+    t.hud = -1;
+    if (sscanf(rest, "%15s %n", hud, &hudEnd) >= 1)
+        for (int i = 0; i < kCustomHudCount; i++)
+            if (_stricmp(hud, kCustomHudNames[i]) == 0)
+                t.hud = i;
+    if (t.hud >= 0)
+        rest += hudEnd;
+    else
+        t.hud = t.look == kCustomLookOrbit ? kCustomHudChase : kCustomHudOnboard;
+    if (sscanf(rest, "%f %f %f %f %f %f %f %d %d %d %d %d %d %d %d %n", &t.pos[0], &t.pos[1], &t.pos[2], &t.pan,
+               &t.tilt, &t.angle, &t.fov, &t.rigid[0], &t.rigid[1], &t.rigid[2], &t.rigid[3], &t.rigid[4],
+               &t.rigid[5], &t.rigid[6], &t.rigid[7], &used) < 15)
         return false;
     /* (the position has no limits; only what keeps the numbers sound) */
     for (float &p : t.pos)
@@ -2147,7 +2665,7 @@ bool custom_parse(const char *v, CustomCamera *c)
     t.fov = custom_clamp(t.fov, kCustomFovMin, kCustomFovMax);
     for (int &r : t.rigid)
         r = r < 0 ? 0 : r > 100 ? 100 : r;
-    const char *name = used > 0 ? v + used : "";
+    const char *name = used > 0 ? rest + used : "";
     snprintf(t.name, sizeof(t.name), "%s", name);
     for (size_t n = strlen(t.name); n > 0 && (t.name[n - 1] == ' ' || t.name[n - 1] == '\t'); n--)
         t.name[n - 1] = '\0';
@@ -2185,9 +2703,10 @@ void set_custom_cameras(const char *scope, const CustomCamera *list, int count)
         }
         const CustomCamera &c = list[n];
         char s[256];
-        snprintf(s, sizeof(s), "%s %s %.3f %.3f %.3f %.1f %.1f %.1f %.1f %d %d %d %d %d %d %d %d %s",
+        snprintf(s, sizeof(s), "%s %s %s %.3f %.3f %.3f %.1f %.1f %.1f %.1f %d %d %d %d %d %d %d %d %s",
                  kCustomFromNames[c.from >= 0 && c.from < kCustomFromCount ? c.from : 0],
-                 kCustomTypeNames[c.type >= 0 && c.type < kCustomTypeCount ? c.type : 0], c.pos[0], c.pos[1], c.pos[2],
+                 kCustomLookNames[c.look >= 0 && c.look < kCustomLookCount ? c.look : 0],
+                 kCustomHudNames[c.hud >= 0 && c.hud < kCustomHudCount ? c.hud : 0], c.pos[0], c.pos[1], c.pos[2],
                  c.pan, c.tilt, c.angle, c.fov, c.rigid[0], c.rigid[1], c.rigid[2], c.rigid[3], c.rigid[4], c.rigid[5],
                  c.rigid[6], c.rigid[7], c.name);
         WritePrivateProfileStringA(kCustomCameras, key, s, ini_path().c_str());

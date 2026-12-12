@@ -46,7 +46,9 @@ struct ColorTable {
     int             count;                  /* 0x0000 the entries */
     ColorCandidates car[PC_RACE_CARS_MAX];  /* 0x0004 (PC: was [7]) */
 };
-EGCS_SIZE(ColorTable, 0x6084);              /* (GT3 0x1520) */
+/* (GT3 0x1520; 0x6084 with 32 cars - PC 2026-12-03: by car[]'s size,
+ * game/race/race_cars.h) */
+EGCS_SIZE(ColorTable, 4 + 0x304 * PC_RACE_CARS_MAX);
 
 /* 1 for identical colours; else the dot product of the RGB directions
  * scaled by (sqrt 3 - the distance of the RGB vectors) / sqrt 3, clamped

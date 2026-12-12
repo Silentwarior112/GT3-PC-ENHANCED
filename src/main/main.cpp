@@ -9,13 +9,17 @@
 #include <shellapi.h>                       /* CommandLineToArgvW (the Esc menu's Restart) */
 
 #include "pc_static_init.h"
+#include "car_picture_run.h"                /* PC (2026-12-05, ROADMAP 121): --car-pictures */
 #include "engine/media/native/still_cache.h"
 #include "platform/audio.h"
+#include "platform/car_picture_link.h"      /* PC (2026-12-05, ROADMAP 121) */
 #include "platform/crash.h"
+#include "platform/game_state.h"           /* PC (2026-11-30, ROADMAP 112): --resume */
 #include "platform/gamepad.h"
 #include "platform/gpu.h"
 #include "platform/heap_arena.h"
 #include "platform/log.h"
+#include "platform/param_editor.h"         /* PC (2026-12-09, ROADMAP 142): a disc's database copy deleted */
 #include "platform/paths.h"
 #include "platform/play_time.h"
 #include "platform/scheduler.h"
@@ -60,6 +64,12 @@ constexpr char kRestartAfter[] = "--restart-after";
 constexpr wchar_t kRestartAfterW[] = L"--restart-after";
 constexpr char kNewGame[] = "--new-game";
 constexpr wchar_t kNewGameW[] = L"--new-game";
+/* PC (2026-11-30, ROADMAP 112): the settings menu's GAME STATE > RESUME - the
+ * next run goes into the quick save (platform/game_state.h), that run only.
+ * PC (2026-11-30): the launcher's Play passes it too, when the user chose to
+ * resume the quick save there (src/launcher/ui.cpp resume_arg). */
+constexpr char kResume[] = "--resume";
+constexpr wchar_t kResumeW[] = L"--resume";
 
 void wait_for_previous_run(int argc, char **argv)
 {
@@ -120,12 +130,16 @@ void start_new_run(bool newGame)
         }
         if (wcscmp(argv[i], kNewGameW) == 0)
             continue;                           /* (the last run's: a Restart from it loads as usual) */
+        if (wcscmp(argv[i], kResumeW) == 0)
+            continue;                           /* (the last run's, the same) */
         append_arg(cmd, argv[i]);
     }
     if (argv != nullptr)
         LocalFree(argv);
     if (newGame)
         append_arg(cmd, kNewGameW);
+    if (system_menu::restart_resume())
+        append_arg(cmd, kResumeW);
     append_arg(cmd, kRestartAfterW);
     append_arg(cmd, std::to_wstring(GetCurrentProcessId()).c_str());
     STARTUPINFOW si = {};
@@ -144,6 +158,11 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {
     int argc = __argc;
     char **argv = __argv;
+    /* PC (2026-12-05, ROADMAP 121): the launcher's car picture maker - a run
+     * of its own, unseen (car_picture_run.h), before anything of the game's:
+     * the last run waited for, the log rotated */
+    if (car_picture_link::wanted(argc, argv))
+        return car_picture_run(argc, argv);
     wait_for_previous_run(argc, argv);
 
     char exe[MAX_PATH * 2];
@@ -159,11 +178,17 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
     }
     pclog::open(exe);
     pclog::write("Gran Turismo 3 A-Spec (PC)");
-    for (int i = 1; i < argc; i++)
+    for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], kNewGame) == 0) {
             system_menu::set_new_game_run();
             pclog::write("restart: a new game: no autoload");
         }
+        if (strcmp(argv[i], kResume) == 0) {
+            game_state::set_resume_run();   /* PC (2026-11-30, ROADMAP 112) */
+            /* (PC 2026-11-30: the launcher's Play passes it too: no restart) */
+            pclog::write("--resume: into the quick save");
+        }
+    }
     crash::install();
     {
         uint32_t heapSize;
@@ -211,6 +236,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
     audio::shutdown();      /* the output stopped and silent (its looped buffer played on while the process
                                ended: a crackle at the close), the dump closed */
     play_time::stop();      /* the count written */
+    param_editor::shutdown();   /* PC (2026-12-09): the temp folder's copy of a disc's database deleted */
     const bool restart = system_menu::restart_requested();
     if (restart)
         pclog::write("restart: a new run starts once this one has ended");

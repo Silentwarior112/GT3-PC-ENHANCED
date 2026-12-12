@@ -21,6 +21,7 @@
 #include "game/data/T482_car_equipments.h"
 #include "game/car/physics/T292_gear_calc.h"        /* GEARBOX_* (the enhanced engine) */
 #include "engine/pdistd/T533_printf.h"              /* printf (the enhanced engine's log lines) */
+#include "game/app/pc_dealer_addons.h"            /* PC (2026-12-07, ROADMAP 128): pc_dealer_addons_brand_name */
 
 /* The CarDataBase base is constructed first (its clear() zeroes it), then
  * the vptr, reset(), and a copy of the global database's file pointers.
@@ -2526,6 +2527,10 @@ const char *CarEquipments::getBrandName()
     int index = getBrandIndex();
     /* PC: a brand past the 52 names: NULL (make_tuner_logo: no logo) */
     if ((u32)index >= sizeof(g_002EFFD8) / sizeof(g_002EFFD8[0])) {
+        /* PC (2026-12-07, ROADMAP 128): a sub-tuner add-on's brand: its
+         * name, the tune shop's logo of it (game/app/pc_dealer_addons.h) */
+        if (const char *addon = pc_dealer_addons_brand_name(index))
+            return addon;
         static u32 seen[8];
         if (pc_first_report(seen, 256, index))
             printf("PC: car brand %d past the %d brand names: no name (no tuner logo)\n",
@@ -2538,8 +2543,28 @@ const char *CarEquipments::getBrandName()
 // FUNC 0x00236038 CarEquipments::isDefaultWheel
 int CarEquipments::isDefaultWheel()
 {
-    if (wheel != 0)
-        return 0;
+    if (wheel != 0) {
+        /* PC (2026-12-11, ROADMAP 153): a fitted wheel whose WHEEL row is
+         * missing - a wheel add-on switched off or its folder gone, a
+         * modscript's wheel switched off - is the car's own wheel: the race
+         * asked for "wheel/(null)" (getWheelName NULL) and waited for ever
+         * for it (RaceEntryCar::loadWheel); the garage's car and its wheel
+         * page show the car's own (GarageCar::getWheelModelName,
+         * wheel_is_current).  The code stays: the wheel is back with its
+         * row.  Logged once a code (a few codes kept). */
+        if (getWheelRecord() != 0)
+            return 0;
+        static u64 logged[8];
+        static u32 next;
+        bool seen = false;
+        for (u32 i = 0; i < 8; i++)
+            seen = seen || logged[i] == wheel;
+        if (!seen) {
+            logged[next++ & 7] = wheel;
+            printf("PC: fitted wheel #%016llX: the car database has no WHEEL row of it (a wheel add-on or "
+                   "modscript switched off?): the car's own wheel\n", (unsigned long long)wheel);
+        }
+    }
     return 1;
 }
 

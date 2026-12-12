@@ -130,7 +130,9 @@ public:
     DynamicsConductorBattle2P dc2P;         /* 0x0C8C0 RaceBase::dc points here (never destroyed) */
     RaceInput        input;                 /* 0x1AC6C (? not attached, not used by this class) */
     RaceInput        inputs[2];             /* 0x1ADB4 the players' (stride 0x148) */
-    CarIcon          icons[7];              /* 0x1B044 */
+    CarIcon          icons[PC_RACE_CARS_MAX];   /* 0x1B044 (PC 2026-11-30: was [7] - a battle with computer cars
+                                               holds up to PC_RACE_CARS_MAX, game/app/pc_split_battle.h; car_icons_make
+                                               writes one a car) */
     Result2PBattle   result2P;              /* 0x29220 */
     RacePause        pause;                 /* 0x29B6C */
     ReplayPause      replayPause;           /* 0x29E18 (mode 1) */
@@ -148,6 +150,21 @@ public:
  * from tools/sizeprobe.py, the member offsets above stay
  * GT3's.) */
 EGCS_SIZE(RaceSplitBattle, 0x3F740);
+
+/* PC (2026-12-01, ROADMAP 113 phase 5): the two screens of a split race as
+ * RaceSplitBattle::render draws them (one above the other, side by side or
+ * one per monitor: the F2 SPLIT SCREEN layout), shared with the co-op
+ * licence test (game/race/modes/race_license_coop.h).  Per screen i: camera
+ * view i, target(race, i) (the display its overlays draw), the mirror, the
+ * 3D view (drawSubView) and the overlays (virtual_45) in a HUD region.  Out:
+ * the layout for what the caller draws over both. */
+struct RaceSplitScreens {
+    int monitorX;                           /* two monitors: the second one's GS column (0: one screen) */
+    int side;                               /* 0 one above the other, else pc_split_side() */
+    f32 share;                              /* side by side: the first screen's share of the width */
+};
+void race_split_screens(RacePS2Base *race, GSBuffer &buf, void (*target)(RacePS2Base *race, int screen),
+                        RaceSplitScreens *out);
 
 /* RaceClassInfo "RaceSplitBattle" (g_002B72B8: size 0x3EC80, these two). */
 RaceBase *RaceSplitBattle_create(void);                     /* 0x001833F8 */

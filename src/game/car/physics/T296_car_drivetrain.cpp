@@ -15,6 +15,7 @@
 #include "game/car/physics/suspension_internal.h"
 #include "game/enhanced.h"                          /* ENH_PHYSICS_*, ENH_AI_SKILL_AS_GRIP */
 #include "game/app/pc_car_tuning.h"                 /* PC: the tyre wear multiplier */
+#include "game/app/pc_tyre_wear.h"                  /* PC (2026-11-28): the wear's own volume, its readout */
 #include "game/app/pc_shift.h"                      /* PC (2026-11-08): the realistic gear shift */
 #include "game/app/pc_clutch.h"                     /* PC (2026-11-09): its clutch mode */
 // DATA_START 0x0033C7C0
@@ -1002,7 +1003,12 @@ void car_integrate_velocity(RaceCarDynamics *car, int airborne)
  * tyre's wearRate x (wearBase + load x wearLoad, >= 0) x dt, and its squeal
  * level is min(squealVolume, cap) x wearRate x 255 (at most 255).
  * PC: the wear x the car's tyre wear multiplier (game/app/pc_car_tuning.h;
- * the squeal level kept). */
+ * the squeal level kept).
+ * PC (2026-11-28; game/app/pc_tyre_wear.h): the volume read is the wear's
+ * own, RaceCarState.wearVolume - on tarmac the volume of GT3's squeal row,
+ * where the sound's squealVolume is Lupo 2's louder one (T333): the tyres
+ * wore faster than GT3's.  With the readout on, what the sound's volume would
+ * have worn is summed beside it (wearSound). */
 void car_tyre_wear(RaceCarDynamics *car)
 {
     CarDynState *st = &car->st;
@@ -1010,6 +1016,7 @@ void car_tyre_wear(RaceCarDynamics *car)
     WearCurve *wear = &car->dc->wear;
     f32 dt = car->dt;
     const f32 pcWear = pc_car_tuning(car, PC_TUNE_TIRE_WEAR);   /* PC */
+    const int pcReadout = pc_tyre_wear_readout();               /* PC (2026-11-28) */
     int wearOn = 1;
     int i;
 
@@ -1020,8 +1027,11 @@ void car_tyre_wear(RaceCarDynamics *car)
 
     for (i = 3; i >= 0; i--)
         st->wheel[i].squeal = 0;
-    if (st->flags & DYN_FLAG_COUNTED_GROUND)
+    if (st->flags & DYN_FLAG_COUNTED_GROUND) {
+        if (pcReadout)
+            pc_tyre_wear_step(car);         /* PC (2026-11-28): the readout's log */
         return;
+    }
 
     for (i = 0; i < 4; i++) {
         CarWheelState *w = &st->wheel[i];
@@ -1036,16 +1046,25 @@ void car_tyre_wear(RaceCarDynamics *car)
         if (loadRate < 0.0f)
             loadRate = 0.0f;
         TyreData *tyre = CarDynamics_getTyre(p, i, surface);
-        f32 rate = w->squealVolume;
+        f32 rate = car->wearVolume[i];      /* PC (2026-11-28): the wear's own (GT3: w->squealVolume) */
         if (wear->slipCap < rate)
             rate = wear->slipCap;
         rate = rate * tyre->wearRate;
         w->wear = w->wear + rate * loadRate * dt * pcWear;   /* PC: x the multiplier */
+        if (pcReadout) {
+            /* PC (2026-11-28): the same of the sound's volume, for the readout */
+            f32 sound = w->squealVolume;
+            if (wear->slipCap < sound)
+                sound = wear->slipCap;
+            car->wearSound[i] += sound * tyre->wearRate * loadRate * dt * pcWear;
+        }
         rate = rate * 255.0f;
         if (rate > 255.0f)
             rate = 255.0f;
         w->squeal = (u8)(int)rate;
     }
+    if (pcReadout)
+        pc_tyre_wear_step(car);             /* PC (2026-11-28): the readout's log */
 }
 
 // FUNC 0x001E8340 car_tyre_check

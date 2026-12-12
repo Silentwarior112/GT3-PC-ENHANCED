@@ -27,7 +27,10 @@ bool is_panel(HWND w);
  * taller than the panel.  Then each child goes in with place (a child not
  * placed again stays where it was: hide it). */
 int begin(HWND p, int height, int line);
-/* A child of p at (x, y) of the content, w x h (px). */
+/* A child of p at (x, y) of the content, w x h (px).  PC (2026-11-29): one
+ * that moves or changes size is drawn again whole with all it holds, none of
+ * its old pixels kept (a label's background is the art at its own place);
+ * one asked for the place it has is not touched. */
 void place(HWND p, HWND child, int x, int y, int w, int h);
 
 /* Scrolls p to `pos' px of its content (held to the content). */

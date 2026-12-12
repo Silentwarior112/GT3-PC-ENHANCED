@@ -25,6 +25,10 @@ std::atomic<bool> g_asked{false};           /* asked for, not yet taken by the r
 std::atomic<int> g_taking{0};               /* taken, its picture not yet handed over */
 std::atomic<int> g_writing{0};              /* handed over, being written */
 std::mutex g_write;                         /* one written at a time: the names chosen in order */
+/* PC (2026-12-05, ROADMAP 121): the picture asked for goes to a sink, not a
+ * file (request_to) */
+std::atomic<Sink> g_sink{nullptr};
+void *g_sinkCtx = nullptr;
 
 std::wstring wide(const std::string &s)
 {
@@ -88,6 +92,12 @@ bool take_request()
 void failed(const char *why)
 {
     pclog::write("screenshot: not taken: %s", why);
+    /* PC (2026-12-05): a sink's picture: told there, nothing on the screen */
+    if (const Sink sink = g_sink.exchange(nullptr)) {
+        g_taking = 0;
+        sink(g_sinkCtx, std::vector<uint8_t>(), 0, 0);
+        return;
+    }
     /* (PC 2026-11-16: `why' in English, marked N_ where written; shown
      * translated) */
     char msg[256];
@@ -98,6 +108,12 @@ void failed(const char *why)
 
 void save(std::vector<uint8_t> &&rgba, int w, int h)
 {
+    /* PC (2026-12-05): a sink's picture is its own to keep */
+    if (const Sink sink = g_sink.exchange(nullptr)) {
+        g_taking = 0;
+        sink(g_sinkCtx, std::move(rgba), w, h);
+        return;
+    }
     SYSTEMTIME at;
     GetLocalTime(&at);
     g_writing++;                            /* (before: pending() never 0 meanwhile) */
@@ -117,6 +133,16 @@ void save(std::vector<uint8_t> &&rgba, int w, int h)
 int pending()
 {
     return (g_asked.load() ? 1 : 0) + g_taking.load() + g_writing.load();
+}
+
+bool request_to(Sink sink, void *ctx)
+{
+    if (sink == nullptr || g_sink.load() != nullptr || g_asked.load() || g_taking.load() != 0)
+        return false;
+    g_sinkCtx = ctx;
+    g_sink = sink;
+    g_asked = true;
+    return true;
 }
 
 } // namespace screenshot

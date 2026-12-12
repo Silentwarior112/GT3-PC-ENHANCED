@@ -109,11 +109,14 @@ public:
     int  pcIsCockpit() { return mount == 0 ? pcCockpit : 0; }
     /* PC (2026-11-14): the user's own cameras (game/app/pc_customcam.h).
      * pcSetCustom: custom camera `index' of the car in view (0: none, the
-     * mount kept), the mount its type's - 0 onboard, 1 chase: what it is to
-     * everything else; pcDescribeView: the view shown as a custom camera
-     * would give it (a new camera's start). */
+     * mount kept), the mount its look mode's - 0 rotate, 1 orbit: what it is
+     * to everything else but the HUD; pcDescribeView: the view shown as a
+     * custom camera would give it (a new camera's start).  PC (2026-11-28):
+     * pcHudMount: the mount the race display is given (RaceDisplay::
+     * virtual_9) - the mount, or a custom camera's own HUD style's. */
     void pcSetCustom(int index);
     void pcDescribeView(PcCustomSource *out);
+    int  pcHudMount();
 
     int           mount;                    /* 0x100 the car's camera mount */
     f32           fov;                      /* 0x104 degrees (60) */
@@ -140,7 +143,8 @@ public:
     int           carIndex;                 /* 0x160 */
     int           pcCockpit;                /* 0x164 PC: the cockpit view (pcNextView): 1, or 2 a second driver's */
     int           pcCustom;                 /* 0x168 PC (2026-11-14): the custom camera in view: its number among the
-                                               car's (pc_customcam.h), 0 none; mount is then 0 or 1 by its type */
+                                               car's (pc_customcam.h), 0 none; mount is then 0 or 1 by its look
+                                               mode */
     /*  0x16C .. 0x17F: alignment (64) */
 };
 EGCS_SIZE(OnBoardCamera, 0x180);

@@ -27,8 +27,24 @@
 #include "game/data/T485_car_color.h"            /* CarColorDataBase g_00352D98, CarColorRecord */
 #include "engine/pdistd/T531_random.h"               /* Random::next01 */
 #include "game/menu/records/results_internal.h"
+#include "libc.h"                                   /* PC (2026-12-04): printf (the log of pc_color_first) */
 
 static const f32 SQRT_3 = 1.7320508f;       /* the longest RGB distance (gp-0x7D28) */
+
+/* PC (2026-12-04, no original): 1 the first time `key' comes, while the
+ * `max' places of `seen' (*n of them taken) last: each colour code or
+ * model is logged once, the first few only. */
+static int pc_color_first(u64 *seen, int *n, int max, u64 key)
+{
+    for (int i = 0; i < *n; i++) {
+        if (seen[i] == key)
+            return 0;
+    }
+    if (*n >= max)
+        return 0;
+    seen[(*n)++] = key;
+    return 1;
+}
 
 // FUNC 0x001767E0 color_similarity
 //   1 for identical colours; else the dot product of the RGB directions
@@ -61,7 +77,8 @@ f32 color_similarity(const ColorCandidate *a, const ColorCandidate *b)
 }
 
 // FUNC 0x00176900 color_candidate_set
-//   Looks the colour up in the colour database (no NULL check) and stores
+//   Looks the colour up in the colour database (no NULL check; PC
+//   2026-12-04: one, below) and stores
 //   its RGB (0x00BBGGRR, 0..1 a channel) as a unit direction and a length
 //   (a black colour gets length 1; the length is a double sqrt, through
 //   fptodp / dptofp).  The record's rgb is read twice: once for red, once
@@ -78,6 +95,28 @@ f32 color_similarity(const ColorCandidate *a, const ColorCandidate *b)
 void color_candidate_set(ColorCandidate *c, int color)
 {
     const CarColorRecord *rec = g_00352D98.findColor(color);
+    /* PC (2026-12-04, a user's crash report: "an unknown crash", reading
+     * 0xC here in a GT mode race's draw of the opponents): a colour code the
+     * colour table has not - a saved car's colour the table lacks (a save of
+     * another release, an edited one), a modscript's - was read through NULL
+     * (retail on the PS2 read a "record" at address 0 and went on with its
+     * bytes).  It counts as like no other colour: no direction, length 0
+     * (color_similarity: 0 to every colour of the table, black too, whose
+     * length is 1; 1 to another such code).  The race shows such a car in
+     * its model's first colour (RaceEntryCar::updateColorIndex), as before. */
+    if (rec == NULL) {
+        static u64 seen[16];
+        static int n = 0;
+        if (pc_color_first(seen, &n, 16, (u32)color))
+            printf("PC: race colours: colour code %d is not in the colour table: it counts as like no other "
+                   "colour\n", color);
+        c->color = color;
+        c->len = 0.0f;
+        c->r = 0.0f;
+        c->g = 0.0f;
+        c->b = 0.0f;
+        return;
+    }
     f32 r = (f32)(rec->rgb & 0xFF) / 255.0f;
     u32 rgb = rec->rgb;
     f32 g = (f32)((rgb >> 8) & 0xFF) / 255.0f;
@@ -290,6 +329,23 @@ void race_pick_random_colors(RaceOrganization &org, Random *rng)
         else
             color_table_build(org, &tab);
         ColorCandidates *list = &tab.car[i];
+        /* PC (2026-12-04): a car whose model has no colour list (a modscript
+         * took it out, or added the car without one; GT3's data has none)
+         * has no candidate, and retail took c[0] as the table was left - a
+         * colour of an earlier entry, car or race, or 0 (no colour at all),
+         * which the next entry's table then looked up (color_candidate_set's
+         * crash).  It keeps -1: the race shows its model's first colour
+         * (RaceEntryCar::updateColorIndex).  Retail's pick takes no random
+         * number with no candidate either: the other picks are as before. */
+        if (list->count <= 0) {
+            static u64 seen[16];
+            static int n = 0;
+            const u64 model = eq->getModelCode();
+            if (pc_color_first(seen, &n, 16, model))
+                printf("PC: race colours: entry %d's model %08X%08X has no colours: it keeps none (its first "
+                       "colour)\n", i, (u32)(model >> 32), (u32)model);
+            continue;
+        }
         int last = list->count - 1;
         int j = 0;
         while (j < last && !(rng->next01() < list->c[j].weight))

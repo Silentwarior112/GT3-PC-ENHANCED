@@ -187,6 +187,19 @@ void start_transition(int type, int flag)
     }
 }
 
+/* PC (2026-11-30, ROADMAP 113) */
+void pc_transition_objects(void *out[4], size_t bytes[4])
+{
+    out[0] = &g_0049BB40;
+    bytes[0] = sizeof(g_0049BB40);
+    out[1] = &g_0049BB28;
+    bytes[1] = sizeof(g_0049BB28);
+    out[2] = &g_0049BB10;
+    bytes[2] = sizeof(g_0049BB10);
+    out[3] = &g_0049B700;
+    bytes[3] = sizeof(g_0049B700);
+}
+
 /* Compiler-generated: egcs's static destructor and initialiser of the four
  * objects above (named after the unit's first function), emitted here,
  * before the inline functions of the classes. */

@@ -167,13 +167,17 @@ int CarPairStates::strongest(int car, int *other)
  * The flag tests are in the loop: loop.c hoists flags & 2, then flags & 1,
  * to the preheader and spills them (sp+4, sp+8), as retail.
  * PC: the mask u32 (was int): with PC_RACE_CARS_MAX (32) cars, 1 << 31 of a
- * signed int overflowed (game/race/race_cars.h). */
+ * signed int overflowed (game/race/race_cars.h).
+ * PC (2026-12-03, races of up to 99 cars): the mask holds cars 0..31 only (a
+ * u32 has no bit for car 32 and on: those are left out; still no callers). */
 u32 CarPairStates::activeMask(int car, u16 flags)
 {
     int n = dc->carCount;
     u32 mask = 0;
     int j;
 
+    if (n > 32)
+        n = 32;                             /* PC (2026-12-03): the bits of the mask */
     for (j = 0; j < n; j++) {
         u8 mine, theirs;
 

@@ -30,6 +30,8 @@
 #include "game/app/pc_car_tuning.h"                   /* PC: pc_car_tuning_load */
 #include "game/app/pc_rev_cut.h"                      /* PC (2026-11-08): pc_rev_cut_load */
 #include "game/app/pc_shift.h"                        /* PC (2026-11-08): pc_shift_load */
+#include "game/app/pc_tyre_wear.h"                    /* PC (2026-11-28): pc_tyre_wear_load */
+#include "game/app/pc_split_battle.h"                 /* PC (2026-11-30): pc_split_battle_load */
 #include "game/app/pc_race_cars.h"                    /* PC: the slots of the cars past 8 */
 
 // FUNC 0x0018D1D8 RaceReplayInformation::RaceReplayInformation
@@ -104,6 +106,8 @@ void RaceReplayInformation::setupOrganization(RaceOrganization *org)
     pc_car_tuning_load(org, blk);
     pc_rev_cut_load(org, blk);              /* PC (2026-11-08): the rev limiter it ran */
     pc_shift_load(org, blk);                /* PC (2026-11-08): the gear shifts it ran */
+    pc_tyre_wear_load(org, blk);            /* PC (2026-11-28): the tyre wear it ran (game/app/pc_tyre_wear.h) */
+    pc_split_battle_load(org, blk);         /* PC (2026-11-30): a 2-player battle's start and end (game/app/pc_split_battle.h) */
 }
 
 // FUNC 0x0018D380 RaceReplayInformation::createRace

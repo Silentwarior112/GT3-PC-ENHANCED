@@ -28,6 +28,15 @@ public:
                                                    MMIN: 0 nearest, 1 linear); this */
     void blitField(GSBuffer *src, int half, f32 t); /* 0x00244680 draws src over it for the current field: two passes
                                                    v-shifted by +-(1 - t), the second blended 50/50 (? deflicker) */
+    /* PC (2026-12-01, no original): blit (nearest filtering) with src read
+     * from this buffer's rectangle's origin - a buffer made like src
+     * (GSBuffer(const GSBuffer *, int)): its rectangle the same part of the
+     * frame.  blit reads src from its corner while its sprite starts at the
+     * draw area's (the 2D primitives are relative to it): for a rectangle
+     * away from the frame's corner - a split screen's second part - it
+     * copied the frame's first part.  Caller: MiniPrize::drawAntialiased
+     * (T145). */
+    void pcBlitRect(GSBuffer *src);
     void setAddr(int a);                        /* 0x00244950 VRAM at a, not owned */
     void setField(int field);                   /* 0x00244960 halfHeight = field is not 0 or 9 (the full-height modes) */
     void setRect(int x, int y, int w, int h);   /* 0x00244988 the display / draw rectangle, hasRect = 1 */

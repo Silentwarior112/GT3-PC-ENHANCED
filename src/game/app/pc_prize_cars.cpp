@@ -2,6 +2,7 @@
  * original: new PC code. */
 #include "game/app/pc_prize_cars.h"
 #include "game/car/model/T446_car_model.h"              /* car_model_path */
+#include "game/data/T435_product_config.h"             /* PC (2026-12-07, ROADMAP 129): product_config (the prize sets) */
 #include "game/data/T481_car_data_base.h"               /* g_002EBD88, nameToCode */
 #include "game/data/T482_car_equipments.h"              /* CarRecord, CarEquipments, CARDB_* */
 #include "game/data/T489_car_database.h"                /* db_car_is_locked */
@@ -17,6 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <algorithm>                                    /* PC (2026-12-07, ROADMAP 129): std::max, std::sort */
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -42,6 +44,7 @@ struct Entry {
     u64 code;
     std::string label;
     int car;                                            /* its car (Pool::cars) */
+    bool sample;                                        /* PC (2026-12-10): sample001 .. sample010 (is_sample) */
 };
 
 /* A car: its entries (colours aside), the unique one first. */
@@ -62,6 +65,32 @@ Pool g_pool;
 std::vector<std::vector<const char *>> g_drawn;
 std::unordered_set<int> g_drawnCars, g_drawnEntries;
 bool g_screenOn = false;
+bool g_apart = false;                                   /* (pc_prize_draw_apart) */
+bool g_noSamples = false;                               /* PC (2026-12-10): the screen's ExcludeSamples */
+
+/* PC (2026-12-10, user: "add a sub-option to exclude sample cars from the
+ * prize car randomizer.  "Exclude sample cars"  Should be sample001 through
+ * sample010 in the database"): a sample car's label - "sample" and three
+ * digits, 001 .. 010 (every database has these ten: US, PAL, Japan, GT3
+ * Concept). */
+bool is_sample(const std::string &label)
+{
+    if (label.size() != 9 || label.compare(0, 6, "sample") != 0)
+        return false;
+    int n = 0;
+    for (size_t k = 6; k < 9; k++) {
+        if (label[k] < '0' || label[k] > '9')
+            return false;
+        n = n * 10 + (label[k] - '0');
+    }
+    return n >= 1 && n <= 10;
+}
+
+/* An entry the screen may give: not a sample car while they are excluded. */
+bool allowed(const Entry &e)
+{
+    return !(g_noSamples && e.sample);
+}
 
 const paramdb::TableDef *table_def(int table)
 {
@@ -206,7 +235,7 @@ void build_pool()
             continue;
         }
         p.cars[c].entries.push_back((int)p.entries.size());
-        p.entries.push_back({car->code, label, c});
+        p.entries.push_back({car->code, label, c, is_sample(label)});
     }
     /* each car's unique entry first: its shortest label (the base car: X
      * before X_ext), then the database's order */
@@ -222,9 +251,12 @@ void build_pool()
         cars++;
         duplicates += (int)car.entries.size() - 1;
     }
+    int samples = 0;
+    for (const Entry &e : p.entries)
+        samples += e.sample;
     printf("PC: prize car randomizer: %d cars to give (%d of the %d CAR rows, %d of them duplicates: the same "
-           "car in other colours); %d rows not available here, %d without a label\n",
-           cars, (int)p.entries.size(), rows, duplicates, out, unlabelled);
+           "car in other colours; %d sample cars); %d rows not available here, %d without a label\n",
+           cars, (int)p.entries.size(), rows, duplicates, samples, out, unlabelled);
 }
 
 /* A random index below n (n > 0). */
@@ -240,25 +272,36 @@ int draw(const std::unordered_set<int> &owned, const char **how)
 {
     const Pool &p = g_pool;
     std::vector<int> pick;
-    for (size_t c = 0; c < p.cars.size(); c++)
-        if (!p.cars[c].entries.empty() && owned.count((int)c) == 0 && g_drawnCars.count((int)c) == 0)
-            pick.push_back(p.cars[c].entries[0]);
+    /* (PC 2026-12-10: only the entries allowed - sample cars left out when
+     * excluded; a car's first allowed entry stands for it: its unique one
+     * unless that is a sample) */
+    for (size_t c = 0; c < p.cars.size(); c++) {
+        if (owned.count((int)c) != 0 || g_drawnCars.count((int)c) != 0)
+            continue;
+        for (int e : p.cars[c].entries) {
+            if (allowed(p.entries[e])) {
+                pick.push_back(e);
+                break;
+            }
+        }
+    }
     *how = "unique, not in the garage";
     if (pick.empty()) {
         for (size_t e = 0; e < p.entries.size(); e++)
-            if (g_drawnCars.count(p.entries[e].car) == 0)
+            if (allowed(p.entries[e]) && g_drawnCars.count(p.entries[e].car) == 0)
                 pick.push_back((int)e);
         *how = "fallback: in the garage, or a duplicate";
     }
     if (pick.empty()) {
         for (size_t e = 0; e < p.entries.size(); e++)
-            if (g_drawnEntries.count((int)e) == 0)
+            if (allowed(p.entries[e]) && g_drawnEntries.count((int)e) == 0)
                 pick.push_back((int)e);
         *how = "fallback: a car drawn on this screen";
     }
     if (pick.empty()) {
         for (size_t e = 0; e < p.entries.size(); e++)
-            pick.push_back((int)e);
+            if (allowed(p.entries[e]))
+                pick.push_back((int)e);
         *how = "fallback: an entry drawn on this screen";
     }
     if (pick.empty())
@@ -271,17 +314,27 @@ int draw(const std::unordered_set<int> &owned, const char **how)
 int pc_prize_draw_begin(void)
 {
     g_drawn.clear();
-    g_drawnCars.clear();
-    g_drawnEntries.clear();
+    if (!g_apart) {                                     /* PC (2026-12-01, phase 4): apart from the last screen's */
+        g_drawnCars.clear();
+        g_drawnEntries.clear();
+    }
     g_screenOn = false;
     if (!settings::prize_car_randomizer())
         return 0;
     if (!g_pool.built)
         build_pool();
-    if (g_pool.entries.empty()) {
+    /* PC (2026-12-10): [Game] PrizeCarExcludeSamples, for this screen */
+    g_noSamples = settings::prize_car_exclude_samples();
+    int givable = 0;
+    for (const Entry &e : g_pool.entries)
+        givable += allowed(e);
+    if (givable == 0) {
         printf("PC: prize car randomizer: no car to give; the prize sets' cars\n");
         return 0;
     }
+    if (g_noSamples)
+        printf("PC: prize car randomizer: sample cars excluded (%d of the %d entries left)\n", givable,
+               (int)g_pool.entries.size());
     g_screenOn = true;
     return 1;
 }
@@ -323,4 +376,58 @@ const char *pc_prize_car(int i, int j)
     if (!g_screenOn || i < 0 || i >= (int)g_drawn.size() || j < 0 || j >= (int)g_drawn[i].size())
         return NULL;
     return g_drawn[i][j];
+}
+
+void pc_prize_draw_apart(int on)
+{
+    g_apart = on != 0;
+    if (g_apart)
+        printf("PC: prize car randomizer: the next screens draw apart from the %d cars drawn before\n",
+               (int)g_drawnCars.size());
+}
+
+int pc_prize_lineup(const char *set, int *places)
+{
+    ProductConfig *pc = product_config();
+    const int cars = pc->prizeCarCount(set);
+    std::vector<int> there;                             /* the places of the cars the database has */
+    for (int j = 0; j < cars; j++) {
+        const char *code = pc->prizeCarCode(set, j, NULL);
+        CarEquipments equip;
+        if (code != NULL && equip.setCar(nameToCode(code)) == 1)
+            there.push_back(j);
+        else
+            printf("PC: prize set %s: car %d (%s) is not in the car database: left out\n", set, j + 1,
+                   code != NULL ? code : "?");
+    }
+    if ((int)there.size() <= kMaxCars) {
+        for (size_t k = 0; k < there.size(); k++)
+            places[k] = there[k];
+        return (int)there.size();
+    }
+    /* more than the roulette holds: 4 drawn by weight */
+    std::vector<int> left = there, drawn;
+    while ((int)drawn.size() < kMaxCars) {
+        int sum = 0;
+        for (int j : left)
+            sum += std::max(1, pc->prizeCarWeight(set, j));
+        int at = (int)(raceRandomFloat(1) * (f32)sum);
+        size_t k = 0;
+        for (; k + 1 < left.size(); k++) {
+            at -= std::max(1, pc->prizeCarWeight(set, left[k]));
+            if (at < 0)
+                break;
+        }
+        drawn.push_back(left[k]);
+        left.erase(left.begin() + (long)k);
+    }
+    std::sort(drawn.begin(), drawn.end());
+    std::string shown;
+    for (int k = 0; k < kMaxCars; k++) {
+        places[k] = drawn[(size_t)k];
+        shown += std::string(k ? ", " : "") + pc->prizeCarCode(set, drawn[(size_t)k], NULL);
+    }
+    printf("PC: prize set %s: %d cars, the roulette shows 4 drawn by weight: %s\n", set, (int)there.size(),
+           shown.c_str());
+    return kMaxCars;
 }

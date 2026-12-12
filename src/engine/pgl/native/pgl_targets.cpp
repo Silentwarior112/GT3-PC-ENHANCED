@@ -44,6 +44,11 @@
 #include "platform/song_osd.h"                  /* PC: the race's song changer */
 #include "platform/cockpit_osd.h"               /* PC (2026-11-08): the cockpit camera's calibration */
 #include "platform/challenge_osd.h"             /* PC (2026-11-14): the challenge modes' panel */
+#include "platform/wear_osd.h"                  /* PC (2026-11-28): the tyre wear's readout */
+#include "platform/score_osd.h"                 /* PC (2026-11-30): the 2-player battle's scoreboard */
+#include "platform/coop_osd.h"                  /* PC (2026-12-01): the co-op session's messages */
+#include "platform/param_editor.h"              /* PC (2026-11-30): the live ParamDB editor */
+#include "platform/game_state.h"                /* PC (2026-11-30): SAVE AND QUIT's exit */
 #include "platform/texture_menu.h"              /* PC (2026-11-13): the texture interface */
 #include "platform/gpu.h"
 #include "platform/log.h"
@@ -63,6 +68,12 @@ float    g_picAspect = 0.0f;
 /* That race frame is drawn over the screens' canvas (gpu.h "Screens";
  * pglr_set_picture_multi): its picture the canvas's size. */
 bool     g_picMulti = false;
+/* PC (2026-11-30, ROADMAP 113): that frame shows two buffers at once, the
+ * co-op mode's two menus (targets_frame_split, present_split) */
+SplitPresent g_split;
+/* PC (2026-12-01): where its present put each player's picture (screen -1:
+ * not drawn) - the co-op messages go over them (coop_osd) */
+coop_osd::Part g_splitParts[2];
 uint64_t g_frameNo = 1;
 std::vector<std::unique_ptr<Target>> g_targets;
 
@@ -1056,6 +1067,7 @@ ID3D11DepthStencilView *target_mirror_dsv(Target &t, Target *z, bool claim)
 /* Colour target t re-created at nw x nh native pixels and `samples' MSAA
  * samples, what it holds resampled into it (linear or point samples; a
  * multisampled one from its resolve).  False if that failed (t as it was). */
+static Com<ID3D11Buffer> g_resampleQuad;
 static bool resample(Target &t, int nw, int nh, bool linear, int samples)
 {
     if (flicker_on())
@@ -1086,7 +1098,7 @@ static bool resample(Target &t, int nw, int nh, bool linear, int samples)
     /* the old pixels, as readback resolves them (DECAL, the RGBA bytes),
      * through a unit quad of its own: the dynamic vertex stream may hold the
      * vertices of the VU1 draw being set up */
-    static Com<ID3D11Buffer> quad;
+    Com<ID3D11Buffer> &quad = g_resampleQuad;   /* (PC 2026-11-28: let go with the device, targets_device_lost) */
     if (!quad) {
         const GsVtx v[6] = {
             {0, 0, 0, 1, 0, 0, 0x80808080u, 255}, {1, 0, 0, 1, 1, 0, 0x80808080u, 255},
@@ -1382,6 +1394,14 @@ void targets_frame_aspect(float aspect, bool multi)
         targets_rescale(sx, sy);
 }
 
+/* PC (2026-11-30, ROADMAP 113): before a frame executes, its split present
+ * (pglr_set_split_present; off for every other frame): its present shows the
+ * two buffers (present_split) */
+void targets_frame_split(const SplitPresent &s)
+{
+    g_split = s;
+}
+
 /* ======================================================================== */
 /* Presentation                                                             */
 /* ======================================================================== */
@@ -1625,28 +1645,11 @@ static void screenshot_read()
     screenshot::save(std::move(px), w, h);
 }
 
-/* fresh: a picture the game presents (not again: pglr_present_again) */
-static void present_now(bool fresh = true)
+/* The display area of buffer t (gfx_set_display_area) as its texture's
+ * coordinates; the display offset (DISPLAY2.DX / DY, screen adjust) is not
+ * applied */
+static CbPresent shown_part(const Target *t)
 {
-    ID3D11RenderTargetView *bb = gpu::backbuffer();
-    if (bb == nullptr)
-        return;
-    flicker_poll();                             /* (GT3PC_FLICKER: F8) */
-    Target *t = (g_disp.valid && g_disp.enabled) ? find_color_target(g_disp.base) : nullptr;
-    if (g_disp.valid && g_disp.enabled && t == nullptr)
-        log_once("pgl-present-none", "pgl: the displayed buffer (block 0x%X) was never drawn: black", g_disp.base);
-    ID3D11ShaderResourceView *picture = t != nullptr ? target_srv(*t) : nullptr;    /* (a resolve first) */
-    d3d_invalidate();
-    const float black[4] = {0, 0, 0, 1};
-    /* the screens (gpu.h): a race frame drawn over the canvas shows each its
-     * part (a multi-screen frame: pglr_set_picture_multi), any other frame
-     * is the game window's, the others black */
-    const int screens = gpu::screen_count();
-    const bool multi = g_picAspect > 0.0f && g_picMulti && screens > 1;
-    int canvasW = 1, canvasH = 1;
-    gpu::canvas_size(&canvasW, &canvasH);
-    /* the display area of the buffer (gfx_set_display_area); the display
-     * offset (DISPLAY2.DX / DY, screen adjust) is not applied */
     CbPresent shown = {0, 0, 1, 1};
     if (t != nullptr && g_disp.dw > 0 && g_disp.dh > 0) {
         shown.u0 = std::min(1.0f, (float)g_disp.dx / (float)t->gsW);
@@ -1654,13 +1657,143 @@ static void present_now(bool fresh = true)
         shown.u1 = std::min(1.0f, (float)(g_disp.dx + g_disp.dw) / (float)t->gsW);
         shown.v1 = std::min(1.0f, (float)(g_disp.dy + g_disp.dh) / (float)t->gsH);
     }
+    return shown;
+}
+
+/* Buffer t's picture (its view `picture', the part cb of it) drawn over
+ * viewport vp of rtv (queued: the D3D thread, pgl_queue.h; the state objects
+ * found here) */
+static void draw_picture(ID3D11RenderTargetView *rtv, Target &t, ID3D11ShaderResourceView *picture,
+                         const D3D11_VIEWPORT &vp, CbPresent cb)
+{
+    ID3D11RasterizerState *rs = raster_state(0, false);
+    ID3D11BlendState *bs = blend_plain(15);
+    ID3D11DepthStencilState *ds = depth_state(false, pgl::gs::Compare::Always, false);
+    q::run([rtv, vp, rs, bs, ds] {
+        qdc()->OMSetRenderTargets(1, &rtv, nullptr);
+        qdc()->RSSetViewports(1, &vp);
+        qdc()->RSSetState(rs);
+        qdc()->OMSetBlendState(bs, nullptr, 0xFFFFFFFFu);
+        qdc()->OMSetDepthStencilState(ds, 0);
+    });
+    bind_vs(Vs::Full);
+    bind_ps(Ps::Present);
+    /* a picture larger than the screen (resolution scale above 100 %):
+     * each screen pixel the mean of its part, up to 16 x 16 taps (one
+     * bilinear tap skipped texels from 2 : 1 on - shimmering edges, no
+     * supersampling) */
+    {
+        const float vw = vp.Width, vh = vp.Height;
+        const float rx = (cb.u1 - cb.u0) * (float)t.nw / vw, ry = (cb.v1 - cb.v0) * (float)t.nh / vh;
+        if (rx > 1.01f || ry > 1.01f) {
+            cb.tapsX = std::min(16.0f, std::max(1.0f, std::ceil(rx - 0.01f)));
+            cb.tapsY = std::min(16.0f, std::max(1.0f, std::ceil(ry - 0.01f)));
+            cb.stepU = (cb.u1 - cb.u0) / vw / cb.tapsX;
+            cb.stepV = (cb.v1 - cb.v0) / vh / cb.tapsY;
+        }
+    }
+    bind_ps_cb(&cb, sizeof(cb));
+    ID3D11SamplerState *s = sampler_state(true, true, 1, 1);
+    const uint32_t capId = cap_record(t, cap::K_PRESENT, "the picture onto the screen",
+                                      (uint32_t)vp.Width * (uint32_t)vp.Height);
+    q::run([picture, s, capId] {
+        ID3D11ShaderResourceView *none = nullptr;
+        qdc()->PSSetShaderResources(0, 1, &picture);
+        qdc()->PSSetSamplers(0, 1, &s);
+        qdc()->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        cap::gpu_begin(capId);
+        qdc()->Draw(3, 0);
+        cap::gpu_end(capId);
+        qdc()->PSSetShaderResources(0, 1, &none);
+    });
+}
+
+/* PC (2026-11-30, ROADMAP 113): screen si of a split frame (g_split) - each
+ * player's buffer the largest 4:3 picture in their part, black bars: the
+ * upper / lower or left / right half of the game window, or a screen of its
+ * own (PGLR_SPLIT_SCREENS with a second screen: player 1 the game window's,
+ * player 2 the second's) */
+static void present_split(ID3D11RenderTargetView *rtv, int si, int screens)
+{
+    int bw = 0, bh = 0;
+    gpu::screen_size(si, &bw, &bh);
+    const bool own = g_split.layout == PGLR_SPLIT_SCREENS && screens > 1;
+    for (int p = 0; p < 2; p++) {
+        if (si != (own ? p : 0))
+            continue;
+        int ax = 0, ay = 0, aw = bw, ah = bh;
+        if (!own && g_split.layout == PGLR_SPLIT_ABOVE) {
+            ah = bh / 2;
+            ay = p * ah;
+        } else if (!own) {
+            aw = bw / 2;
+            ax = p * aw;
+        }
+        Target *t = find_color_target(g_split.block[p]);
+        if (t == nullptr) {
+            log_once("pgl-split-none", "pgl: a split frame's buffer (block 0x%X) was never drawn: black",
+                     g_split.block[p]);
+            continue;
+        }
+        ID3D11ShaderResourceView *picture = target_srv(*t);     /* (a resolve first) */
+        if (picture == nullptr)
+            continue;
+        int pw = aw, ph = ah;
+        picture_size(0.0f, aw, ah, pw, ph);
+        D3D11_VIEWPORT vp = {};
+        vp.TopLeftX = std::floor((float)ax + (float)(aw - pw) * 0.5f);
+        vp.TopLeftY = std::floor((float)ay + (float)(ah - ph) * 0.5f);
+        vp.Width = (float)pw;
+        vp.Height = (float)ph;
+        vp.MaxDepth = 1.0f;
+        draw_picture(rtv, *t, picture, vp, shown_part(t));
+        g_splitParts[p] = coop_osd::Part{si, (int)vp.TopLeftX, (int)vp.TopLeftY, pw, ph};
+    }
+}
+
+/* fresh: a picture the game presents (not again: pglr_present_again) */
+static void present_now(bool fresh = true)
+{
+    ID3D11RenderTargetView *bb = gpu::backbuffer();
+    if (bb == nullptr)
+        return;
+    flicker_poll();                             /* (GT3PC_FLICKER: F8) */
+    /* PC (2026-11-30, ROADMAP 113): a split frame shows its two buffers
+     * (present_split); player 1's stands for the picture in the screenshot
+     * and the debug captures below */
+    const bool split = g_split.on;
+    const uint32_t base = split ? g_split.block[0] : g_disp.base;
+    Target *t = (g_disp.valid && g_disp.enabled) ? find_color_target(base) : nullptr;
+    if (g_disp.valid && g_disp.enabled && t == nullptr)
+        log_once("pgl-present-none", "pgl: the displayed buffer (block 0x%X) was never drawn: black", base);
+    ID3D11ShaderResourceView *picture = t != nullptr ? target_srv(*t) : nullptr;    /* (a resolve first) */
+    d3d_invalidate();
+    const float black[4] = {0, 0, 0, 1};
+    /* the screens (gpu.h): a race frame drawn over the canvas shows each its
+     * part (a multi-screen frame: pglr_set_picture_multi), any other frame
+     * is the game window's, the others black (a split frame: present_split) */
+    const int screens = gpu::screen_count();
+    const bool multi = !split && g_picAspect > 0.0f && g_picMulti && screens > 1;
+    /* PC (2026-12-01, ROADMAP 113): a frame of one picture on a screen of its
+     * own (pglr_set_present_screen: the co-op mode's player 2 on the second
+     * monitor), if it is open */
+    const int own = !split && !multi && g_split.screen > 0 && g_split.screen < screens ? g_split.screen : 0;
+    int canvasW = 1, canvasH = 1;
+    gpu::canvas_size(&canvasW, &canvasH);
+    const CbPresent shown = shown_part(t);
+    g_splitParts[0] = g_splitParts[1] = coop_osd::Part{-1, 0, 0, 0, 0};
     for (int si = 0; si < screens; si++) {
         ID3D11RenderTargetView *rtv = si == 0 ? bb : gpu::screen_backbuffer(si);
         if (rtv == nullptr)
             continue;
         /* (queued: the D3D thread, pgl_queue.h; the state objects found here) */
         q::run([rtv, black] { qdc()->ClearRenderTargetView(rtv, black); });
-        if (t == nullptr || picture == nullptr || (si > 0 && !multi))
+        if (split) {
+            if (g_disp.valid && g_disp.enabled)
+                present_split(rtv, si, screens);
+            continue;
+        }
+        if (t == nullptr || picture == nullptr || (si != own && !multi))
             continue;
         int bw = 0, bh = 0;
         gpu::screen_size(si, &bw, &bh);
@@ -1677,18 +1810,6 @@ static void present_now(bool fresh = true)
         vp.Width = vw;
         vp.Height = vh;
         vp.MaxDepth = 1.0f;
-        ID3D11RasterizerState *rs = raster_state(0, false);
-        ID3D11BlendState *bs = blend_plain(15);
-        ID3D11DepthStencilState *ds = depth_state(false, pgl::gs::Compare::Always, false);
-        q::run([rtv, vp, rs, bs, ds] {
-            qdc()->OMSetRenderTargets(1, &rtv, nullptr);
-            qdc()->RSSetViewports(1, &vp);
-            qdc()->RSSetState(rs);
-            qdc()->OMSetBlendState(bs, nullptr, 0xFFFFFFFFu);
-            qdc()->OMSetDepthStencilState(ds, 0);
-        });
-        bind_vs(Vs::Full);
-        bind_ps(Ps::Present);
         CbPresent cb = shown;
         if (multi) {
             int cx = 0, cw = canvasW;
@@ -1698,32 +1819,7 @@ static void present_now(bool fresh = true)
             cb.u1 = cb.u0 + du * b;
             cb.u0 = cb.u0 + du * a;
         }
-        /* a picture larger than the screen (resolution scale above 100 %):
-         * each screen pixel the mean of its part, up to 16 x 16 taps (one
-         * bilinear tap skipped texels from 2 : 1 on - shimmering edges, no
-         * supersampling) */
-        {
-            const float rx = (cb.u1 - cb.u0) * (float)t->nw / vw, ry = (cb.v1 - cb.v0) * (float)t->nh / vh;
-            if (rx > 1.01f || ry > 1.01f) {
-                cb.tapsX = std::min(16.0f, std::max(1.0f, std::ceil(rx - 0.01f)));
-                cb.tapsY = std::min(16.0f, std::max(1.0f, std::ceil(ry - 0.01f)));
-                cb.stepU = (cb.u1 - cb.u0) / vw / cb.tapsX;
-                cb.stepV = (cb.v1 - cb.v0) / vh / cb.tapsY;
-            }
-        }
-        bind_ps_cb(&cb, sizeof(cb));
-        ID3D11SamplerState *s = sampler_state(true, true, 1, 1);
-        const uint32_t capId = cap_record(*t, cap::K_PRESENT, "the picture onto the screen", (uint32_t)(pw * ph));
-        q::run([picture, s, capId] {
-            ID3D11ShaderResourceView *none = nullptr;
-            qdc()->PSSetShaderResources(0, 1, &picture);
-            qdc()->PSSetSamplers(0, 1, &s);
-            qdc()->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-            cap::gpu_begin(capId);
-            qdc()->Draw(3, 0);
-            cap::gpu_end(capId);
-            qdc()->PSSetShaderResources(0, 1, &none);
-        });
+        draw_picture(rtv, *t, picture, vp, cb);
     }
     /* PC (2026-11-15): a screenshot (platform/screenshot.h): the copy of an
      * earlier one read once it is there, else this picture copied if one is
@@ -1747,7 +1843,11 @@ static void present_now(bool fresh = true)
         flicker_capture(drawn ? picture : nullptr, uv, drawn ? t->gsW : 640, drawn ? t->gsH : 448,
                         drawn ? t->base : ~0u);
     }
+    if (split)
+        coop_osd::present(bb, g_splitParts);    /* PC (2026-12-01): the co-op session's messages, over the players' pictures */
+    score_osd::present(bb);                     /* PC (2026-11-30): the 2-player battle's scoreboard, under the rest */
     challenge_osd::present(bb);                 /* PC (2026-11-14): the challenge modes' panel, under the menus */
+    wear_osd::present(bb);                      /* PC (2026-11-28): the tyre wear's readout ([Debug] TireWearValues) */
     settings_menu::present(bb);                 /* F2: the settings menu (its own state) */
     system_menu::present(bb);                   /* Esc: Back, Restart, Exit (its own state) */
     frame_monitor::present(bb);                 /* F3: the frame times (its own state) */
@@ -1755,7 +1855,9 @@ static void present_now(bool fresh = true)
     osd::present(bb);                           /* a short message (the replay speed) */
     song_osd::present(bb);                      /* PC: the race's song changer (its own state) */
     cockpit_osd::present(bb);                   /* PC (2026-11-08): the cockpit camera's calibration */
-    texture_menu::present(bb);                  /* PC (2026-11-13): the texture interface (F10) */
+    param_editor::present(bb);                  /* PC (2026-11-30): the live ParamDB editor (Ctrl+F2), over the rest */
+    texture_menu::present(bb);                  /* PC (2026-11-13): the texture interface (F10; never with the editor) */
+    game_state::present(bb);                    /* PC (2026-11-30): SAVE AND QUIT's exit, black over everything */
     /* (the D3D thread has run the picture's draw by now - the overlays'
      * context or this dc() waited for it: Present needs it anyway; the
      * overlays left their own state, forgotten without a queued call) */
@@ -2131,6 +2233,55 @@ void next_frame()
             group.second--;
         }
     }
+}
+
+/* PC (2026-11-28): the device removed (pgl_render.h).  The targets stay - who
+ * points at one, the registry's owners of VRAM, the alpha mirrors' pairs all
+ * hold - and lose their surfaces, views, copies and mirror buffers; the spare
+ * surfaces, the readbacks' resources and a screenshot's copy go. */
+void targets_device_lost()
+{
+    for (auto &tp : g_targets) {
+        Target &t = *tp;
+        t.tex.reset();
+        t.rtv.reset();
+        t.dsv.reset();
+        t.dsvRead.reset();
+        t.srv.reset();
+        t.srvMs.reset();
+        drop_copy(t);
+        t.mirrorTex.reset();
+        t.mirrorDsv.reset();
+    }
+    g_spares.clear();
+    g_spareBytes = 0;
+    g_readbacks.clear();
+    g_shot = Shot();
+    g_resampleQuad.reset();
+}
+
+/* ... and on the new device: every target's surface made again, cleared (a
+ * colour target black with alpha 0, a depth target as the frames clear it):
+ * what it held was the old GPU's alone.  Its alpha mirror is synced at the
+ * next DATE draw, its copy made at the next read. */
+void targets_device_restored()
+{
+    int n = 0;
+    for (auto &tp : g_targets) {
+        Target &t = *tp;
+        if (!create(t)) {
+            log_once("pgl-target-recreate", "pgl: could not create a %dx%d render target on the new device", t.nw, t.nh);
+            continue;
+        }
+        t.gen++;
+        t.mirrorValid = false;
+        t.dateSinceFlat = false;
+        n++;
+    }
+    g_targetsGen++;
+    g_colorHit = ColorHit();
+    g_depthHit = DepthHit();
+    pclog::write("pgl: %d render targets made again (cleared)", n);
 }
 
 void target_freed(uint32_t base)

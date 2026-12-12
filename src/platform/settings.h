@@ -58,6 +58,10 @@
  *   ChaseAngle=0            the chase camera's height round the car at rest,
  *                           degrees (-45 .. 45; above 0 looking down on the
  *                           car; game/app/pc_freecam.h)
+ *   LookAround=cinematic | quick  PC (2026-12-10): the camera controls'
+ *                           look round - cinematic: the stick turns the view
+ *                           (eased, swinging back); quick: the same, twice as
+ *                           fast (game/app/pc_freecam.h)
  *   CockpitCamera=off | on  on: the cockpit view is the camera in the
  *                           driver's head (the head not drawn, the chase
  *                           camera's controls looking round), reached by
@@ -83,7 +87,7 @@
  *                           menu/cars/), per car model; the calibrator's row
  *                           (cockpit_menu_model below; no key: off)
  * [CustomCameras]           PC (2026-11-14): the user's own cameras on the
- *   global.1=from type x y z pan tilt angle fov r1 .. r8 name
+ *   global.1=from look hud x y z pan tilt angle fov r1 .. r8 name
  *   r_gt_00.1=...           view button, for every car / for one car model
  *                           (custom_cameras below)
  * [Graphics] (continued)
@@ -138,6 +142,11 @@
  *                           (0 .. 100; 100: the music files as they are)
  *   MenuSe=100, RaceSe=100, ReplaySe=100    the sound effects' (100: the
  *                           game's own level)
+ *   SmoothSound=on | off    PC (2026-11-28): on, a sound's volume and pitch
+ *                           move in a straight line from one frame's value
+ *                           to the next; off, in a step once a frame, as the
+ *                           PS2's - an engine crackles while its revs move
+ *                           fast (docs/sound.md "Smooth voice changes")
  *
  *   [Interface]             (PC 2026-11-16; the settings menu writes it too)
  *   Language=auto           GT3 PC's own text - the launcher, the settings
@@ -179,6 +188,9 @@
  *                           cars, not the prize sets' (game/app/
  *                           pc_prize_cars.h); the next prize car screen
  *                           takes it (Game > Extras, GAME > EXTRAS)
+ *   PrizeCarExcludeSamples=off  PC (2026-12-10): on: the randomizer leaves
+ *                           out the CAR rows sample001 .. sample010
+ *                           (its sub-option in both menus)
  *   UnrestrictedWheels=off  on: the wheel shop and the garage's wheel change
  *                           take every car - the eleven whose wheels the
  *                           game fixes too (the F1 cars, four concept cars:
@@ -198,6 +210,10 @@
  *                           dirt, wet; not the licence sections); the event
  *                           pages' course pictures "?" (game/app/
  *                           pc_course_pick.h; Game > Extras, GAME > EXTRAS)
+ *   AllowQualify=original   always: the GT mode's races and championship
+ *                           sessions offer their free session ("Qualify")
+ *                           on every course; original: not on a dirt course
+ *                           (PC 2026-11-29; Game > Extras, GAME > EXTRAS)
  *   RevCut=original         realistic: the rev limiter cuts the fuel for a
  *                           time, the time some engine cycles take at the
  *                           cutting rpm (shorter at higher revs), not until
@@ -214,11 +230,45 @@
  *                           own clutch (game/app/pc_clutch.h)
  *   HShifter=off            on (with ShiftBehavior=clutch): the players'
  *                           gears from their H-Shifters
- *   RaceCars=6             the cars of a race the game runs with 6 (6 ..
- *                           32; game/app/pc_race_cars.h; Game > Extras,
- *                           GAME > EXTRAS)
- *   RaceCarsOverride=off    on: also the races with opponents the game runs
- *                           with fewer (rally 2, wet courses 4)
+ *   RaceCarsMode=original   custom: the two keys below apply (missing, in a
+ *                           file that has RaceCars other than 6 or the
+ *                           override on: custom); extended (PC 2026-12-03):
+ *                           as custom, RaceCars up to 99
+ *   RaceCars=6             the cars of a race the game runs with 6 (2 ..
+ *                           32, extended 2 .. 99 - the file keeps up to 99,
+ *                           custom takes 32 of more; game/app/
+ *                           pc_race_cars.h; Game > Extras, GAME > EXTRAS)
+ *   RaceCarsOverride=off    the races with opponents the game runs with
+ *                           fewer (rally 2, wet courses 4) - off: RaceCars
+ *                           up to that count; on: RaceCars, past it too
+ *   CarVariety=off          on: a race's opponents drawn for the most
+ *                           variety (game/app/pc_car_variety.h; Game >
+ *                           Extras, GAME > EXTRAS)
+ *   SplitBots=off          on: computer cars in the arcade's 2-player
+ *                           battle (game/app/pc_split_battle.h; Game >
+ *                           Extras, GAME > EXTRAS)
+ *   SplitRaceToFirst=off    on: such a battle ends when a player reaches 1st
+ *                           place (SPLIT SCREEN > RACE TO 1ST PLACE)
+ *   SplitScoreboard=off     on: the battles' wins counted and shown (SPLIT
+ *                           SCREEN > SCOREBOARD)
+ *   SplitWins1=0, SplitWins2=0   the two players' wins (RESET SCORES: 0)
+ *   SplitSideStart=off      on: the battle's two players start level, player
+ *                           1 beside player 2 (SPLIT SCREEN > START SIDE BY
+ *                           SIDE)
+ *   Coop=off                on: the GT mode is a 2-player co-op session from
+ *                           its next entry from the main menu (CO-OP > CO-OP
+ *                           MODE; F2 only)
+ *   CoopP2ShiftBehavior=same   original | realistic | clutch: player 2's car's
+ *                           gear shifts in a co-op race (same: ShiftBehavior;
+ *                           CO-OP > PLAYER 2'S SHIFT BEHAVIOR; F2 only; PC
+ *                           2026-12-09)
+ *   CoopP2HShifter=off      on (with CoopP2ShiftBehavior=clutch): player 2's
+ *                           gears from their H-shifter
+ *   CoopMenuSplit=horizontal | vertical | monitors   the co-op session's two
+ *                           menus: one above the other, side by side, player
+ *                           2's on the second monitor (CO-OP > MENU SPLIT
+ *                           SCREEN; F2 only; PC 2026-12-08) - the races'
+ *                           split is [Graphics] SplitScreen
  *   TireWearPlayer=100, TireWearEnemies=100   the cars' tyre wear (where a
  *                           race has it), percent (0 .. 1000)
  *   PowerPlayer=100, PowerEnemies=100   their engines' power (10 .. 1000)
@@ -226,7 +276,26 @@
  *                           Player: the players' cars; enemies: the
  *                           computer's.  The next race entered takes them
  *                           (game/app/pc_car_tuning.h; Game > Extras, GAME >
- *                           EXTRAS > CAR MULTIPLIERS)
+ *                           EXTRAS > CAR MODIFIERS - CAR MULTIPLIERS before
+ *                           2026-12-10)
+ *   DownforcePlayer=0.00, DownforceEnemies=0.00   added to the cars' front
+ *                           and rear downforce, -2.00 .. 2.00 (none at the
+ *                           least; PC 2026-12-10)
+ *   Rubberbanding=default   off: no car sped up or slowed by its place (the
+ *                           event's slow car boost); default (on, 1: the
+ *                           same): each race's own amounts; custom: the
+ *                           three below in place of each race's (PC
+ *                           2026-12-10; Off / Default / Custom 2026-12-12)
+ *   RubberbandCustomBoost=10, RubberbandCustomSlow=20,
+ *   RubberbandCustomTimeScale=100   the EVENT database's values set
+ *                           directly: SlowEnemyBoostMax (0 .. 100: the cars
+ *                           behind sped up by up to this %),
+ *                           FastEnemyRestrainMax (0 .. 90: the cars ahead
+ *                           slowed by up to this %), EnemyDtMasterVolume (10
+ *                           .. 200, 100 the normal pace) (PC 2026-12-12)
+ *   (RubberbandBoost, RubberbandSlow, RubberbandTimeScale)   PC (2026-12-10
+ *                           .. 2026-12-12): no longer read - the percents of
+ *                           each race's amounts, now the values above
  *   SurfaceGripTA=1.00 .. SurfaceGripWG=0.80   each surface type's tyre grip
  *                           (0.01 .. 10.00: the tyre table's value, x the
  *                           tyre's grip) and rolling resistance (0.00 ..
@@ -272,6 +341,10 @@
  *   ReplaySync=off | on     on: a race's cars kept frame by frame and its
  *                           replay compared with them ("PC: replay sync:
  *                           ...", game/race/dynamics/pc_replay_sync.h)
+ *   TireWearValues=off | on on: the shown car's four tyre wear values as the
+ *                           game holds them, over the race and every 10 s in
+ *                           the log ("PC: tyre wear: ...", game/app/
+ *                           pc_tyre_wear.h; PC 2026-11-28)
  *   CameraYLook=off | on    on: the debug camera's forward and back follow
  *                           its pitch (the profile's Y-axis look control
  *                           sets it; platform/debug_camera.h)
@@ -472,6 +545,17 @@ void set_extra_cameras(bool on);
 constexpr int kChaseAngleMin = -45, kChaseAngleMax = 45;
 int chase_angle();
 void set_chase_angle(int degrees);
+/* PC (2026-12-10, user: "a new look-around camera setting ... The current
+ * implementation is "Cinematic", the new alternative setting is "Quick".
+ * Quick mode is a raw stick input to camera angle style.  All angle limits
+ * still apply"; then: "Quick should simply be a quicker version of the
+ * cinematic setting") [Graphics] LookAround=cinematic | quick: how the
+ * camera controls look round in a race (the chase camera's swing, the
+ * cockpit camera's look, the custom cameras'; game/app/pc_freecam.h) -
+ * cinematic: the stick's deflection turns the view, eased, a pull back
+ * behind; quick: the same twice as fast.  True for quick. */
+bool look_quick();
+void set_look_quick(bool on);
 /* PC (2026-11-07) [Graphics] CockpitCamera: the cockpit view is the camera in
  * the driver's head - the head model not drawn, the chase camera's controls
  * looking round, its own field of view - and the view button reaches it with
@@ -531,13 +615,16 @@ void set_cockpit_offset(const char *model, int slot, const float v[4]);
  * `<scope>.<n>': the scope "global" (every car) or a car's model name
  * ("r_gt_00": that model alone), n from 1 without gaps, kCustomCameraMax at
  * most a scope.  Its value, in this order:
- *   from type x y z pan tilt angle fov r1 r2 r3 r4 r5 r6 r7 r8 name
+ *   from look hud x y z pan tilt angle fov r1 r2 r3 r4 r5 r6 r7 r8 name
  * from: where the offset starts, center (the car's origin: on the ground at
  * its middle) | bumper (the bumper camera's eye) | chase (the chase
  * camera's) | cockpit (the cockpit camera's: the driver's head with the
- * model's calibration); type: chase (the camera controls swing it round the
- * car; the chase camera's sounds, HUD and rear view setting) | onboard (they
- * look round from the eye; the bumper camera's); x y z: the offset in the
+ * model's calibration); look: orbit (the camera controls swing it round the
+ * car; the chase camera's sounds and rear view setting) | rotate (they look
+ * round from the eye; the bumper camera's); hud: onboard (the bumper view's
+ * meters) | chase (the chase view's) | digital (the digital set, whatever
+ * SingleHud / SplitHud say; those two turn the first two digital as they do
+ * the game's own views); x y z: the offset in the
  * car's frame, metres - x the car's right, y up, z back - without limits;
  * pan, tilt: the view turned right / up, degrees; angle: the camera swung up
  * over the car as ChaseAngle swings the chase camera, degrees (its own:
@@ -547,9 +634,16 @@ void set_cockpit_offset(const char *model, int slot, const float v[4]);
  * it, 0 all of it); name: what the view button shows, the rest of the line.
  * custom_cameras: the scope's cameras read from the file (their count);
  * set_custom_cameras: the scope's cameras written at once, the keys past
- * `count' deleted.  The game's thread. */
+ * `count' deleted.  The game's thread.
+ * PC (2026-11-28, user: "Be able to set the HUD style independently from the
+ * TYPE.  TYPE becomes LOOK MODE: ROTATE or ORBIT.  HUD styles: Onboard,
+ * Chase, Digital"): `look hud' was the one word `type' - chase (now orbit
+ * with the chase HUD) | onboard (rotate with the onboard HUD).  A line of
+ * that form is still read so (a number where the hud word would be); the
+ * old words are read as look words too. */
 enum CustomFrom { kCustomFromCentre, kCustomFromBumper, kCustomFromChase, kCustomFromCockpit, kCustomFromCount };
-enum CustomType { kCustomTypeChase, kCustomTypeOnboard, kCustomTypeCount };
+enum CustomLook { kCustomLookOrbit, kCustomLookRotate, kCustomLookCount };
+enum CustomHud { kCustomHudOnboard, kCustomHudChase, kCustomHudDigital, kCustomHudCount };
 /* The ways a camera of the game moves with its car, each with a rigidity:
  * the chase camera's lag behind the car's turn and behind its pitch, and its
  * level horizon (100: the camera rolls with the car); the in-car cameras'
@@ -565,7 +659,8 @@ constexpr float kCustomFovMin = 10.0f, kCustomFovMax = 150.0f, kCustomAngleMax =
 struct CustomCamera {
     char  name[24];
     int   from;                                 /* CustomFrom */
-    int   type;                                 /* CustomType */
+    int   look;                                 /* CustomLook (PC 2026-11-28: `type' before) */
+    int   hud;                                  /* CustomHud (PC 2026-11-28) */
     float pos[3];
     float pan, tilt, angle, fov;
     int   rigid[kCustomRigidCount];
@@ -701,6 +796,14 @@ double audio_buffer_ms();
 void set_audio_buffer_ms(double ms);
 /* Bumped by each [Audio] change (the audio thread restarts the output). */
 int audio_generation();
+/* PC (2026-11-28, user: the engine sounds crackle when the revs move fast)
+ * [Audio] SmoothSound: the sounding voices' volume and pitch glide from one
+ * frame's value to the next (on, the default) or step there once a frame as
+ * the SPU2 does (off): snd_native_set_smooth (engine/sound/native), which
+ * the audio thread keeps at this.  Changed in the game (the settings menu),
+ * written at once; the output does not restart for it. */
+bool audio_smooth();
+void set_audio_smooth(bool on);
 /* [Audio] MenuBgm, RaceBgm, ReplayBgm, MenuSe, RaceSe, ReplaySe: the
  * volumes of the music and of the sound effects in the menus, the races and
  * the replays (the attract mode's demo races too), in percent (0 .. 100):
@@ -789,6 +892,13 @@ int clamp_course_scale_recorded(int percent);
  * at once, taken by the next prize car screen.  Any thread. */
 bool prize_car_randomizer();
 void set_prize_car_randomizer(bool on);
+/* PC (2026-12-10, user: "add a sub-option to exclude sample cars from the
+ * prize car randomizer.  "Exclude sample cars"  Should be sample001 through
+ * sample010 in the database"): [Game] PrizeCarExcludeSamples - the
+ * randomizer gives none of the CAR rows sample001 .. sample010.  As the
+ * randomizer: written at once, taken by the next prize car screen. */
+bool prize_car_exclude_samples();
+void set_prize_car_exclude_samples(bool on);
 
 /* PC (2026-11-13): [Game] UnrestrictedWheels: aftermarket wheels for the
  * cars whose wheels the game fixes too (game/app/pc_wheel_shop.h).  Read at
@@ -842,6 +952,21 @@ bool course_randomizer();
 CourseRandomizer course_randomizer_mode();
 void set_course_randomizer(CourseRandomizer mode);
 
+/* PC (2026-11-29, user: "add a setting to always allow qualify: "ALLOW
+ * QUALIFY" (Original, Always)") [Game] AllowQualify: the free session
+ * ("Qualify") of a GT mode race's and a championship session's menu -
+ * original (GT3's rule: none on a dirt course) or always (on every course).
+ * A course without a pit lane no longer counts: the session then starts the
+ * player's car at the start line (DynCar_initialize, T330).  Read at start
+ * (the launcher's Game > Extras); set (the settings menu's GAME > EXTRAS):
+ * written at once and taken at once, by the race menu that is up too (the
+ * button's check reads it: shortmenu_root_check, T111; the dirt flag is
+ * game/app/T053's).  Any thread. */
+enum class AllowQualify { original, always };
+constexpr int kAllowQualifyCount = 2;
+AllowQualify allow_qualify();
+void set_allow_qualify(AllowQualify mode);
+
 /* PC (2026-11-08) [Game] RevCut ("rev cut behavior"): the engines' rev limiter - original
  * (the fuel cut at the redline until the revs are 500 rpm below it) or
  * realistic (a cut of the time some engine cycles take at the cutting rpm:
@@ -882,20 +1007,126 @@ void set_h_shifter(bool on);
  * kCarTuneMax.  Read at start (the launcher's Game > Extras); set (the
  * settings menu's GAME > EXTRAS > CAR MULTIPLIERS): written at once, taken
  * by the next race entered.  Any thread. */
-/* [Game] RaceCars: the cars of a race the game runs with 6 (the GT mode's
- * races and championships, the arcade's single races...), kRaceCarsMin ..
- * kRaceCarsMax (game/app/pc_race_cars.h).  Read at start (the launcher's
- * Game > Extras); set (the settings menu's GAME > EXTRAS): written at
- * once, taken by the next race entered.  Any thread. */
-constexpr int kRaceCarsMin = 6, kRaceCarsMax = 32;
+/* PC (2026-11-29, user: "Cars in a race: Need Original > Custom, and anywhere
+ * from 2 - 32.  Custom opens up the # option and the override limit now as a
+ * sub-option of it"): [Game] RaceCarsMode - original: every race runs the
+ * cars the game gives it; custom: RaceCars and RaceCarsOverride below apply
+ * (game/app/pc_race_cars.h).  A file from before the key (it is missing):
+ * custom when the file asks for other than 6 cars or for the override, so
+ * what it set goes on - the key is then written.  Read at start (the
+ * launcher's Game > Extras); set (the settings menu's GAME > EXTRAS > CARS IN
+ * A RACE): written at once, taken by the next race entered.  Any thread.
+ * PC (2026-12-03, user: "increase the number of cars limit from 32 to 99.
+ * option should have a new level: Original, Custom, Custom (Extended) Under
+ * extended, it raises the cap from 32 to 99"): extended - as custom, RaceCars
+ * up to kRaceCarsExtendedMax (game/race/race_cars.h PC_RACE_CARS_MAX). */
+enum class RaceCarsMode { original, custom, extended };
+constexpr int kRaceCarsModeCount = 3;
+RaceCarsMode race_cars_mode();
+void set_race_cars_mode(RaceCarsMode m);
+/* [Game] RaceCars (with RaceCarsMode=custom or extended): the cars of a race
+ * the game runs with 6 (the GT mode's races and championships, the arcade's
+ * single races...), kRaceCarsMin .. race_cars_max() (PC 2026-11-29: from 2,
+ * was 6; kRaceCarsDefault: the game's own).  PC (2026-12-03): the file keeps
+ * up to kRaceCarsExtendedMax; race_cars() is held to the mode's cap
+ * (race_cars_max: custom kRaceCarsMax, extended kRaceCarsExtendedMax), so a
+ * 60 set under extended is 32 under custom and 60 again under extended;
+ * set_race_cars holds the number to the mode's cap.  Read at start (the
+ * launcher's Game > Extras); set (the settings menu's GAME > EXTRAS): written
+ * at once, taken by the next race entered.  Any thread. */
+constexpr int kRaceCarsMin = 2, kRaceCarsMax = 32, kRaceCarsDefault = 6;
+constexpr int kRaceCarsExtendedMax = 99;    /* PC (2026-12-03) */
 int race_cars();
 void set_race_cars(int cars);
-/* [Game] RaceCarsOverride: on, the races with opponents the game runs with
- * fewer than 6 cars (the rally events and the arcade's dirt races 2, the wet
- * courses 4) take RaceCars too.  Read at start; set (the settings menu):
- * written at once, taken by the next race entered.  Any thread. */
+/* PC (2026-12-03): the most cars of the mode - kRaceCarsExtendedMax under
+ * extended, else kRaceCarsMax. */
+int race_cars_max();
+/* [Game] RaceCarsOverride (with RaceCarsMode=custom): the races with
+ * opponents the game runs with fewer than 6 cars (the rally events and the
+ * arcade's dirt races 2, the wet courses 4) - off: that count is their
+ * limit, RaceCars' cars up to it; on: RaceCars' cars, past it too.  Read at
+ * start; set (the settings menu): written at once, taken by the next race
+ * entered.  Any thread. */
 bool race_cars_override();
 void set_race_cars_override(bool on);
+
+/* PC (2026-12-03, ROADMAP 117, user: "an option to prioritize car variety in
+ * races"; game/app/pc_car_variety.h): [Game] CarVariety - on, a race's
+ * opponents are drawn for the most variety (cars not in the race yet first,
+ * the player's car counting; then colours not in it yet; then as few repeats
+ * as can be); off, GT3's draw.  The launcher's Game > Extras "Prioritize car
+ * variety", the settings menu's GAME > EXTRAS.  Read at start; set: written
+ * at once, taken by the next race entered.  Any thread. */
+bool car_variety();
+void set_car_variety(bool on);
+
+/* PC (2026-11-30, user: "Splitscreen with bots"; game/app/pc_split_battle.h):
+ * the arcade's 2-player battle.
+ * [Game] SplitBots: on - computer cars race with the two players (the
+ * launcher's Game > Extras "Bots in 2-player battle", the settings menu's
+ * GAME > EXTRAS); taken by the next battle entered.
+ * [Game] SplitRaceToFirst: on - a battle with computer cars ends at once
+ * when a player reaches 1st place (the settings menu's SPLIT SCREEN > RACE
+ * TO 1ST PLACE alone); read by the race as it runs.
+ * [Game] SplitScoreboard: on - each battle's winner is counted and the two
+ * tallies shown over the picture (SPLIT SCREEN > SCOREBOARD alone);
+ * SplitWins1 / SplitWins2: the tallies (0 .. kSplitWinsMax), kept in the
+ * file, written at each win and by RESET SCORES.
+ * Read at start; set: written at once.  Any thread. */
+bool split_bots();
+void set_split_bots(bool on);
+bool split_race_to_first();
+void set_split_race_to_first(bool on);
+bool split_scoreboard();
+void set_split_scoreboard(bool on);
+/* PC (2026-11-30, user: "an option for 2-player battle to place both players
+ * at the same position side-by-side.  Player 1 gets placed beside player 2"):
+ * [Game] SplitSideStart: on - player 1's car starts level with player 2's,
+ * in its own lane (the settings menu's SPLIT SCREEN > START SIDE BY SIDE);
+ * taken at each battle's start (game/app/pc_split_battle.h). */
+bool split_side_start();
+void set_split_side_start(bool on);
+/* PC (2026-11-30, ROADMAP 113, user: "CO-OP category will contain an
+ * option in the F2 menu to activate it"; docs/coop.md): [Game] Coop: on -
+ * the GT mode, entered from the main menu, is a co-op session: player 2's
+ * menus beside player 1's (game/app/pc_coop_menus.h).  The settings menu's
+ * CO-OP > CO-OP MODE only (no launcher row: user). */
+bool coop();
+void set_coop(bool on);
+/* PC (2026-12-01, ROADMAP 113, user: "Under CO-OP, add an option to set
+ * AT/MT for Player 2"): [Game] CoopP2Transmission=at|mt (at the default) -
+ * player 2's gearbox in a co-op race (game/app/pc_coop_race.h; the game's own
+ * option, GameOptions::gearAuto, is player 1's).  The settings menu's CO-OP >
+ * PLAYER 2'S TRANSMISSION only (no launcher row). */
+bool coop_p2_manual();
+void set_coop_p2_manual(bool manual);
+/* PC (2026-12-09, ROADMAP 140, user: "CO-OP needs separate player 2 setting
+ * for shift behavior: Hazard is one player using clutch mode and the other
+ * not wanting to use it or not having the controls needed for it"): [Game]
+ * CoopP2ShiftBehavior=same|original|realistic|clutch (same the default:
+ * player 1's, [Game] ShiftBehavior) and CoopP2HShifter=off|on (with clutch) -
+ * player 2's car's gear shifts in a co-op race (game/app/pc_shift.h
+ * pc_shift_bind_player2; player 1 and the computer's cars keep ShiftBehavior).
+ * coop_p2_shift(): 0 same, else 1 + the ShiftBehavior.  The settings menu's
+ * CO-OP > PLAYER 2'S SHIFT BEHAVIOR / PLAYER 2'S H-SHIFTER only (no launcher
+ * row). */
+constexpr int kCoopP2ShiftCount = 1 + kShiftBehaviorCount;
+int coop_p2_shift();
+void set_coop_p2_shift(int v);
+bool coop_p2_h_shifter();
+void set_coop_p2_h_shifter(bool on);
+/* PC (2026-12-08, ROADMAP 136, user: "add a Split screen menu split setting
+ * separate from the racing screen split / Setting goes in CO-OP Category"):
+ * [Game] CoopMenuSplit=horizontal|vertical|monitors (horizontal the default)
+ * - how a co-op session's two menus share the screen: one above the other,
+ * side by side, or player 2's on the second monitor (game/app/pc_coop_menus.h;
+ * taken every frame), apart from the races' [Graphics] SplitScreen.  The
+ * settings menu's CO-OP > MENU SPLIT SCREEN only (no launcher row). */
+SplitScreen coop_menu_split();
+void set_coop_menu_split(SplitScreen s);
+constexpr int kSplitWinsMax = 9999;
+int split_wins(int player);                     /* player 0 / 1 */
+void set_split_wins(int player, int wins);
 
 enum class CarTune { tireWear, power, grip };
 constexpr int kCarTunes = 3;
@@ -903,6 +1134,54 @@ constexpr int kCarTuneMax = 1000;
 int car_tune_min(CarTune t);                    /* tyre wear 0, the others 10 */
 int car_tune(CarTune t, bool enemies);
 void set_car_tune(CarTune t, bool enemies, int percent);
+
+/* PC (2026-12-10, ROADMAP 152, user: "add rubberbanding modifiers in the Game
+ * > Car Modifiers category. User should be able to disable it entirely or
+ * scale it. Bot cars have Boost, Slow, and a time scale set per-race in the
+ * EVENT database"; game/app/pc_car_tuning.h): [Game] Rubberbanding=on|off
+ * (on the default: the game's) - off, no car is sped up or slowed by its
+ * place (the slow car boost, T304: none, time scale 1); on, the race's own
+ * amounts x RubberbandBoost (the cars behind the player sped up: the EVENT's
+ * SlowEnemyBoostMax), RubberbandSlow (the cars ahead slowed:
+ * FastEnemyRestrainMax) and RubberbandTimeScale (EnemyDtMasterVolume's
+ * difference from 100 %), percent 0 .. kRubberbandMax (100 the game's).
+ * The launcher's Game > Extras, the settings menu's GAME > EXTRAS > CAR
+ * MODIFIERS.  Read at start; set: written at once, taken by the next race
+ * entered.  Any thread.
+ * PC (2026-12-12, ROADMAP 157, user: "change the rubberbanding settings from
+ * % modifiers to direct value overrides. Main Rubberbanding setting should
+ * also be changed to: Off, Default, Custom"): Rubberbanding=off|default|
+ * custom (default the default; "on" / "1", ROADMAP 152's, read as default) -
+ * custom: [Game] RubberbandCustomBoost / RubberbandCustomSlow /
+ * RubberbandCustomTimeScale, the EVENT database's own values (SlowEnemyBoostMax,
+ * FastEnemyRestrainMax, EnemyDtMasterVolume) in place of each race's,
+ * rubberband_min .. rubberband_max (starting at rubberband_default: the
+ * discs' commonest amounts).  The percents (RubberbandBoost, RubberbandSlow,
+ * RubberbandTimeScale) are no longer read. */
+enum class Rubberband { boost, slow, timeScale };
+constexpr int kRubberbands = 3;
+enum class RubberbandMode { off, def, custom };
+constexpr int kRubberbandModeCount = 3;
+RubberbandMode rubberband();
+void set_rubberband(RubberbandMode m);
+int rubberband_min(Rubberband r);               /* boost 0, slow 0, time scale 10 */
+int rubberband_max(Rubberband r);               /* boost 100, slow 90, time scale 200 */
+int rubberband_default(Rubberband r);           /* boost 10, slow 20, time scale 100 */
+int rubberband_value(Rubberband r);
+void set_rubberband_value(Rubberband r, int v);
+/* PC (2026-12-10, ROADMAP 152, user: "add downforce modifiers for the player
+ * and enemies. Multipliers won't work well since some cars have none at all.
+ * Instead do positive and negative offsets"): [Game] DownforcePlayer /
+ * DownforceEnemies = -2.00 .. 2.00 (0.00 the default), added to a car's front
+ * and rear downforce (the car settings' values, CarSpec.aeroF / aeroR in
+ * hundredths; every car of the US data has some - RACINGMODIFY 0.12 .. 1.00
+ * front, 0.21 .. 1.50 rear, 156 of 244 fixed), 0 at the least (game/app/
+ * pc_car_tuning.h).  Hundredths
+ * here, -kDownforceOffsetMax .. kDownforceOffsetMax.  Read at start; set:
+ * written at once, taken by the next race entered.  Any thread. */
+constexpr int kDownforceOffsetMax = 200;
+int downforce_offset(bool enemies);
+void set_downforce_offset(bool enemies, int hundredths);
 
 /* [Game] SurfaceGrip<code> / SurfaceResistance<code>: each road surface
  * type's tyre grip (the tyre table's ForceVol<code>: x the tyre's grip) and
@@ -944,6 +1223,9 @@ bool debug_file_log();
 bool debug_sync_log();
 /* [Debug] ReplaySync: a replay checked against its race, frame by frame. */
 bool debug_replay_sync();
+/* [Debug] TireWearValues (PC 2026-11-28): the tyre wear's values over the
+ * race and in the log (game/app/pc_tyre_wear.h). */
+bool debug_tire_wear_values();
 /* [Debug] CameraYLook: the debug camera moves forward and back along its
  * look, pitch included (else in the heading's horizontal plane). */
 bool debug_camera_y_look();

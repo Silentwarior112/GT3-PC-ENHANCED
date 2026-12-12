@@ -95,6 +95,7 @@
 #include "game/app/pc_menu_wheels.h"            /* PC (2026-11-12): the menu wheels */
 #include "game/app/pc_menu_tires.h"             /* PC (2026-11-13): the menu tyres */
 #include "game/app/pc_clutch.h"                 /* PC (2026-11-23): pc_hshifter_alert_arm */
+#include "game/app/pc_race_state.h"             /* PC (2026-11-30, ROADMAP 112): pc_race_state_end */
 
 /* ======================================================================== */
 /* RaceEntryPS2                                                             */
@@ -343,6 +344,7 @@ void RacePS2Base::virtual_43()
 //   0x5A8).  Caller: RaceBasicWithRaceDisplay::virtual_35.
 void RacePS2Base::virtual_35()
 {
+    pc_race_state_end(this);                /* PC (2026-11-30, ROADMAP 112): its kept state let go */
     F_001D8280();
     RaceBase::virtual_35();
     course_env_lights_off(org->course->data->env);
@@ -432,9 +434,13 @@ void RacePS2Base::virtual_29(f32 dt)
     RaceOrganization *organization = org;
     CameraManager *cameras = virtual_6();
     /* PC: under the debug camera the sounds are heard at it (game/app/
-     * pc_debugcam.h: its view, its motion for the Doppler) */
+     * pc_debugcam.h: its view, its motion for the Doppler).  PC (2026-11-28):
+     * from its eye at this tick's own time, moving at its measured velocity
+     * (pc_debugcam_sound_begin .. _end: the view below, each car's and the
+     * ambient sound's listener) */
 
     if (backgroundMode == 0) {
+        pc_debugcam_sound_begin(pc_frame_tick_time(), pc_frame_tick_step());
         pgl_matrix_mode(PGL_MTX_MODELVIEW);
         vu0_load_identity_regs();
         cameras->applyView();
@@ -451,7 +457,7 @@ void RacePS2Base::virtual_29(f32 dt)
     }
     if (backgroundMode == 0) {
         ambientSound.update(organization);
-        pc_debugcam_listener_tick();        /* PC: the debug camera's eye for the next tick's Doppler */
+        pc_debugcam_sound_end();            /* PC (2026-11-28): the sound tick's listener done (above) */
         /* PC: the race runs (this is not called while paused) and is not
          * behind a menu: frames between the ticks, interpolated
          * (game/app/pc_frame.h) */

@@ -282,6 +282,22 @@ void Car::pcCheckRaceModel()
 //   (state 2).
 void Car::setWheel(const char *name)
 {
+    /* PC (2026-12-04, ROADMAP 120): a wheel file that is not there is the
+     * model's own wheel.  A garage car on its own wheels asks for
+     * "menu/wheel/<its model>" (GarageCar::getWheelModelName), which every
+     * car of the discs but one has; an add-on car (game/app/pc_car_addons.h)
+     * may bring its wheel in its model file only (PC 2026-12-06: or the
+     * wheel file too, its folder's wheel_menu\ / wheel_race\:
+     * platform/car_addon_files.h), and the load would wait for the missing
+     * file for ever (loadStep, state 2). */
+    if (name != 0 && name[0] != '\0') {
+        char pcPath[sizeof(wheelPath)];
+        wheel_file_path(pcPath, name, pcRaceModel ? 0 : 1);
+        if (menu_car_file_size(pcPath) == 0) {
+            printf("PC: menu car %s: no wheel file %s: the model's own wheel\n", modelPath, pcPath);
+            name = 0;
+        }
+    }
     if (name != 0) {
         if (str_equal(wheelName, name) != 0)
             return;

@@ -92,6 +92,8 @@
 #include "game/app/pc_image_pack.h"             /* PC (2026-11-08): pc_image_draw_size */
 #include "game/app/pc_aspect.h"                 /* PC: the dynamic aspect (virtual_3) */
 #include "game/app/pc_course_pick.h"            /* PC: pc_race_laps (the endurance look) */
+#include "game/app/pc_tyre_wear.h"              /* PC (2026-11-28): the tyre wear's readout */
+#include "game/app/pc_customcam.h"              /* PC (2026-11-28): PC_HUD_MOUNT_DIGITAL (virtual_9) */
 #include "platform/settings.h"                  /* PC: settings::replay_logo */
 
 static int pc_hud_style_changed(const void *display);  /* PC: the HUD style (setLayout, below) */
@@ -132,6 +134,8 @@ RaceDisplay::RaceDisplay()
     miniLogo = 1;
     carNameDisplay = 0;
     showMask = RD_SHOW_LIVE;
+    pcCameraDigital = 0;                    /* PC (2026-11-28) */
+    pcLaidDigital = 0;
     if (first)
         loadResources();
     g_00351FAC++;
@@ -254,6 +258,7 @@ void RaceDisplay::virtual_0(RaceOrganization *org, int raceMode, int replay)
     this->replay = replay;
     layoutVariant = -1;
     currentVariant = -1;
+    pcCameraDigital = 0;                    /* PC (2026-11-28): no camera's own HUD style yet (virtual_9) */
     unkA470 = 0;
     finished = 0;
     g_00351FB8 = 0;
@@ -477,7 +482,12 @@ void RaceDisplay::virtual_0(RaceOrganization *org, int raceMode, int replay)
         if (qualify) {
             RaceDisplayInformationEvent ev;     /* sp+0x00; RaceDisplayInformationEvent() */
             ev.information = RD_INFO_READY_QUALIFY;
-            ev.car = 0;
+            /* PC (2026-12-01, ROADMAP 113, user: "Qualify support"): the
+             * screen's own player's car (retail: car 0) - a split display's
+             * screen i is car i's in the co-op qualifying session (game/race/
+             * modes/race_coop.h), where both screens posted car 0's; a single
+             * display is screen 0 */
+            ev.car = displayNumber;
             ev.post(org);
         }
     }
@@ -533,8 +543,19 @@ void RaceDisplay::virtual_1()
 //   car mount (VariableCameraBase::getMount, slot 13; the races, u046):
 //   mount 0 variant 0, any other mount or none (-1) variant 1.  (The
 //   header's parameter name is `on'.)
+//   PC (2026-11-28, user: "Be able to set the HUD style independently from
+//   the TYPE ... HUD styles: Onboard, Chase, Digital"): the races give it
+//   CameraManager::pcHudMount - under a custom camera the mount of its own
+//   HUD style (game/app/pc_customcam.h), from PC_HUD_MOUNT_DIGITAL on the
+//   digital meters for this view whatever the HUD settings (pcCameraDigital:
+//   setLayout; virtual_2 lays out again when it changes).
 void RaceDisplay::virtual_9(int mount)
 {
+    pcCameraDigital = 0;
+    if (mount >= PC_HUD_MOUNT_DIGITAL) {
+        pcCameraDigital = 1;
+        mount -= PC_HUD_MOUNT_DIGITAL;
+    }
     if (mount == 0)
         layoutVariant = 0;
     else
@@ -958,6 +979,8 @@ void RaceDisplay::virtual_2(f32 dt)
 
     if (pc_hud_style_changed(this))
         currentVariant = -1;                /* PC: the HUD style changed (the settings menu): laid out again */
+    if (pcCameraDigital != pcLaidDigital)
+        currentVariant = -1;                /* PC (2026-11-28): the view camera's own HUD style did (virtual_9) */
 #if ENH_HUD_TELEMETRY_CYCLE
     if (isShown(RD_SHOW_AB_MONITOR) || isShown(RD_SHOW_STEERING))
         setLayout(1);                       /* Lupo 2 L2 0x00190554..0x00190590 */
@@ -1065,6 +1088,7 @@ void RaceDisplay::virtual_2(f32 dt)
         level_to_rgb(state->st.wheel[i].wearLevel, &rgb[0], &rgb[1], &rgb[2]);
         tireWear.setColor(i, rgb[0], rgb[1], rgb[2]);
     }
+    pc_tyre_wear_show(state);               /* PC (2026-11-28): the wear as values ([Debug] TireWearValues) */
 
     strcpy(carText, entry->info.getName1());
     strcat(carText, " ");
@@ -1631,10 +1655,24 @@ void RaceDisplay::pollInformationEvents(RaceOrganization *org)
         case RD_INFO_START_QUALIFY:
             if (car < 0 || car == playerCar)
                 strcpy(text, g_002C43E8[RACEDISPLAY_START_QUALIFY]);
+            else {
+                /* PC (2026-12-01, ROADMAP 113, user: "Qualify support"):
+                 * another player's (the co-op qualifying session's split
+                 * screen: each screen gets its own player's) adds no message -
+                 * retail's empty one held this screen's next message back 3 s
+                 * (the board shows its messages one after another); GT3 posts
+                 * these for its one player only */
+                i++;
+                continue;
+            }
             break;
         case RD_INFO_READY_QUALIFY:
             if (car < 0 || car == playerCar)
                 strcpy(text, g_002C43E8[RACEDISPLAY_READY_QUALIFY]);
+            else {
+                i++;                        /* PC (2026-12-01): another player's: nothing (above) */
+                continue;
+            }
             break;
         case RD_INFO_ENDURANCE_FINAL:
             if (car == playerCar)
@@ -1908,9 +1946,12 @@ int RaceDisplay::setLayout(int variant)
     disableAll();
 
     /* PC: the HUD style (kPcDigitalSet): the digital set in place of the
-     * meter sets (placed after the records) */
-    const int pcDigital = pcSplit ? !(pc_hud_style() & PC_HUD_SPLIT_ANALOG)
-                                  : (pc_hud_style() & PC_HUD_SINGLE_DIGITAL) != 0;
+     * meter sets (placed after the records).  PC (2026-11-28): for a custom
+     * camera of the HUD style digital whatever the settings (virtual_9) */
+    pcLaidDigital = pcCameraDigital;
+    const int pcDigital = pcCameraDigital ? 1
+                          : pcSplit ? !(pc_hud_style() & PC_HUD_SPLIT_ANALOG)
+                                    : (pc_hud_style() & PC_HUD_SINGLE_DIGITAL) != 0;
     int pcDigitalSet = 0;
     for (int i = 0; i < g_002F00C0.getNumDetails(); i++) {
         g_002F00C0.selectDetail(i);

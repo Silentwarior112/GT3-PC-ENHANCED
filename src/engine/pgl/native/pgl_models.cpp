@@ -600,6 +600,15 @@ bool model_mesh(const PglrModelPart &part, const gt3vif::Mesh **mesh, ID3D11Buff
             }
         }
         const bool fresh = e->tableHash == 0;   /* (never decoded: the log's counts) */
+        /* PC (2026-11-28): the device was built again (models_device_lost: the
+         * buffers let go, the decoded mesh kept): its buffers made anew from
+         * the mesh, the mesh another decode's for those that hold the old
+         * buffers by its number (the resolved runs) */
+        if (!stale && !e->vb) {
+            size_t bytes = e->bytes;
+            e->ok = make_mesh_buffers(e->mesh, e->vb, e->ib, e->bvb, e->ib2, e->nVerts, bytes);
+            e->serial = ++g_meshSerial;
+        }
         if (stale && take_pre(part.model, th, hashed, dh, e))
             stale = false;                  /* PC: decoded ahead (pgl_prewarm.cpp) */
         else if (stale && fresh && pre::on())
@@ -652,6 +661,28 @@ bool model_mesh(const PglrModelPart &part, const gt3vif::Mesh **mesh, ID3D11Buff
         *endBatch = (uint32_t)e->mesh.batches.size();
     }
     return true;
+}
+
+/* PC (2026-11-28): the device removed (pgl_render.h): every mesh's buffers let
+ * go - the decoded meshes are the CPU's and stay; a model's buffers are made
+ * again from its mesh at its next draw (model_mesh) - and the meshes decoded
+ * ahead and not taken yet dropped (their buffers were the old device's: the
+ * models are decoded at their draws). */
+void models_device_lost()
+{
+    for (auto &m : g_meshes) {
+        MeshEntry &e = *m.second;
+        e.vb.reset();
+        e.ib.reset();
+        e.bvb.reset();
+        e.ib2.reset();
+        e.nVerts = 0;
+        e.checkedFrame = 0;                 /* (looked at again at its next draw) */
+    }
+    AcquireSRWLockExclusive(&g_preLock);
+    g_pre->clear();
+    g_preCount.store(0, std::memory_order_relaxed);
+    ReleaseSRWLockExclusive(&g_preLock);
 }
 
 void models_written(const void *model)

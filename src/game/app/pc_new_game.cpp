@@ -9,6 +9,7 @@
 #include "game/data/T516_country.h"              /* g_00352FD8, COUNTRY_JP */
 #include "game/car/model/T446_car_model.h"       /* car_list_has */
 #include "game/menu/arcade/T010_arcade_control.h" /* g_002944A8 (the arcade modes' course lists) */
+#include "game/app/pc_coop.h"                   /* PC (2026-11-30, ROADMAP 113): player 2 of a new game */
 #include "platform/settings.h"
 
 /* Prices are x 100 in Japanese (yen). */
@@ -143,6 +144,7 @@ void pc_new_game(gt2k_game::GameStatus *gs)
     if (settings::debug_fill_garage())
         fill_garage(gs);
     unlocks(gs);
+    pc_coop_new_game(gs);                   /* PC (2026-11-30, ROADMAP 113): player 2 as player 1 */
 }
 
 void pc_loaded_game(gt2k_game::GameStatus *gs)

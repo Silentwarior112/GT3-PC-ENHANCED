@@ -51,6 +51,7 @@ void set_audio_buffer_ms(double ms)
     g_audioGen++;
 }
 int audio_generation() { return g_audioGen; }
+bool audio_smooth() { return false; }       /* PC (2026-11-28): the tool plays as the SPU2 does */
 } // namespace settings
 
 namespace settings_menu {

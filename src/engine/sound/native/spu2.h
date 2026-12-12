@@ -135,6 +135,18 @@ public:
      * 16-bit work area holds); mix_float then gives the output unclamped,
      * full scale 1.0.  Off: the hardware's clamps (the tools' renders). */
     void     set_headroom(bool on) { headroom_ = on; }
+    /* PC (2026-11-28, docs/sound.md "Smooth voice changes"; user: a crackle
+     * of the engine sounds when the rpm moves fast): a write of VOLL / VOLR /
+     * PITCH to a voice that is sounding takes `samples' ticks to arrive, a
+     * straight line from where the value is - the game writes them once a
+     * frame (800 ticks), and the hardware steps there at once: a step in
+     * the volume is a jump in the wave, a click a frame while a level or a
+     * crossfade moves.  Not for a voice that is off or keyed on since its
+     * last tick (a key-on's own values: at once), nor for a voice with a
+     * stream source (the BGM's).  0: off, the hardware's (the default; the
+     * tools' renders). */
+    void     set_glide(int samples) { glide_ = samples > 0 ? samples : 0; }
+    int      glide() const { return glide_; }
     void     set_core_param(int core, CoreParam p, uint16_t value);
     uint16_t get_core_param(int core, CoreParam p) const;
     void     set_core_addr(int core, CoreAddr a, uint32_t byteAddr);
@@ -213,6 +225,14 @@ private:
         uint32_t envCounter = 0;
         int32_t  outX = 0;                  /* last output after the envelope (PMON) */
         VoiceSource *source = nullptr;
+        /* PC (set_glide): the volumes and the pitch as mixed, Q12 - the
+         * registers' values (volL, volR, pitch) but while one is on its way
+         * there: a step a tick, the ticks left (0: arrived).  fresh: keyed
+         * on and not ticked yet (its writes apply at once). */
+        int32_t  gVolL = 0, gVolR = 0, gPitch = 0;
+        int32_t  gStepL = 0, gStepR = 0, gStepP = 0;
+        int      gLeftL = 0, gLeftR = 0, gLeftP = 0;
+        bool     fresh = false;
     };
 
     struct Core {
@@ -236,6 +256,9 @@ private:
     bool next_sample(int core, int v, int16_t &s);
     void envelope_tick(Voice &vc);
     void report(int core, int v, int problem, uint32_t addr, const uint8_t *head);
+    /* PC (set_glide): a mixed value (Q12) sent to `target' - at once, or on
+     * its way for a sounding voice */
+    void glide_to(const Voice &vc, int32_t target, int32_t &cur, int32_t &step, int &left) const;
 
     static constexpr uint32_t WRITTEN_WORDS = RAM_BYTES / ADPCM_BLOCK_BYTES / 32;
 
@@ -243,6 +266,7 @@ private:
     Core     cores_[NUM_CORES];
     uint64_t ticks_ = 0;
     bool     headroom_ = false;
+    int      glide_ = 0;            /* PC (set_glide): ticks a sounding voice's volume / pitch write takes */
     /* diagnostics */
     bool     checks_ = false;
     uint32_t *written_;             /* WRITTEN_WORDS: a bit per 16-byte block (512 KB: on the heap) */

@@ -159,7 +159,11 @@ public:
      * it, updateMode0 sets its target and reads it. */
     CameraZoomSpring     zoomSpring;        /* 0x2484 */
 };
-EGCS_SIZE(CameraView, 0x3780);              /* PC: PS2 0x24C0 (the selector's and chooser's tables of 7) */
+/* PC: PS2 0x24C0 (the selector's and chooser's tables of 7); 0x3780 with 32
+ * cars.  PC 2026-12-03 (game/race/race_cars.h): by the two tables' sizes -
+ * the members before onboard (0x100 bytes besides them), onboard 64-aligned,
+ * the cameras and the rest 0x21C0 */
+EGCS_SIZE(CameraView, ((0x100 + sizeof(CameraTargetSelector) + sizeof(TargetChooser) + 0x3F) & ~(size_t)0x3F) + 0x21C0);
 
 /* RaceCameraBase (typeinfo __tf14RaceCameraBase 0x0020A290, T383): its own
  * header, which the race display's includes too (its type name's place). */
@@ -259,6 +263,7 @@ public:
     int   F_00209220();                     /* 0x00209220 the current camera's virtual_9 */
     int   pcCockpit();                      /* PC: the current view is the cockpit view: its slot 1 / 2, else 0 (OnBoardCamera::pcIsCockpit) */
     OnBoardCamera *pcCustom();              /* PC (2026-11-14): the current view is a custom camera's: its onboard camera, else NULL (pc_customcam.h) */
+    int   pcHudMount(int view);             /* PC (2026-11-28): view `view''s camera's mount for the race display (RaceDisplay::virtual_9): a custom camera's own HUD style's (OnBoardCamera::pcHudMount) */
     int   F_00209370(RaceOrganization *org, RaceEntryCar *car);   /* 0x00209370 virtual_12 for a car pointer */
     f32   F_00209498();                     /* 0x00209498 frameEffectLevel clamped to 0..1 */
     /* The camera switches of the mode handlers (org and input are not used). */

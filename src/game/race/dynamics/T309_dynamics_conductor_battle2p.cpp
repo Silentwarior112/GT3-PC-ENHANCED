@@ -16,6 +16,8 @@
 #include "game/race/dynamics/T309_dynamics_conductor_battle2p.h"
 #include "game/race/modes/race_pod_rules.h"  /* pod_rules_lap_check (the enhanced engine's Pod race) */
 #include "game/app/pc_course_pick.h"        /* PC: pc_race_laps */
+#include "game/app/pc_split_battle.h"       /* PC (2026-11-30): PC_SPLIT_PLAYERS (the battle's computer cars) */
+#include "libc.h"                           /* PC: printf */
 // DATA_START 0x0033CD00
 
 // FUNC 0x001EFFD0 DynamicsConductorBattle2P::DynamicsConductorBattle2P
@@ -39,6 +41,18 @@ int DynamicsConductorBattle2P::getSpecialStart(int car, int *startType, int *sta
     int handicap = org->option.splitBattle.handicap;
     int argOthers, argCar0;
 
+    /* PC (2026-11-30, user: "Splitscreen with bots"; game/app/pc_split_
+     * battle.h): with computer cars the battle starts from the grid - the
+     * handicap puts car 0 and "the others" at two points of the racing line,
+     * where the grid's cars stand (every computer car at the one point) */
+    if (handicap != 0 && carCount > PC_SPLIT_PLAYERS) {
+        static int logged = 0;
+        if (logged == 0) {
+            logged = 1;
+            printf("PC: 2-player battle: the handicap start (%d) is not applied with computer cars\n", handicap);
+        }
+        handicap = 0;
+    }
     if (handicap != 0) {
         if (handicap > 0) {
             argCar0 = -10;
@@ -112,7 +126,11 @@ void DynamicsConductorBattle2P::virtual_17(int car, int lap, u32 raw, u32 ms, u3
     if (ends != 0) {
         org->eventQueue.post(RACE_EVENT_GOAL, car, 2);
         car_finish(getCar(car), 3);
-        for (i = 0; i < carCount; i++) {
+        /* PC (2026-11-30, user: "Splitscreen with bots"): a player's finish
+         * ends the other player's race, as GT3's - a computer car's (entries
+         * 2.., game/app/pc_split_battle.h) leaves the two players racing to
+         * the line (GT3's battle has the two players' cars alone) */
+        for (i = 0; i < carCount && car < PC_SPLIT_PLAYERS; i++) {
             DynCarState *ost;
 
             other = getCar(i);

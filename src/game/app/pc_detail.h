@@ -30,7 +30,9 @@ struct VisionList;
  * widened or narrowed so that its vertical angle is that percent of the
  * camera's - the half-angle read from the matrix (its y scale is 1 / tan of
  * it, the window's aspect already in), times the percent, held to 5 .. 85
- * degrees - both axes alike.  Nothing at 100.  PC (2026-11-09): nothing in
+ * degrees (PC 2026-11-28: or to the camera's own angle where that lies
+ * beyond them - a TV camera's telephoto shot is narrower than 5 by itself,
+ * and is not widened to it) - both axes alike.  Nothing at 100.  PC (2026-11-09): nothing in
  * the cockpit camera's view either (cockpit: CameraManager::pcCockpit with
  * the cockpit camera on, game/app/pc_headcam.h) - its own field of view,
  * [Graphics] CockpitFov, is the one it shows (user: "Cockpit FOV should not

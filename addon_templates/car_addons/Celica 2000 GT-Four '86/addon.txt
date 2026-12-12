@@ -1,0 +1,61 @@
+# GT3 PC Enhanced Addon Car Modscript (Addon Data)
+
+# Defines the placement of the car's logo over the background image in the dealership.
+LogoPlace: 340 212
+
+# Dealer Placement Override. (Case-insensitive)
+# Normally set in the modscript's CAR > Maker field,
+# but here you can input the dealer by MakerName including addon dealers.
+# Put "none" as the Dealer if you do not want it in the car dealership.
+# (Case-insensitive)
+Dealer: newmaker
+
+# Defines the Sub-tuner including addon subtuners.
+Tuner: Tom's
+
+# Brand MakerName	Sub-tuner
+# 0     Acura           
+# 1     Alfa Romeo      
+# 2     Aston Martin    
+# 3     Audi            
+# 4     BMW             
+# 5     Chevrolet       
+# 6     Chrysler        Mopar Parts
+# 7     Citroën         
+# 8     Daihatsu        DRS
+# 9     Dodge           Mopar Parts
+# 10    Fiat            
+# 11    Ford            Ford Racing
+# 12    Gillet          
+# 13    HONDA		MUGEN
+# 26    MUGEN           
+# 39    Spoon           
+# 15    Jaguar          
+# 16    Lancia          
+# 18    Lister          
+# 19    Lotus           
+# 20    MAZDA           MAZDASPEED
+# 21    Mercedes-Benz   
+# 23    Mini            
+# 25    MITSUBISHI      RALLIART
+# 24    Mine's          
+# 28    NISSAN          NISMO        
+# 27    NISMO           
+# 24    Mine's          
+# 29    Opel            
+# 30    Pagani          
+# 31    Panoz           
+# 32    Peugeot         
+# 34    none (Prize Cars, F1 cars, samples, etc.)
+# 35    Renault         
+# 37    RUF             
+# 38    Shelby          
+# 40    SUBARU          STI
+# 41    SUZUKI          SUZUKISPORT
+# 42    Tickford        
+# 43    Tommy kaira     
+# 45    TOYOTA          TRD          
+# 44    Tom's           
+# 47    TVR             
+# 48    Vauxhall        
+# 51    Volkswagen  

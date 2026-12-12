@@ -38,6 +38,7 @@
 #include "game/race/modes/T137_race_split_battle.h"    /* RaceSplitBattle, RaceSplitBattleInformation */
 #include "game/menu/race_menu/T111_shortmenu_control.h"    /* (no use: SmartIndexT<int>, ShortmenuControl) */
 #include "game/app/T054_split_battle.h"
+#include "game/app/pc_split_battle.h"           /* PC (2026-11-30): the battle's computer cars, its race to 1st place, its score */
 #include "game/app/T000_main.h"                 /* MenuArgs, RaceEntry */
 #include "game/app/T007_game_init.h"            /* race_begin, race_end */
 #include "game/menu/race_menu/T102_race_menu_helpers.h"    /* ShortMenuArgs / Params, the T052 rank lines,
@@ -111,6 +112,11 @@ int run_split_battle(MenuArgs *args)
     const char *raceCode = "yotsuya001";                    /* s0, loaded before info's constructor */
 
     RaceSplitBattleInformation info;                        /* sp+0x00010 */
+    /* PC (2026-11-30, user: "Splitscreen with bots"): with [Game] SplitBots
+     * the arcade's race the computer cars come from, in place of the
+     * battle's record (game/app/pc_split_battle.h; the field: race_
+     * organization_create) */
+    raceCode = pc_split_bots_race(&info, raceCode, courseName, gcar1, gcar2);
     info.setRaceCode(nameToCode(raceCode));
     info.setCourseCode(nameToCode(courseName));             /* direct: RaceInformation's */
 
@@ -208,8 +214,10 @@ int run_split_battle(MenuArgs *args)
             action = 0;                                     /* the menu next */
             org->setEntrySteeringAssist(getGameStatus()->getGameOptions()->steeringAssist2p, 1);
             org->setEntryVibration(getGameStatus()->getGameOptions()->vibration2p, 1);
+            pc_split_battle_begin(org);                     /* PC (2026-11-30): the race to 1st place, the score */
             race.virtual_41(RACE_LIVE, 1);                  /* the race (direct: RacePS2Base's) */
             result_list_by_rank(org, &menuArgs, 0);
+            pc_split_result_list(org, &menuArgs);           /* PC (2026-11-30): with computer cars, the two players' lines */
             menuArgs.setCanReplay(1);                       /* (&menuArgs in a GCSE register, sp+0x3F2B8) */
             race.virtual_41(RACE_REPLAY, 1);
             params = splitResultMenu;
@@ -236,6 +244,7 @@ int run_split_battle(MenuArgs *args)
         }
     } while (loop != 0);
 
+    pc_split_battle_leave();                                /* PC (2026-11-30) */
     delete org;                                             /* virtual destructor, slot 0 (vptr +0x8C0) */
     race_end();
     return 0;

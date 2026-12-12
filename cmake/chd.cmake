@@ -76,5 +76,9 @@ if(NOT TARGET gt3_chd)
     # hunk map whole in memory)
     target_compile_definitions(gt3_chd PRIVATE _CRT_SECURE_NO_WARNINGS WANT_RAW_DATA_SECTOR=1 WANT_SUBCODE=1
                                VERIFY_BLOCK_CRC=1 LOWRAM_TARGET=0)
+    # PC (2026-11-30, ROADMAP 112): miniz's deflate too (unity.c leaves it out
+    # unless asked): the game's quick save is packed with it (platform/
+    # game_state.cpp; its declarations from miniz.h, the same switches)
+    target_compile_definitions(gt3_chd PRIVATE MINIZ_DEFLATE_APIS)
     target_compile_options(gt3_chd PRIVATE /W0)
 endif()

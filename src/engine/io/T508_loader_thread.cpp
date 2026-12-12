@@ -9,6 +9,7 @@
 #include "engine/io/file_loader_internal.h"
 #include "engine/io/T508_loader_thread.h"
 #include "engine/io/file_missing.h"             /* PC: io_path_join */
+#include "platform/coop.h"                      /* PC (2026-11-30, ROADMAP 113): coop::player */
 
 #define LOADER_THREAD_PRIORITY  0x10
 #define LOADER_STACK_SIZE       0x1000
@@ -16,6 +17,9 @@
 /* PC: the capacity of the buffer of the load in g_002F3D00 (0: not known:
  * the whole file goes into it, as on the PS2); loader_request_cap sets it. */
 static int s_loaderCapacity;
+/* PC (2026-11-30, ROADMAP 113): the co-op player whose load it is (two menus
+ * share the thread: a player's cancel leaves the other's load alone) */
+static int s_loaderOwner;
 
 /* PC: the ring's entries and their number (e, 16, until it grew). */
 static inline LoaderCallback *loader_ring_entries(LoaderRing *ring)
@@ -142,6 +146,7 @@ int loader_request_cap(const char *path, void *buf, int capacity)
     int wasEnabled = intr_suspend();
     io_path_join(g_002F3D00, LOADER_PATH_SIZE, path, NULL, NULL);    /* PC: bounded (was strcpy) */
     s_loaderCapacity = capacity;                                    /* PC */
+    s_loaderOwner = coop::player();                                 /* PC (2026-11-30) */
     LOADER_VOLATILE(g_00352FAC) = buf;
     LOADER_VOLATILE(g_00352FB0) = LOADER_CMD_LOAD;
     intr_resume(wasEnabled);
@@ -152,6 +157,11 @@ int loader_request_cap(const char *path, void *buf, int capacity)
 //   ? name.  file_req_cancel; 1.
 int loader_cancel(void)
 {
+    /* PC (2026-11-30, ROADMAP 113): the other co-op player's load in
+     * progress is left to finish (this player's loader waits for the thread
+     * to be idle, then asks again) */
+    if (g_00352FB0 == LOADER_CMD_LOAD && s_loaderOwner != coop::player())
+        return 1;
     file_req_cancel();
     return 1;
 }

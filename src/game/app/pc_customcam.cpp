@@ -107,18 +107,20 @@ CamState *state_of(const void *key)
 
 /* ---- the editor ------------------------------------------------------- */
 
-/* The panel's rows (cockpit_osd's axes), in order. */
+/* The panel's rows (cockpit_osd's axes), in order.  PC (2026-11-28, user):
+ * R_LOOK was R_TYPE ("TYPE": CHASE / ONBOARD), R_HUD is new (pc_customcam.h). */
 enum {
-    R_FROM, R_TYPE, R_SIDE, R_HEIGHT, R_FORWARD, R_PAN, R_TILT, R_ANGLE, R_FOV, R_RIGID,
+    R_FROM, R_LOOK, R_HUD, R_SIDE, R_HEIGHT, R_FORWARD, R_PAN, R_TILT, R_ANGLE, R_FOV, R_RIGID,
     R_COUNT = R_RIGID + PC_RIGID_COUNT
 };
 /* (the panel's texts: translated where the panel's rows are made, edit_frame) */
 const char kTitle[] = N_("CUSTOM CAMERA");
 const char *const kFromNames[settings::kCustomFromCount] = {N_("CAR CENTER"), N_("BUMPER CAM"), N_("CHASE CAM"),
                                                             N_("COCKPIT CAM")};
-const char *const kTypeNames[settings::kCustomTypeCount] = {N_("CHASE"), N_("ONBOARD")};
-const char *const kRowNames[R_RIGID] = {N_("FROM"), N_("TYPE"),    N_("SIDE"),  N_("HEIGHT"), N_("FORWARD"),
-                                        N_("PAN"),  N_("TILT"),    N_("ANGLE"), N_("FOV")};
+const char *const kLookNames[settings::kCustomLookCount] = {N_("ORBIT"), N_("ROTATE")};
+const char *const kHudNames[settings::kCustomHudCount] = {N_("ONBOARD"), N_("CHASE"), N_("DIGITAL")};
+const char *const kRowNames[R_RIGID] = {N_("FROM"),    N_("LOOK MODE"), N_("HUD"),  N_("SIDE"),  N_("HEIGHT"),
+                                        N_("FORWARD"), N_("PAN"),       N_("TILT"), N_("ANGLE"), N_("FOV")};
 const char *const kRigidNames[PC_RIGID_COUNT] = {N_("TURN"),       N_("PITCH"),      N_("ROLL"),  N_("SPEED SHAKE"),
                                                  N_("SLIP SHAKE"), N_("SIDE FORCE"), N_("BUMPS"), N_("SWAY")};
 
@@ -224,11 +226,11 @@ void edit_save(void)
         c.angle = roundf(c.angle * 10.0f) / 10.0f;
         c.fov = roundf(c.fov * 10.0f) / 10.0f;
         settings::set_custom_cameras(s_edit.scope.c_str(), l.cam, l.count);
-        printf("PC: custom camera: %s.%d \"%s\" saved: from %s, %s, offset %+.3f %+.3f %+.3f m, pan %+.1f, tilt %+.1f, "
-               "angle %+.1f, field of view %.1f, rigidity %d %d %d %d %d %d %d %d\n",
-               s_edit.scope.c_str(), s_edit.at + 1, c.name, kFromNames[c.from], kTypeNames[c.type], c.pos[0], c.pos[1],
-               c.pos[2], c.pan, c.tilt, c.angle, c.fov, c.rigid[0], c.rigid[1], c.rigid[2], c.rigid[3], c.rigid[4],
-               c.rigid[5], c.rigid[6], c.rigid[7]);
+        printf("PC: custom camera: %s.%d \"%s\" saved: from %s, look %s, HUD %s, offset %+.3f %+.3f %+.3f m, pan %+.1f, "
+               "tilt %+.1f, angle %+.1f, field of view %.1f, rigidity %d %d %d %d %d %d %d %d\n",
+               s_edit.scope.c_str(), s_edit.at + 1, c.name, kFromNames[c.from], kLookNames[c.look], kHudNames[c.hud],
+               c.pos[0], c.pos[1], c.pos[2], c.pan, c.tilt, c.angle, c.fov, c.rigid[0], c.rigid[1], c.rigid[2],
+               c.rigid[3], c.rigid[4], c.rigid[5], c.rigid[6], c.rigid[7]);
     }
     s_edit.on = 0;
 }
@@ -267,7 +269,10 @@ void begin_new(const void *cam, const RaceEntryCar *car, const std::string &scop
         c = *shown;
     } else if (src != NULL) {
         c.from = src->from;
-        c.type = src->onboard ? settings::kCustomTypeOnboard : settings::kCustomTypeChase;
+        c.look = src->rotate ? settings::kCustomLookRotate : settings::kCustomLookOrbit;
+        /* PC (2026-11-28): the meters the view lays out (one of the car's
+         * own mounts shows the chase view's: its copy keeps them) */
+        c.hud = src->hud == PC_CUSTOM_HUD_ONBOARD ? settings::kCustomHudOnboard : settings::kCustomHudChase;
         for (int k = 0; k < 3; k++)
             c.pos[k] = src->pos[k];
         c.pan = src->pan;
@@ -278,7 +283,8 @@ void begin_new(const void *cam, const RaceEntryCar *car, const std::string &scop
             c.rigid[i] = src->rigid[i];
     } else {
         c.from = settings::kCustomFromChase;
-        c.type = settings::kCustomTypeChase;
+        c.look = settings::kCustomLookOrbit;
+        c.hud = settings::kCustomHudChase;
         c.fov = kFovDefault;
         for (int i = PC_RIGID_SPEED_SHAKE; i < PC_RIGID_COUNT; i++)
             c.rigid[i] = 100;
@@ -363,11 +369,17 @@ void adjust(CustomCamera &c, const RaceEntryCar *car, int row, int steps, f32 sx
             c.from = to;
         }
         break;
-    case R_TYPE:
+    case R_LOOK:
         if (steps != 0) {
-            c.type = c.type == settings::kCustomTypeChase ? settings::kCustomTypeOnboard : settings::kCustomTypeChase;
-            *flags |= PC_CUSTOM_TYPE;
+            c.look = c.look == settings::kCustomLookOrbit ? settings::kCustomLookRotate : settings::kCustomLookOrbit;
+            *flags |= PC_CUSTOM_LOOK;
         }
+        break;
+    case R_HUD:
+        /* PC (2026-11-28): the next / the one before (the race display reads
+         * it each tick: CameraManager::pcHudMount) */
+        if (steps != 0)
+            c.hud = (c.hud + (steps > 0 ? 1 : settings::kCustomHudCount - 1)) % settings::kCustomHudCount;
         break;
     case R_SIDE:
         c.pos[0] += move - sx * kMoveRate * kTick;
@@ -417,7 +429,8 @@ void reset_row(CustomCamera &c, int row, int *flags)
     switch (row) {
     case R_FROM:
         break;                              /* (a choice, not an amount) */
-    case R_TYPE:
+    case R_LOOK:
+    case R_HUD:
         break;
     case R_SIDE:
     case R_HEIGHT:
@@ -461,7 +474,8 @@ int edit_frame(const CustomCamera &c)
     for (int r = 0; r < R_RIGID; r++)
         snprintf(rows[r].name, sizeof(rows[r].name), "%s", tr(kRowNames[r]));
     snprintf(rows[R_FROM].value, sizeof(rows[R_FROM].value), "%s", tr(kFromNames[c.from]));
-    snprintf(rows[R_TYPE].value, sizeof(rows[R_TYPE].value), "%s", tr(kTypeNames[c.type]));
+    snprintf(rows[R_LOOK].value, sizeof(rows[R_LOOK].value), "%s", tr(kLookNames[c.look]));
+    snprintf(rows[R_HUD].value, sizeof(rows[R_HUD].value), "%s", tr(kHudNames[c.hud]));
     snprintf(rows[R_SIDE].value, sizeof(rows[R_SIDE].value), tr("%+8.3f M"), c.pos[0]);
     snprintf(rows[R_HEIGHT].value, sizeof(rows[R_HEIGHT].value), tr("%+8.3f M"), c.pos[1]);
     snprintf(rows[R_FORWARD].value, sizeof(rows[R_FORWARD].value), tr("%+8.3f M"), -c.pos[2] + 0.0f);
@@ -502,16 +516,25 @@ int pc_customcam_view(const RaceEntryCar *car, int index, PcCustomView *out)
     out->tilt = c->tilt;
     out->angle = c->angle;
     out->fov = c->fov;
-    out->onboard = c->type == settings::kCustomTypeOnboard ? 1 : 0;
+    out->rotate = c->look == settings::kCustomLookRotate ? 1 : 0;
     for (int i = 0; i < PC_RIGID_COUNT; i++)
         out->loose[i] = (f32)(100 - c->rigid[i]) / 100.0f;
     return 1;
 }
 
-int pc_customcam_onboard(const RaceEntryCar *car, int index)
+int pc_customcam_rotate(const RaceEntryCar *car, int index)
 {
     const CustomCamera *c = find(car, index, NULL, NULL);
-    return c != NULL && c->type == settings::kCustomTypeOnboard ? 1 : 0;
+    return c != NULL && c->look == settings::kCustomLookRotate ? 1 : 0;
+}
+
+int pc_customcam_hud(const RaceEntryCar *car, int index)
+{
+    const CustomCamera *c = find(car, index, NULL, NULL);
+    if (c == NULL)
+        return -1;
+    return c->hud == settings::kCustomHudDigital ? PC_CUSTOM_HUD_DIGITAL
+           : c->hud == settings::kCustomHudOnboard ? PC_CUSTOM_HUD_ONBOARD : PC_CUSTOM_HUD_CHASE;
 }
 
 const char *pc_customcam_name(const RaceEntryCar *car, int index)
@@ -589,14 +612,14 @@ int pc_customcam_edit(const void *cam, const RaceEntryCar *car, int port, int *i
     int flags = 0;
     /* the editor stopped from the menu (or the cockpit camera's calibration
      * took the panel): what was being edited goes back, by the camera that
-     * edited it (its type with it) */
+     * edited it (its look mode with it) */
     if (!pc_customcam_editing() && s_edit.on && s_edit.cam == cam) {
         const CustomCamera *was = find(car, *index, NULL, NULL);
-        const int type = was != NULL ? was->type : -1;
+        const int look = was != NULL ? was->look : -1;
         edit_cancel(index);
         const CustomCamera *now = find(car, *index, NULL, NULL);
-        if (now != NULL && now->type != type)
-            flags |= PC_CUSTOM_TYPE;
+        if (now != NULL && now->look != look)
+            flags |= PC_CUSTOM_LOOK;
     }
     /* the camera's view is no longer the camera edited (another race: the
      * view starts over): the edit is given up, the mode with it */
@@ -668,12 +691,12 @@ int pc_customcam_edit(const void *cam, const RaceEntryCar *car, int port, int *i
         break;
     }
     case cockpit_osd::kCancel: {
-        const int type = c.type;
+        const int look = c.look;
         const int wasNew = s_edit.isNew;
         edit_cancel(index);
         cockpit_osd::stop();
-        if (!wasNew && l.cam[s_edit.at].type != type)
-            flags |= PC_CUSTOM_TYPE;        /* (the saved camera's type is back) */
+        if (!wasNew && l.cam[s_edit.at].look != look)
+            flags |= PC_CUSTOM_LOOK;        /* (the saved camera's look mode is back) */
         break;
     }
     case cockpit_osd::kReset:

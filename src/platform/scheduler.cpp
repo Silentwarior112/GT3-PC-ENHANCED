@@ -197,12 +197,19 @@ void remove_ready(Thread &t)
         }
 }
 
+/* PC (2026-11-30, ROADMAP 113): set_dispatch_hook's */
+std::atomic<void (*)(int)> g_dispatchHook{nullptr};
+
 void dispatch(int id)
 {
     g_running = id;
     if (id) {
         Thread &t = g_threads[id];
         t.status = ST_RUN;
+        /* (before the thread runs: no game thread runs meanwhile) */
+        void (*hook)(int) = g_dispatchHook.load(std::memory_order_acquire);
+        if (hook != nullptr)
+            hook(id);
         t.cv.notify_all();
     }
 }
@@ -1151,6 +1158,12 @@ void preempt_point()
         return;
     std::unique_lock<std::mutex> lk(g_mtx);
     reschedule(lk);
+}
+
+void set_dispatch_hook(void (*hook)(int tid))
+{
+    std::lock_guard<std::mutex> lk(g_mtx);
+    g_dispatchHook.store(hook, std::memory_order_release);
 }
 
 void log_threads(const char *why)

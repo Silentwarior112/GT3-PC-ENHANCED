@@ -75,6 +75,33 @@ static inline void vram_push_front(VramList *list, VramBlock *blk)
     blk->list = list;
 }
 
+/* PC (2026-11-30): debug aid - an allocation that found no room, logged with
+ * what held VRAM then (block address + size in 64-word blocks, "t" for a
+ * tagged image), the first few times.  Its caller gets -1: a GSBuffer of
+ * address -1 draws at VRAM's last page (FBP 0x1FF) and is read 31 blocks
+ * into it (TBP0 0x3FFF): its picture lands 56 x 24 pixels off. */
+static void vram_log_no_room(const VramAllocator *va, int size)
+{
+    static int s_logged;
+    if (s_logged >= 8)
+        return;
+    s_logged++;
+    const struct {
+        const char *name;
+        const VramList *list;
+    } lists[2] = {{"used", &va->usedList}, {"released", &va->releasedList}};
+    char text[1024];
+    int at = snprintf(text, sizeof(text), "PC: VRAM: no room for 0x%X blocks (largest free 0x%X)", size >> 6,
+                      va->maxFree >> 6);
+    for (int l = 0; l < 2 && at < (int)sizeof(text) - 32; l++) {
+        at += snprintf(text + at, sizeof(text) - (size_t)at, "; %s:", lists[l].name);
+        for (const VramBlock *b = lists[l].list->head; b != NULL && at < (int)sizeof(text) - 32; b = b->next)
+            at += snprintf(text + at, sizeof(text) - (size_t)at, " %X+%X%s", b->addr >> 6, b->size >> 6,
+                           b->tag != NULL ? "t" : "");
+    }
+    printf("%s\n", text);
+}
+
 // FUNC 0x00243850 VramAllocator::VramAllocator
 //   Trivial (init does the work).  Caller: the render context's constructor.
 VramAllocator::VramAllocator()
@@ -169,6 +196,8 @@ int VramAllocator::alloc(int size, const void *tag)
         /* PC (2026-11-13): the block is a buffer's again (pglr_buffer_freed
          * below) */
         pglr_buffer_alloc((u32)blk->addr >> 6);
+    } else {
+        vram_log_no_room(this, size);       /* PC (2026-11-30): debug aid */
     }
     if (!wasLocked)
         unlock();

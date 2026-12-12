@@ -137,8 +137,12 @@ enum {
     START_AT_POINT  = 1,                    /* startArg m along the racing line (License: rules.launchPoint) */
     START_ROLLING   = 2,                    /* behind the line (launchPoint < 0) at the launch speed */
     START_COURSE    = 3,                    /* the course drive parameters' start (record 0) */
-    START_CORNER    = 4                     /* just before the last tight corner before the line, at the
+    START_CORNER    = 4,                    /* just before the last tight corner before the line, at the
                                                computer driver's corner speed (T330: AIDriver.nextSpeed) */
+    /* PC (2026-12-03): named - the start grid record as START_GRID, rolling: the single player conductor's
+     * start without countdown gives it car 0 (T316; the co-op conductor both players), the computer
+     * driving first (T330: countdown 0x12C) */
+    START_GRID_ROLLING = 8
 };
 
 /* Enemy lines (T368 / T369). */

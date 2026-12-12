@@ -111,6 +111,9 @@ struct Found {
 int lookup(uint64_t hash, Found *out);
 /* The same without taking it (any thread): its load asked for ahead. */
 void ask(uint64_t hash);
+/* PC (2026-11-28): the Direct3D device removed (pgl_render.h "the device
+ * removed"): the loaded replacements let go, loaded again when asked for. */
+void device_lost();
 /* The hashes whose loads ended since the last call (the executor, each
  * frame): their textures are bound anew. */
 void take_loaded(std::vector<uint64_t> &out);

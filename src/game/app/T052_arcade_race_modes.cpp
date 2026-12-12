@@ -118,6 +118,7 @@
 #include "game/data/T489_car_database.h"         /* race_name_split */
 #include "game/app/arcade_race_modes_internal.h"
 #include "game/enhanced.h"                  /* ENH_MENU_FREE_RUN_ASSISTS */
+#include "game/app/pc_coop_trials.h"        /* PC (2026-12-02): the co-op free runs */
 
 /* The short menus of the three sessions: {file, first page, BGM group}.
  * One array in T052's .data (12-byte elements: separate objects would be
@@ -286,6 +287,10 @@ int run_arcade_race(MenuArgs *args)
 // FUNC 0x0012FF48 run_free_run
 int run_free_run(MenuArgs *args, int gtMode)
 {
+    /* PC (2026-12-02, ROADMAP 113): the GT mode's free run both co-op
+     * players chose (game/app/pc_coop_trials.h) */
+    if (gtMode != 0 && pc_coop_run_free_run(args) != 0)
+        return 0;
     race_begin(CONTROL_RECORD_SIZE, CONTROL_RECORDS);
     GarageCar *gcar = getGameStatus()->getMenuStatus()->raceCar[0];
     const char *raceName = args->race;

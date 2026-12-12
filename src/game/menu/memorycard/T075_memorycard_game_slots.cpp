@@ -68,6 +68,7 @@
                                                mc_slot_formatted, mc_format, mc_slot_read_size */
 #include "engine/io/T509_serialize.h"            /* Serialize::Base, serialize_create / _destroy */
 #include "engine/pdistd/T534_sprintf.h"              /* sprintf */
+#include "game/app/pc_coop.h"                   /* PC (2026-11-30, ROADMAP 113): player 2's add-on (a game's load) */
 #include "game/menu/memorycard/memorycard_game_slots_internal.h"                           /* the unit's constants, the RTTI storage (GCC 14) */
 
 using namespace gt2k_menu;
@@ -224,8 +225,17 @@ static inline int memorycard_load_game(MemorycardControl &control, int port)
                 free(data);
                 return MC_LOAD_VERSION;
             }
+            /* PC (2026-11-30, ROADMAP 113): a game's load (the autoload's too;
+             * not a guest garage's) - player 2 from the add-on beside the
+             * save, else the fallback (game/app/pc_coop.h); the data's hash
+             * first (restore works on the bytes in place) */
+            const bool pcGame = control.mode == MemorycardControl::MODE_GAME_LOAD ||
+                                control.mode == MemorycardControl::MODE_AUTOLOAD;
+            const u64 pcHash = pcGame ? pc_coop_data_hash(data, mc_slot_read_size(port)) : 0;
             /* PC: with the bytes read (a header claiming more is damaged) */
             restored = object->restore(data, control.arg, (u32)mc_slot_read_size(port));
+            if (restored != NULL && pcGame)
+                pc_coop_load_addon(port, file.getDir()->entry.name, mc_slot_read_size(port), pcHash);
             serialize_destroy(object);
             free(data);
             if (restored == NULL)

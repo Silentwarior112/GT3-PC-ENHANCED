@@ -88,6 +88,13 @@ int  release_alarm(int id);
 /* Lets a higher-priority thread that an interrupt made ready run now. */
 void preempt_point();
 
+/* PC (2026-11-30, ROADMAP 113): hook(tid) is called each time game thread
+ * tid is given the CPU, before it runs again - the co-op mode's two menus
+ * put that thread's player's menu state in place there
+ * (game/app/pc_coop_menus.h).  It runs under the scheduler's lock while no
+ * game thread runs: it must not call this API.  nullptr: none. */
+void set_dispatch_hook(void (*hook)(int tid));
+
 /* The evidence of a softlock - every game thread's state, priority, wait
  * (the semaphore and its count) and entry, and the code addresses on its
  * stack (crash::log_stack) - to the log, headed `why'.  From a native thread

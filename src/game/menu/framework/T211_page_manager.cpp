@@ -18,6 +18,8 @@
 #define U064_T211                           /* page_manager_internal.h: this unit's declarations */
 #include "game/menu/framework/page_manager_internal.h"
 #include "game/menu/framework/T211_page_manager.h"
+#include "game/app/pc_coop_session.h"           /* PC (2026-11-30, ROADMAP 113): the co-op session's gates */
+#include "game/app/pc_dealer_addons.h"          /* PC (2026-12-07, ROADMAP 128): pc_menu_list_spacing */
 
 using namespace gt2k_menu;
 
@@ -359,6 +361,11 @@ void PageManager::pushPopup(ButtonData *rec)
 //   link, else 1.
 int PageManager::onButton(ButtonData *rec, int index, int effect)
 {
+    /* PC (2026-11-30, ROADMAP 113): a co-op session's gate - the garage the
+     * other player is in, the car the other player is in
+     * (game/app/pc_coop_session.h) */
+    if (!pc_coop_button(this, rec))
+        return 1;
     if (popupLevel == 0) {
         int byLink = 0;
         const char *popupPage = callValidFunc(rec, &byLink);
@@ -377,6 +384,11 @@ int PageManager::onButton(ButtonData *rec, int index, int effect)
             return 1;
         }
     }
+    /* PC (2026-12-01, ROADMAP 113): a co-op session's requests - a way out of
+     * the pages or a car's sale waits for the other player (its own checks
+     * passed: game/app/pc_coop_session.h) */
+    if (!pc_coop_decide(this, rec, index, effect))
+        return 1;
     if (memory != 0 && link.duplicateLinks != 0)
         memory->set(currentPage, index);
     callExecuteFunc(rec, index);
@@ -525,6 +537,11 @@ int PageManager::back()
             setPage(backPage, 0);
             startPage(prevPage);
         } else {
+            /* PC (2026-11-30, ROADMAP 113): a co-op session - the main menu
+             * waits for the other player (phase 3; the hook made its sound:
+             * game/app/pc_coop_session.h) */
+            if (!pc_coop_back_exit(this))
+                return 1;
             if (control->control1.lastKey == MENU_KEY_DECIDE) {
                 if (exitRequest == 0)
                     playDecideEffect();
@@ -580,8 +597,11 @@ ButtonList *PageManager::createButtonList(LinkPage *page, int index)
             w = h = x = y = 0.0f;
             relative = 0;
         }
+        /* PC (2026-12-07, ROADMAP 128): no room between the rows of the
+         * regions' list made to scroll (game/app/pc_dealer_addons.h) */
+        const f32 spacing = pc_menu_list_spacing(rect, 4.0f);
         if (page->count > 0)
-            list = new ButtonList(controlType, loop, current, x, y, w, h, 4.0f, page->items, /* implicit: operator new, operator delete (new-expression) */
+            list = new ButtonList(controlType, loop, current, x, y, w, h, spacing, page->items, /* implicit: operator new, operator delete (new-expression) */
                                   page->count, relative, index, 0);
     }
     return list;

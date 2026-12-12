@@ -15,6 +15,7 @@
 #include "engine/gfx/T512_render_context.h"       /* g_002F4250 (the VRAM allocator of g_002F4230) */
 #include "engine/gfx/T513_vram_allocator.h"       /* VramAllocator::loadTex1 */
 #include "engine/pdistd/T537_gzip_inflate.h"         /* GZIP::InflateBase */
+#include "game/app/pc_hires_picture.h"             /* PC (2026-12-05, ROADMAP 121): a picture's finer copy */
 
 using namespace gt2k_menu;
 
@@ -98,8 +99,18 @@ void Image::virtual_2()
     if (texSet == NULL)
         return;
 
-    g_002F4250.loadTex1(texSet);
-    gfx_set_texture_regs(&texSet->tex[index]);
+    /* PC (2026-12-05, ROADMAP 121): a picture with a finer copy (an add-on
+     * car's PNG of more pixels than the menus' own picture, a licence test's
+     * car: game/app/pc_hires_picture.h) is drawn from the copy - the same
+     * texels, more pixels - and its set is not brought into the GS memory.
+     * Not a tiled one: the copy holds the picture once. */
+    const GsTexRegs *fine = type != TILED ? pc_hires_picture_regs(texSet, index) : NULL;
+    if (fine != NULL) {
+        gfx_set_texture_regs(fine);
+    } else {
+        g_002F4250.loadTex1(texSet);
+        gfx_set_texture_regs(&texSet->tex[index]);
+    }
     gfx_texflush();
     Drawable::virtual_2();
     u32 *colors = (u32 *)gfx_alloc_tail(1);

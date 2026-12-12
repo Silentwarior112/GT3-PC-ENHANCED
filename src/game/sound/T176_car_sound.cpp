@@ -777,35 +777,35 @@ enum { CAR_SOUND_BUDGET = 8 };
 #define CAR_SOUND_KEEP_SQ   0.64f           /* a sounding car's squared distance x 0.8^2 */
 #define CAR_SOUND_FAR       3.0e38f         /* a car without a state: last */
 
-static u32 s_carSoundSet;                   /* bit n: car n sounds this frame */
+/* PC (2026-12-03, races of up to 99 cars): a flag a car (was a 32-bit mask,
+ * bit n: car n). */
+static u8 s_carSoundSet[PC_RACE_CARS_MAX];  /* [n] != 0: car n sounds this frame */
 static const void *s_carSoundLogged;        /* the entries the budget was logged for */
 
-static_assert(PC_RACE_CARS_MAX <= 32, "PC: the budget's set is a 32-bit mask");
-
-/* The set of the cars that sound this frame (bit n: car n). */
-static u32 car_sound_pick(RaceEntryBase *entries, CameraManager *cm)
+/* The set of the cars that sound this frame (set[n] != 0: car n). */
+static void car_sound_pick(RaceEntryBase *entries, CameraManager *cm, u8 *set)
 {
     f32 dist[PC_RACE_CARS_MAX];
     int count = entries->count;
     f32 ex = cm->getPositionX();
     f32 ey = cm->getPositionY();
     f32 ez = cm->getPositionZ();
-    u32 set = 0;
     int left = CAR_SOUND_BUDGET;
     int i;
 
+    memset(set, 0, PC_RACE_CARS_MAX);
     if (count > PC_RACE_CARS_MAX)
         count = PC_RACE_CARS_MAX;
     /* the cars the views follow, then the player's */
     for (i = 0; i < cm->viewCount && i < 4; i++) {
         int c = cm->views[i].targetInfo.index[0];
-        if (c >= 0 && c < count && (set & (1u << c)) == 0) {
-            set |= 1u << c;
+        if (c >= 0 && c < count && set[c] == 0) {
+            set[c] = 1;
             left--;
         }
     }
-    if ((set & 1u) == 0) {
-        set |= 1u;
+    if (set[0] == 0) {
+        set[0] = 1;
         left--;
     }
     /* the others by their distance to the listener */
@@ -827,15 +827,14 @@ static u32 car_sound_pick(RaceEntryBase *entries, CameraManager *cm)
     while (left > 0) {
         int best = -1;
         for (i = 0; i < count; i++) {
-            if ((set & (1u << i)) == 0 && (best < 0 || dist[i] < dist[best]))
+            if (set[i] == 0 && (best < 0 || dist[i] < dist[best]))
                 best = i;
         }
         if (best < 0)
             break;
-        set |= 1u << best;
+        set[best] = 1;
         left--;
     }
-    return set;
 }
 
 /* From RaceEntryCar::updateSound (T121), before the car's frame is built: 1
@@ -852,14 +851,14 @@ int car_sound_budget(RaceEntryCar *car, CameraManager *cm)
     if (n < 0 || n >= PC_RACE_CARS_MAX)
         return 1;
     if (n == 0) {
-        s_carSoundSet = car_sound_pick(entries, cm);
+        car_sound_pick(entries, cm, s_carSoundSet);
         if (s_carSoundLogged != entries) {
             s_carSoundLogged = entries;
             printf("snd: %d cars: the car sound budget - %d of them sound (the followed and the player's, then "
                    "the nearest)\n", entries->count, CAR_SOUND_BUDGET);
         }
     }
-    if (s_carSoundSet & (1u << n)) {
+    if (s_carSoundSet[n] != 0) {
         if (car->sound.playing == 0 && snd_trace_level() >= 2)
             snd_trace_line("EE car %d: in the car sound budget again (started)", n);
         car->sound.start();                 /* (nothing when it plays) */

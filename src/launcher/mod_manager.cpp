@@ -1,4 +1,7 @@
-/* mod_manager.cpp - the mod manager (mod_manager.h). */
+/* mod_manager.cpp - the mod manager (mod_manager.h).  PC (2026-12-08,
+ * ROADMAP 135): the Mods window's Mod folders page; a window of its own
+ * before (its Tools... and Close gone with it: the Mods window has the
+ * tools as its other tabs, and its own Close). */
 #include "mod_manager.h"
 
 #include "mod_card.h"
@@ -37,9 +40,10 @@ constexpr char kTemplateInfo[] =
     "Description: This is the description\r\n"
     "of the mod.\r\n";
 
-/* Layout, in 96-DPI units. */
-constexpr int kW = 680, kH = 540, kM = 12;
-constexpr int kBtnW = 150, kBtnH = 28, kGap = 8, kHintH = 52, kFilesW = 90, kTitleW = 170;
+/* Layout, in 96-DPI units.  (PC 2026-12-08, ROADMAP 135: a page - the
+ * window's size, 680 x 576, and its margin 12 went; the other pages' 10) */
+constexpr int kM = 10;
+constexpr int kBtnW = 150, kBtnH = 28, kGap = 8, kHintH = 52, kFilesW = 90, kTitleW = 170, kStatusH = 20;
 constexpr int kImage = 160, kTitleH = 26, kAuthorsH = 22;
 constexpr int kImageEdge = 2;               /* (DrawEdge's, in pixels at any DPI) */
 
@@ -52,7 +56,7 @@ enum : int {
     IDC_DOWN,
     IDC_OPEN,
     IDC_TEMPLATE,
-    IDC_IMAGE,
+    IDC_IMAGE = IDC_TEMPLATE + 2,           /* (PC 2026-12-08, ROADMAP 135: IDC_TOOLS between them went) */
     IDC_TITLE,
     IDC_AUTHORS,
     IDC_DESCRIPTION,
@@ -60,10 +64,10 @@ enum : int {
 };
 
 struct Manager {
-    HWND wnd = nullptr, owner = nullptr;
+    HWND wnd = nullptr;
     HWND hint = nullptr, list = nullptr, add = nullptr, remove = nullptr, up = nullptr, down = nullptr,
          openFolder = nullptr, tmpl = nullptr, image = nullptr, title = nullptr, authors = nullptr,
-         description = nullptr, status = nullptr, close = nullptr;
+         description = nullptr, status = nullptr;
     HFONT font = nullptr, titleFont = nullptr;
     UINT dpi = 96;
     std::wstring ini;
@@ -78,6 +82,9 @@ struct Manager {
 Manager g;
 
 int px(int v) { return MulDiv(v, (int)g.dpi, 96); }
+
+/* The window the page is in (its dialogs' owner). */
+HWND top() { return GetAncestor(g.wnd, GA_ROOT); }
 
 std::wstring lower(std::wstring s)
 {
@@ -324,7 +331,7 @@ void put_first(const std::wstring &folder)
 bool usable(const std::wstring &folder)
 {
     if (!ini_can_keep(folder)) {
-        MessageBoxW(g.wnd,
+        MessageBoxW(top(),
                     (folder + L"\n\n" +
                      tr(L"The folder's path has characters gt3pc.ini cannot keep. Rename it, or move it to "
                         L"a folder with a plainer path.")).c_str(),
@@ -333,7 +340,7 @@ bool usable(const std::wstring &folder)
     }
     for (const std::wstring &d : g.data)
         if (within(folder, d) || within(d, folder)) {
-            MessageBoxW(g.wnd,
+            MessageBoxW(top(),
                         (folder + L"\n\n" +
                          tr(L"This is the game's data folder, or holds or is inside one. Choose a folder of "
                             L"its own for the mod.")).c_str(),
@@ -346,7 +353,7 @@ bool usable(const std::wstring &folder)
 void add_folder()
 {
     const std::wstring folder =
-        util::choose_folder(g.wnd, tr(L"Choose a mod folder (laid out as the game's data folder)"), tr(L"Add"));
+        util::choose_folder(top(), tr(L"Choose a mod folder (laid out as the game's data folder)"), tr(L"Add"));
     if (folder.empty() || !usable(folder))
         return;
     put_first(folder);
@@ -386,7 +393,7 @@ void open_folder()
         set_status(trf(L"%s is not there.", f.c_str()));
         return;
     }
-    ShellExecuteW(g.wnd, L"open", f.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    ShellExecuteW(top(), L"open", f.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 }
 
 /* The data folders' folders (none of their files) made in a folder chosen,
@@ -395,12 +402,12 @@ void open_folder()
 void create_template()
 {
     if (g.data.empty()) {
-        MessageBoxW(g.wnd, tr(L"No version is installed: install one first (Play tab)."), tr(L"Mods"),
+        MessageBoxW(top(), tr(L"No version is installed: install one first (Play tab)."), tr(L"Mods"),
                     MB_OK | MB_ICONINFORMATION);
         return;
     }
     const std::wstring folder =
-        util::choose_folder(g.wnd, tr(L"Choose (or make, with New folder) the folder for the template"),
+        util::choose_folder(top(), tr(L"Choose (or make, with New folder) the folder for the template"),
                             tr(L"Create template"), util::exe_folder());
     if (folder.empty() || !usable(folder))
         return;
@@ -415,7 +422,7 @@ void create_template()
         FindClose(f);
     }
     if (!empty &&
-        MessageBoxW(g.wnd,
+        MessageBoxW(top(),
                     (folder + L"\n\n" +
                      tr(L"This folder is not empty. Make the data folder's folders in it anyway? Nothing in "
                         L"it is changed or deleted.")).c_str(),
@@ -435,7 +442,7 @@ void create_template()
           write_new(util::with_slash(folder) + kImageFile, image, imageSize, &why));
     SetCursor(LoadCursorW(nullptr, IDC_ARROW));
     if (!ok) {
-        MessageBoxW(g.wnd, trf(L"The template could not be made: %s.", why.c_str()).c_str(), tr(L"Mods"),
+        MessageBoxW(top(), trf(L"The template could not be made: %s.", why.c_str()).c_str(), tr(L"Mods"),
                     MB_OK | MB_ICONWARNING);
         if (made == 0)
             return;
@@ -444,7 +451,7 @@ void create_template()
     set_status(trf(L"Template made: %d folders. Edit mod.txt and mod.png; add files where the "
                    L"game has its own.", made));
     if (ok)
-        MessageBoxW(g.wnd,
+        MessageBoxW(top(),
                     (std::wstring(tr(L"Template made. Edit these two files to set the mod's title, author, description "
                                      L"and picture:")) +
                      L"\n\n" + util::with_slash(folder) + kInfoFile + L"\n" + util::with_slash(folder) + kImageFile)
@@ -495,14 +502,35 @@ void make_font()
     g.titleFont = title;
 }
 
+/* The hint's height at width w: its lines (a language's longer ones wrap). */
+int hint_height(int w)
+{
+    const int n = GetWindowTextLengthW(g.hint);
+    std::wstring text((size_t)n + 1, L'\0');
+    GetWindowTextW(g.hint, &text[0], n + 1);
+    text.resize((size_t)n);
+    if (w <= 0 || text.empty())
+        return px(kHintH);
+    HDC dc = GetDC(g.hint);
+    HGDIOBJ old = SelectObject(dc, g.font != nullptr ? (HGDIOBJ)g.font : GetStockObject(DEFAULT_GUI_FONT));
+    RECT r = {0, 0, w, 0};
+    DrawTextW(dc, text.c_str(), -1, &r, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+    SelectObject(dc, old);
+    ReleaseDC(g.hint, dc);
+    return std::max((int)r.bottom + px(2), px(20));
+}
+
 void layout()
 {
     RECT rc;
     GetClientRect(g.wnd, &rc);
     const int W = rc.right, H = rc.bottom, m = px(kM);
     auto put = [](HWND c, int x, int y, int w, int h) { SetWindowPos(c, nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE); };
-    put(g.hint, m, m, W - 2 * m, px(kHintH));
-    const int top = m + px(kHintH) + px(kGap), bottom = H - m - px(kBtnH);
+    /* PC (2026-12-08, ROADMAP 135): the hint as tall as its lines; the status
+     * line the page's last (the Close button under it went: the window's) */
+    const int hintH = hint_height(W - 2 * m);
+    put(g.hint, m, m, W - 2 * m, hintH);
+    const int top = m + hintH + px(kGap), bottom = H - m - px(kStatusH);
     const int panel = bottom - px(kGap) - px(kImage);
     const int bx = W - m - px(kBtnW);
     put(g.list, m, top, bx - px(kGap) - m, panel - px(kGap) - top);
@@ -517,8 +545,7 @@ void layout()
     put(g.title, tx, panel, tw, px(kTitleH));
     put(g.authors, tx, panel + px(kTitleH), tw, px(kAuthorsH));
     put(g.description, tx, dy, tw, panel + px(kImage) - dy);
-    put(g.status, m, bottom + px(6), bx - px(kGap) - m, px(20));
-    put(g.close, bx, bottom, px(kBtnW), px(kBtnH));
+    put(g.status, m, bottom, W - 2 * m, px(kStatusH));
     columns();
 }
 
@@ -544,13 +571,15 @@ void create_controls()
     g.down = make(WC_BUTTONW, tr(L"Move &down"), WS_TABSTOP | BS_PUSHBUTTON, IDC_DOWN);
     g.openFolder = make(WC_BUTTONW, tr(L"&Open folder"), WS_TABSTOP | BS_PUSHBUTTON, IDC_OPEN);
     g.tmpl = make(WC_BUTTONW, tr(L"Create &template..."), WS_TABSTOP | BS_PUSHBUTTON, IDC_TEMPLATE);
+    /* (PC 2026-12-02, ROADMAP 114: a Tools... button here opened the Tools
+     * window; PC 2026-12-08, ROADMAP 135: its tools are this window's other
+     * tabs) */
     g.image = make(WC_STATICW, L"", SS_OWNERDRAW, IDC_IMAGE);
     g.title = make(WC_STATICW, L"", SS_LEFT | SS_NOPREFIX | SS_ENDELLIPSIS, IDC_TITLE);
     g.authors = make(WC_STATICW, L"", SS_LEFT | SS_NOPREFIX | SS_ENDELLIPSIS, IDC_AUTHORS);
     g.description = make(WC_EDITW, L"", WS_TABSTOP | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL,
                          IDC_DESCRIPTION, WS_EX_CLIENTEDGE);
     g.status = make(WC_STATICW, L"", SS_LEFT | SS_NOPREFIX | SS_ENDELLIPSIS, IDC_STATUS);
-    g.close = make(WC_BUTTONW, tr(L"Close"), WS_TABSTOP | BS_PUSHBUTTON, IDCANCEL);
 }
 
 LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
@@ -605,24 +634,13 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         case IDC_TEMPLATE:
             create_template();
             return 0;
-        case IDCANCEL:                      /* Close, Esc */
-            DestroyWindow(h);
-            return 0;
         }
         break;
-    case WM_DPICHANGED: {
-        g.dpi = HIWORD(wp);
-        const RECT *r = reinterpret_cast<const RECT *>(lp);
-        SetWindowPos(h, nullptr, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOACTIVATE);
-        make_font();
+    /* (PC 2026-12-08, ROADMAP 135: Close / Esc, the DPI and the window come
+     * back to are the Mods window's: dpi_changed, activated) */
+    case WM_SIZE:
         layout();
-        show_details();
         return 0;
-    }
-    case WM_ACTIVATE:
-        if (LOWORD(wp) != WA_INACTIVE)
-            show_details();
-        break;
     case WM_DRAWITEM:
         draw_image(reinterpret_cast<const DRAWITEMSTRUCT *>(lp));
         return TRUE;
@@ -633,9 +651,6 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         }
         SetBkMode((HDC)wp, TRANSPARENT);
         return (LRESULT)GetSysColorBrush(COLOR_BTNFACE);
-    case WM_CLOSE:
-        DestroyWindow(h);
-        return 0;
     case WM_DESTROY:
         if (g.font != nullptr)
             DeleteObject(g.font);
@@ -664,15 +679,13 @@ std::vector<Mod> load(const std::wstring &ini)
     return out;
 }
 
-void open(HWND owner, const std::wstring &ini, const std::vector<std::wstring> &data, void (*changed)())
+/* PC (2026-12-08, ROADMAP 135): open / is_open / filter (a window of its
+ * own, its keyboard from the launcher's message loop) became create and the
+ * Mods window's calls below; the window's keyboard is the Mods window's
+ * (tools_window::filter) */
+HWND create(HWND parent, const std::wstring &ini, const std::vector<std::wstring> &data, void (*changed)())
 {
-    if (g.wnd != nullptr) {
-        g.data = data;
-        ShowWindow(g.wnd, SW_RESTORE);
-        SetForegroundWindow(g.wnd);
-        return;
-    }
-    HINSTANCE inst = (HINSTANCE)GetWindowLongPtrW(owner, GWLP_HINSTANCE);
+    HINSTANCE inst = (HINSTANCE)GetWindowLongPtrW(parent, GWLP_HINSTANCE);
     static bool registered = false;
     if (!registered) {
         WNDCLASSEXW wc = {};
@@ -681,45 +694,52 @@ void open(HWND owner, const std::wstring &ini, const std::vector<std::wstring> &
         wc.hInstance = inst;
         wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
         wc.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
-        wc.hIcon = (HICON)SendMessageW(owner, WM_GETICON, ICON_BIG, 0);
-        wc.hIconSm = (HICON)SendMessageW(owner, WM_GETICON, ICON_SMALL, 0);
         wc.lpszClassName = kClass;
         registered = RegisterClassExW(&wc) != 0;
     }
     g = Manager();
-    g.owner = owner;
     g.ini = ini;
     g.data = data;
     g.changed = changed;
-    g.dpi = GetDpiForWindow(owner);
-    const DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN, ex = WS_EX_CONTROLPARENT;
-    RECT r = {0, 0, px(kW), px(kH)};
-    AdjustWindowRectExForDpi(&r, style, FALSE, ex, g.dpi);
-    RECT o = {};
-    GetWindowRect(owner, &o);
-    const int ww = r.right - r.left, wh = r.bottom - r.top;
-    g.wnd = CreateWindowExW(ex, kClass, tr(L"Mods"), style, o.left + ((o.right - o.left) - ww) / 2,
-                            o.top + ((o.bottom - o.top) - wh) / 2, ww, wh, owner, nullptr, inst, nullptr);
+    g.dpi = GetDpiForWindow(parent);
+    g.wnd = CreateWindowExW(WS_EX_CONTROLPARENT, kClass, L"", WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN, 0, 0, 10, 10, parent,
+                            nullptr, inst, nullptr);
     if (g.wnd == nullptr)
-        return;
+        return nullptr;
     create_controls();
     make_font();
     layout();
     g.mods = load(ini);
     fill(0);
     set_status(summary());
-    ShowWindow(g.wnd, SW_SHOW);
-    SetFocus(g.mods.empty() ? g.add : g.list);
+    return g.wnd;
 }
 
-bool is_open()
+void set_data(const std::vector<std::wstring> &data)
 {
-    return g.wnd != nullptr;
+    g.data = data;
 }
 
-bool filter(MSG &m)
+void activated()
 {
-    return g.wnd != nullptr && (m.hwnd == g.wnd || IsChild(g.wnd, m.hwnd)) && IsDialogMessageW(g.wnd, &m);
+    if (g.wnd != nullptr)
+        show_details();
+}
+
+void focus()
+{
+    if (g.wnd != nullptr)
+        SetFocus(g.mods.empty() ? g.add : g.list);
+}
+
+void dpi_changed(UINT dpi)
+{
+    if (g.wnd == nullptr)
+        return;
+    g.dpi = dpi;
+    make_font();
+    layout();
+    show_details();
 }
 
 } // namespace mod_manager

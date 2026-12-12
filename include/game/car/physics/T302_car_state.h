@@ -42,7 +42,8 @@ class RaceInput;                            /* T413_race_input.h */
 
 /* Not polymorphic.  Size 0x16DC in GT3 (the stride of DynamicsConductor::
  * cars, the memset of car_init, OneLapGhostInfo +0x24..+0x1700); 0x1718 in
- * the enhanced engine (the fields at the end). */
+ * the enhanced engine (the fields at the end); PC (2026-11-28): 0x1738 with
+ * the tyre wear's two arrays after them. */
 class RaceCarState {
 public:
     /* Inline: the conductor's constructor (0x001F2A10, T317) builds its eight
@@ -159,8 +160,18 @@ public:
                                                CarModel.podLean; Lupo 2 car+0x5F5) */
     u8                 podSound;            /* 0x1715 the emotion the Pod's voice plays (physics; sound S1, L2
                                                0x001E19D0; Lupo 2 car+0x5F6) */
+    /* PC (2026-11-28): the tyre wear's own slip value.  GT3's wear reads
+     * DynWheel.squealVolume (car_tyre_wear, T296); with Lupo 2's tarmac
+     * squeal rows (ENH_SOUND_TARMAC_SQUEAL) that value is the sound's alone,
+     * and the wear reads this one: the volume of GT3's own rows, made beside
+     * it each step (tyre_sound_update, T333; game/app/pc_tyre_wear.h). */
+    f32                wearVolume[4];       /* 0x1718 per wheel, FL FR RL RR */
+    /* PC (2026-11-28): with the tyre wear's readout ([Debug] TireWearValues):
+     * the wear the wheel would have with the sound's volume - what the builds
+     * before this wore - summed beside the real one (car_tyre_wear) */
+    f32                wearSound[4];        /* 0x1728 */
 };
-EGCS_SIZE(RaceCarState, 0x1718);
+EGCS_SIZE(RaceCarState, 0x1738);
 
 /* GT3's RaceCarState: the bytes a snapshot holds (OneLapGhostInfo::car,
  * car_copy / car_restore, T351). */

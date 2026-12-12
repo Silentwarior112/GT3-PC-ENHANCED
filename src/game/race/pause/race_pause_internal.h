@@ -163,6 +163,12 @@ public:
 };
 static_assert(sizeof(Gadget) == 0x50, "Gadget");
 
+/* PC (2026-11-28; T167, not the game's): the matrix Gadget::draw draws g
+ * with - body is its matrix at the last tick (rotationMatrix, the position
+ * in row 3), replaced between two ticks by the pose that far back towards
+ * the tick before (g_pcViewLag, game/app/pc_frame.h). */
+void pc_gadget_pose(const Gadget *g, Matrix44 *body);
+
 /* The car state block of a CarBox (+0x454..+0x473: statePos, stateVel,
  * stateYaw, stateYawRate; T374's in / out record) as one record.  T167
  * reads it through its address: retail keeps car + 0x454 in a register

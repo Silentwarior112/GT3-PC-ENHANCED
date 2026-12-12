@@ -13,7 +13,15 @@
  * (platform/wheel.h preferred: the wheel by default), the other ignored,
  * its actuators too.  Merged, a race's steering came from the wheel
  * whenever the pad's was smaller (RaceInput::readWheel), so a wheel resting
- * off its centre steered while the stick was inside its dead zone. */
+ * off its centre steered while the stick was inside its dead zone.
+ * PC (2026-11-29, user: "add another device mode "BOTH" ... the gamepad and
+ * wheel can both be used in the menus.  Racing still uses only one or the
+ * other as it does now"): Input=both is still one device a tick, the one of
+ * the two the player last touched (wheel::preferred follows the touches:
+ * platform/wheel.h) - a press on either is taken in the menus, a race is
+ * driven with the one in hand, and the other's resting state never mixes
+ * in.  Both ports clear their actuators every tick (PSPort::setPadId,
+ * USBSteeringPort::update), so the device left keeps no force or rumble. */
 #include "engine/input/control_internal.h"
 #include "engine/input/T478_steering_ps_port.h"
 #include "platform/wheel.h"                     /* PC: wheel::preferred */

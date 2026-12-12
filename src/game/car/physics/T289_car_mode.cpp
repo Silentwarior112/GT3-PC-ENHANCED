@@ -53,6 +53,8 @@ void car_silence_hidden(RaceCarState *car)
             DynWheel *w = &st->wheel[i];
             w->smoke = 0.0f;
             w->squealVolume = 0.0f;
+            car->wearVolume[i] = 0.0f;      /* PC (2026-11-28): the wear's volume with it, as GT3's one
+                                               value (game/app/pc_tyre_wear.h): a ghost's tyres do not wear */
             w->squealPitch = 1.0f;
         }
         st->engineSnd[1] = 0;

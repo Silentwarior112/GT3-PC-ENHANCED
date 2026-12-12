@@ -18,5 +18,9 @@
  * thread's object: type 0 fade-out, 1 delayed fade-out, 2 line-out, 3
  * comb-out (T246's enum TransitionType); other types do nothing. */
 void start_transition(int type, int flag);  /* 0x00102228 type: TransitionType (T246) */
+/* PC (2026-11-30, ROADMAP 113): the four objects (out[i], bytes[i]: their
+ * addresses and sizes), each co-op player's own while two menus run
+ * (game/app/pc_coop_menus.cpp swaps their contents) */
+void pc_transition_objects(void *out[4], size_t bytes[4]);
 
 #endif /* GAME_T005_TRANSITION_ENTRY_H */

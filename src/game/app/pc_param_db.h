@@ -20,6 +20,7 @@
 #define GAME_APP_PC_PARAM_DB_H
 
 #include "types.h"
+#include <stddef.h>
 
 /* File `kind' (0 paramdb, 1 paramstr, 2 paramunistr) built from the run's
  * database: a copy in a 64-byte-aligned buffer of the game heap (CarDataBase
@@ -39,6 +40,13 @@ void *pc_common_db_file(int which);
  * prints in each language, T517), as pc_param_db_file; NULL when there is
  * none (the .dat is read). */
 void *pc_realtime_db_file(void);
+
+/* PC (2026-12-02, ROADMAP 114): the car database as built when the
+ * modscripts switched on changed it (pc_modscripts.h: rows added or
+ * removed, texts) - the bytes of an SQLite database, which the live editor
+ * reads its rows' labels from in place of the file; NULL when they changed
+ * nothing (the file is the database). */
+const void *pc_param_db_region_built(size_t *size);
 
 /* A column the schema does not know of the row of `code' in table `table'
  * ("CAR"; the shared database's too, COLOR's rows by their colour code), by

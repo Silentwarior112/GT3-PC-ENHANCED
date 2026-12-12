@@ -372,6 +372,45 @@ struct Target {
 /* Interfaces between the modules                                           */
 /* ======================================================================== */
 
+/* PC (2026-11-28; a user's report, "Engine stops rendering new frames on
+ * low-end PC": platform/gpu.h, "the device removed"; docs/renderer.md "A
+ * removed device").  The Direct3D device was removed and is built again
+ * (gpu.h's hook, pgl_render.cpp device_hook - on the game thread at a
+ * present, the executor, the submit stage and the D3D thread idle, the
+ * decoding workers held): each module lets go of every object of the old
+ * device (*_device_lost: the views, buffers, states and shaders, and every
+ * raw pointer to one that outlives a frame), then makes again what it makes
+ * at start (*_device_restored; the rest is made as it is used, as ever).
+ * What the game gave the renderer is kept - the registry (who owns VRAM, the
+ * uploads' bytes), the decoded meshes, the GS registers; what the GPU alone
+ * held is not: the targets are there again, black, until the frames draw
+ * them; the decoded textures are decoded again at their next draws.
+ * device_gen: the devices so far (a thread's own memo of a state object is
+ * good for one). */
+extern uint32_t g_deviceGen;
+/* The threads that make device objects on their own (the decode-ahead
+ * worker, the replacements' loaders: dev() off the executor's thread) hold a
+ * DeviceUse around the calls and what they do with the objects made; the
+ * rebuild holds them all out from its first step to its last (device_gate:
+ * true, then false - it waits for those inside). */
+struct DeviceUse {
+    DeviceUse();
+    ~DeviceUse();
+    DeviceUse(const DeviceUse &) = delete;
+    DeviceUse &operator=(const DeviceUse &) = delete;
+};
+void device_gate(bool hold);
+void d3d_device_lost();
+void d3d_device_restored();
+void targets_device_lost();
+void targets_device_restored();
+void registry_device_lost();
+void models_device_lost();
+void exec_device_lost();
+void host_images_device_lost();
+void movie_device_lost();
+void flicker_device_lost();
+
 /* pgl_targets.cpp */
 void targets_init();
 float output_scale();
@@ -473,6 +512,19 @@ Target *find_color_target_sized(uint32_t base, int w, int h);
  * it: linear or point samples at the GS pixel centres; `why' for the log);
  * false if it already is (or is a depth target). */
 bool target_gs_resolution(Target &t, bool linear, const char *why);
+/* PC (2026-11-30, ROADMAP 113; pglr_set_split_present): a frame that shows
+ * two buffers at once - the co-op mode's two menus, each a 4:3 picture in its
+ * part - recorded with the frame, given to the targets as it executes
+ * (targets_frame_split) and shown by its present in place of the displayed
+ * buffer alone.  PC (2026-12-01; pglr_set_present_screen): or a frame of one
+ * picture shown on a screen of its own (screen). */
+struct SplitPresent {
+    bool on = false;
+    uint32_t block[2] = {0, 0};     /* player 1's buffer, player 2's (64-word blocks) */
+    int layout = 0;                 /* PGLR_SPLIT_* */
+    int screen = 0;                 /* not split: the screen its picture shows on */
+};
+void targets_frame_split(const SplitPresent &s);
 void present_target(uint32_t base, uint32_t psm, uint32_t fbw, int dx, int dy, int dw, int dh);
 void present_black();
 void present_last();

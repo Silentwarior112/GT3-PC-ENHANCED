@@ -88,7 +88,9 @@ public:
     s16 prevCarAtRank[PC_RACE_CARS_MAX];            /* 0x128C [0x15C] last frame's carAtRank */
     s16 prevRankOfCar[PC_RACE_CARS_MAX];            /* 0x12CC [0x16A] last frame's rankOfCar (-1: none) */
 };
-EGCS_SIZE(CameraTargetSelector, 0x130C);    /* PC: PS2 0x178 (tables of 7) */
+/* PC: PS2 0x178 (tables of 7); 0x130C with 32 cars (PC 2026-12-03: by the
+ * tables' size, game/race/race_cars.h; the offsets above are 32 cars') */
+EGCS_SIZE(CameraTargetSelector, 12 + 24 * PC_RACE_CARS_MAX + 4 * PC_RACE_CARS_MAX * PC_RACE_CARS_MAX);
 
 f32 carDistanceSq(RaceEntryBase *entries, int a, int b);    /* 0x0020D5E8 the squared distance of cars a and b (t = 0) */
 int carRelation(RaceEntryBase *entries, CarPairStates *pairs, int a, int b);  /* 0x0020D6C8 pairs->state[a][b] if 1..3,

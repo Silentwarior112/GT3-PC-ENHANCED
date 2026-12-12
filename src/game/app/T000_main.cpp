@@ -72,7 +72,10 @@
 #include "platform/system_menu.h"               /* PC: new_game_run (Restart as new game) */
 #include "game/app/pc_new_game.h"               /* PC: pc_loaded_game (the debug unlocks) */
 #include "game/app/pc_race_cars.h"              /* PC: the replay data of more than 8 cars */
+#include "game/app/pc_course_pick.h"            /* PC (2026-11-30): pc_race_preview (the race preview) */
 #include "game/app/pc_challenge.h"              /* PC (2026-11-14): the challenge modes' scenes */
+#include "game/app/pc_race_state.h"             /* PC (2026-11-30, ROADMAP 112): pc_race_resume_run */
+#include "platform/game_state.h"                /* PC (2026-11-30, ROADMAP 112): resume_run (--resume) */
 #include "game/race/core/T150_serialize_replay_data.h"    /* g_00351F40 "ReplayData" */
 
 /* .sdata: the attract demo played last (-1 at start), after T157's "". */
@@ -116,14 +119,19 @@ int gt3_main(int argc, char **argv)
 
     game_boot(argc, argv);
     memorycard_warning();
-    play_opening(&movie);
+    /* PC (2026-11-30, ROADMAP 112): a run started by the settings menu's
+     * GAME STATE > RESUME goes straight into the quick save's race (its game
+     * data loaded: no opening, no autoload), then on to the menus */
+    const int resumed = game_state::resume_run() && pc_race_resume_run() != 0;
+    if (!resumed)
+        play_opening(&movie);
 
     /* A loaded game: its country; a championship it left running goes on.
      * PC: the run's language instead (platform/language.h): the databases
      * read at the start are its, and the setting chooses it (the save's
      * country is the language it was saved in).
      * PC: none in a run started by the Esc menu's Restart as new game */
-    if (!system_menu::new_game_run() &&
+    if (!resumed && !system_menu::new_game_run() &&
         F_0014AE00(gt2k_menu::MEMCARD_AUTOLOAD, 0, 0, NULL, NULL, 0, 0, 0, NULL) != 0) {
         set_country(language::current());
         pc_loaded_game(getGameStatus());    /* PC: the debug unlocks (game/app/pc_new_game.h) */
@@ -265,7 +273,12 @@ void run_menu_demo_race(void)
     RaceArcadeDemoInformation info;
     info.setRaceCode(nameToCode(event));
     info.timeLimit = 0;                     /* the default */
+    /* PC (2026-11-30, user: "Previews ignore force car count and force
+     * track"): the preview of a race, not the attract mode's demo - on the
+     * forced course, with [Game] RaceCars' cars (game/app/pc_course_pick.h) */
+    pc_race_preview(&info);
     RaceOrganization *org = race_organization_create(&info);
+    pc_race_preview(NULL);
     org->racePreviewMode = 1;
 
     RaceArcadeDemo race;

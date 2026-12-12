@@ -90,6 +90,34 @@ Button::Button(ButtonList *owner_, int controlType_, PageLayout *layout_, f32 of
     }
     placeOffPoint();
     z = z + (f32)layout->level * 100.0f + -(f32)depth * 0.001f;
+    /* PC (2026-12-09, user report: "Something happens and it causes the UI
+     * items of the menus to collapse to the top left corner"): the screen
+     * position the first update (virtual_1) will work out, from the start -
+     * retail left it 0.  The PS2 updated every object before each draw, so a
+     * button was always placed before it was drawn.  Here a frame between
+     * two of the game's ticks (a display faster than 60 Hz: "one per display
+     * vblank, paced by Present", every other frame without a tick) draws
+     * without an update, and the menu thread can finish a page after a
+     * tick's update: such a frame drew the new buttons first, beginDraw put
+     * their x / y at posX / posY 0, and a not relative button's update takes
+     * posX from x - the Simulation Mode map's buttons stayed in the top left
+     * corner for good (the live game: every MapButton at 0, 0).  A relative
+     * button's endDraw puts x back; its posX is right from here too. */
+    if (relative != 0) {
+        f32 originX, originY;               /* (virtual_1's, as it adds them) */
+        if (controlType == 0) {
+            originX = owner->x.value;
+            originY = owner->y.value + owner->displayY.value;
+        } else {
+            originX = owner->x.value + owner->displayX.value;
+            originY = owner->y.value;
+        }
+        posX = x.value + originX;
+        posY = y.value + originY;
+    } else {
+        posX = x.value;
+        posY = y.value;
+    }
     /* Left (96.4%): sched1 puts the flags load before the 0.5 constant and
      * z gets $f1 / 0.5 $f0 (retail: z $f0, 0.5 $f1, the load after both);
      * the same with the reference compiler 991111-01.  Tried: depth / blink

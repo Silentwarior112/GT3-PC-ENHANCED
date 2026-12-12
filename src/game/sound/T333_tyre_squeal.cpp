@@ -26,6 +26,7 @@
 #include "game/car/physics/car_engine_internal.h"
 #include "game/sound/T333_tyre_squeal.h"
 #include "game/enhanced.h"                  /* ENH_SOUND_TARMAC_SQUEAL, ENH_SOUND_SQUEAL_DETUNE */
+#include "game/app/pc_tyre_wear.h"          /* PC (2026-11-28): the tyre wear's own volume */
 
 /* .bss, per surface class: the squeal volume, its pitch and the smoke.
  * Three arrays (retail builds each address with its own lui / addiu; one
@@ -75,6 +76,18 @@ static inline const TyreSoundRow *tyre_sound_row(int set, int cls)
 #endif
     return &g_002D35B8.rows[set][cls];
 }
+
+/* PC (2026-11-28; game/app/pc_tyre_wear.h): the tyre wear's volume on tarmac.
+ * GT3's car_tyre_wear (T296) reads the squeal volume, so Lupo 2's louder
+ * tarmac rows above wore the tyres faster than GT3 does: the lateral curve
+ * x 1.5, the longitudinal one over the slip speed.  The wear reads the
+ * volume of GT3's own row again - this set, built from g_002D35B8 beside the
+ * sound's and evaluated with the same inputs in the same step
+ * (RaceCarState.wearVolume); the other classes and the kerbs have one value
+ * for both, as GT3. */
+#if ENH_SOUND_TARMAC_SQUEAL
+static TyreCurveSet g_wearRoad;
+#endif
 
 /* Curve 1 of a set: n1 points (x1, y1), scaled.  curveSet's mode is 0 or 2
  * (not read there). */
@@ -174,6 +187,17 @@ void tyre_sound_init(void)
                           (f32)row->y2negScale / 2550.0f, (f32)row->y2posScale / 2550.0f);
         tyre_curve_extra(set, row);
     }
+#if ENH_SOUND_TARMAC_SQUEAL
+    /* PC (2026-11-28): GT3's tarmac volume set, for the tyre wear (above) */
+    set = &g_wearRoad;
+    memset(set, 0, sizeof(TyreCurveSet));
+    row = &table->rows[TYRE_SET_VOLUME][TYRE_CLASS_ROAD];
+    tyre_curve1_build(set, row, 0, row->input1 == 0 ? 0.0034906585f : 0.11111112f,
+                      (f32)row->y1Scale / 2550.0f);
+    tyre_curve2_build(set, row, 0, row->input2 == 0 ? 0.003921569f : 0.05555556f,
+                      (f32)row->y2negScale / 2550.0f, (f32)row->y2posScale / 2550.0f);
+    tyre_curve_extra(set, row);
+#endif
     car_sound_params_init(table);
 
     /* the fixed squeal of surfaces 1 / 13: volume, speed lo, pitch lo,
@@ -203,6 +227,9 @@ void tyre_sound_update(RaceCarState *car)
     DynCarState *st = &car->st;
     CarCondition *cond = &st->condition;
     f32 dirt = 0.0f;
+#if ENH_SOUND_TARMAC_SQUEAL
+    const int pcWearBySound = pc_tyre_wear_by_sound(car);   /* PC (2026-11-28): a race saved before */
+#endif
 
     for (int i = 0; i < 4; i++) {
         DynWheel *w = &st->wheel[i];
@@ -217,6 +244,7 @@ void tyre_sound_update(RaceCarState *car)
         if (w->contactTimer == 0) {
         silent:
             w->squealVolume = 0.0f;
+            car->wearVolume[i] = 0.0f;      /* PC (2026-11-28): the wear's (pc_tyre_wear.h) */
             w->squealPitch = 1.0f;
             w->smoke = 0.0f;
             continue;
@@ -275,6 +303,27 @@ void tyre_sound_update(RaceCarState *car)
                 onset = 1;
 #endif
             w->squealVolume = v;
+            /* PC (2026-11-28): the wear's volume: on tarmac GT3's own row's
+             * (g_wearRoad, above), GT3's expression with the same inputs;
+             * else the sound's, as GT3 (a race saved before: the sound's
+             * everywhere, as it ran) */
+            {
+                f32 wearV = v;
+#if ENH_SOUND_TARMAC_SQUEAL
+                if (cls == TYRE_CLASS_ROAD && !pcWearBySound) {
+                    const TyreSoundRow *own = &g_002D35B8.rows[TYRE_SET_VOLUME][TYRE_CLASS_ROAD];
+                    f32 w1 = curveLookupLinear(&g_wearRoad.c1, own->input1 == 0 ? slipAngle : latSlip);
+                    f32 w2 = curveLookupLinear(&g_wearRoad.c2, own->input2 == 0 ? slipRatio : lonSlip);
+                    wearV = boot_sqrtf_v(w2 * w2 + w1 * w1);
+                    w1 = w->speedFactor - g_wearRoad.threshold;
+                    if (0.0f < w1)
+                        wearV += w1 * g_wearRoad.gain;
+                    if (wearV != 0.0f)
+                        wearV += g_wearRoad.base;
+                }
+#endif
+                car->wearVolume[i] = wearV;
+            }
 
             /* the pitch (base always added) */
             c1 = tyre_sound_row(TYRE_SET_PITCH, cls)->input1 == 0 ? slipAngle : latSlip;
@@ -308,6 +357,7 @@ void tyre_sound_update(RaceCarState *car)
             else if (1.0f < speedK)
                 speedK = 1.0f;
             w->squealVolume = speedK * loadK * g_0049CFC0[0];
+            car->wearVolume[i] = w->squealVolume;   /* PC (2026-11-28): the wear's, the same (pc_tyre_wear.h) */
             f32 pitch;
             if (speed <= g_0049CFC0[1])
                 pitch = g_0049CFC0[2];

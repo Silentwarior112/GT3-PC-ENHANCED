@@ -1282,6 +1282,8 @@ struct Rings {
     InstRing inst;
     LightRing lights;
     CbRing cb;
+    bool listed = false;                    /* PC (2026-11-28): in g_allRings (rings_init_thread) */
+    ~Rings();
 };
 
 namespace {
@@ -1300,12 +1302,22 @@ Rings *thread_rings()
 
 namespace {
 
-/* The calling thread's rings made (once) */
-void rings_init_thread()
+/* PC (2026-11-28): every thread's rings (a device built again makes their
+ * GPU sides anew, d3d_device_restored - their threads idle; a thread that
+ * ends takes its own out, ~Rings).  (Never freed: a thread may end while the
+ * process exits and the statics go.) */
+SRWLOCK g_ringsLock = SRWLOCK_INIT;
+std::vector<Rings *> *g_allRings = new std::vector<Rings *>();
+
+/* A thread's rings: their GPU sides made on the device, the counts from the
+ * start (a new buffer holds nothing: the next upload begins a cycle). */
+void rings_make(Rings &r)
 {
-    Rings &r = t_rings;
-    if (r.inst.cpu)
-        return;
+    r.inst.srv.reset();
+    r.lights.srv.reset();
+    r.lights.buf.reset();
+    r.cb.buf.reset();
+    r.cb.dc1.reset();
     D3D11_BUFFER_DESC d = {};
     d.ByteWidth = kVu1Insts * (UINT)sizeof(Vu1Inst);
     d.Usage = D3D11_USAGE_DYNAMIC;
@@ -1320,7 +1332,22 @@ void rings_init_thread()
         v.Buffer.NumElements = kVu1Insts * (UINT)(sizeof(Vu1Inst) / 16);
         dev()->CreateShaderResourceView(r.inst.buf.get(), &v, r.inst.srv.put());
     }
-    r.inst.cpu.reset(new Vu1Inst[kVu1Insts]);
+    if (!r.inst.cpu)
+        r.inst.cpu.reset(new Vu1Inst[kVu1Insts]);
+    r.inst.next = 0;
+    r.inst.uploadedSeen = 0;
+    r.inst.lastValid = false;
+    r.inst.lastCopies = 1;
+    r.inst.published.store(0, std::memory_order_release);
+    r.inst.uploaded.store(0, std::memory_order_release);
+    r.inst.up = 0;
+    r.inst.cycle = ~0u;
+    r.lights.next = 0;
+    r.lights.uploadedSeen = 0;
+    r.lights.published.store(0, std::memory_order_release);
+    r.lights.uploaded.store(0, std::memory_order_release);
+    r.lights.up = 0;
+    r.cb = CbRing();
     if (g_lightRingOn) {
         D3D11_BUFFER_DESC ld = {};
         ld.ByteWidth = kLightBlocks * 256u;
@@ -1337,7 +1364,8 @@ void rings_init_thread()
                 r.lights.buf.reset();
         }
         if (r.lights.srv) {
-            r.lights.cpu.reset(new float[(size_t)kLightBlocks * 64]);
+            if (!r.lights.cpu)
+                r.lights.cpu.reset(new float[(size_t)kLightBlocks * 64]);
             memset(r.lights.memo, 0xFF, sizeof(r.lights.memo));
         }
     }
@@ -1350,7 +1378,36 @@ void rings_init_thread()
     }
 }
 
+/* The calling thread's rings made (once; PC 2026-11-28: and again after the
+ * device was built anew, if d3d_device_restored has not made them yet) */
+void rings_init_thread()
+{
+    Rings &r = t_rings;
+    if (r.inst.buf)
+        return;
+    if (!r.listed) {
+        r.listed = true;
+        AcquireSRWLockExclusive(&g_ringsLock);
+        g_allRings->push_back(&r);
+        ReleaseSRWLockExclusive(&g_ringsLock);
+    }
+    rings_make(r);
+}
+
 }  /* namespace */
+
+Rings::~Rings()
+{
+    if (!listed)
+        return;
+    AcquireSRWLockExclusive(&g_ringsLock);
+    for (size_t i = 0; i < g_allRings->size(); i++)
+        if ((*g_allRings)[i] == this) {
+            g_allRings->erase(g_allRings->begin() + (ptrdiff_t)i);
+            break;
+        }
+    ReleaseSRWLockExclusive(&g_ringsLock);
+}
 
 void d3d_thread_init()
 {
@@ -1371,8 +1428,21 @@ Com<ID3DBlob> compile(const char *section, const char *entry, const char *target
         if (v != nullptr)
             defs[n++] = D3D_SHADER_MACRO{v, "1"};
     defs[n] = D3D_SHADER_MACRO{nullptr, nullptr};
+    /* PC (2026-11-28): the code kept (it is no device's): a device built
+     * again makes its shaders from it at once (d3d_device_restored) */
+    static std::unordered_map<std::string, Com<ID3DBlob>> kept;
+    std::string key = std::string(section) + '|' + entry + '|' + target;
+    for (const char *v : {v1, v2, v3})
+        key += std::string("|") + (v != nullptr ? v : "");
+    {
+        auto it = kept.find(key);
+        if (it != kept.end())
+            return it->second;
+    }
     HRESULT hr = D3DCompile(kHlsl, strlen(kHlsl), "pgl_shaders.hlsl", defs, nullptr, entry, target,
                             D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, code.put(), errors.put());
+    if (SUCCEEDED(hr))
+        kept[key] = code;
     if (FAILED(hr)) {
         if (fatal)
             pclog::fatal("pgl: shader %s does not compile:\n%s", entry,
@@ -1436,6 +1506,7 @@ ID3D11SamplerState *g_samplerFast[64];
 ID3D11RasterizerState *g_rasterFast[8];     /* PC (2026-11-05): (cull | scissor << 2) */
 thread_local uint64_t t_blendLastKey = ~0ull;
 thread_local ID3D11BlendState *t_blendLast;
+thread_local uint32_t t_blendLastGen;       /* PC (2026-11-28): g_deviceGen then (the memo is one device's) */
 
 /* Dynamic streams: one buffer each, written forward with NO_OVERWRITE and
  * restarted with DISCARD when full. */
@@ -1580,9 +1651,15 @@ void d3d_init()
         if (FAILED(hr) && p.optional)
             p.out->reset();
     }
-    pclog::write("pgl: AGSS (per-sample shading) %s", per_sample_shaders() ? "available"
-                                                                            : "not available (no ps_4_1: feature level"
-                                                                              " below 10.1)");
+    /* PC (2026-11-28): first (the start's device: a device built again makes
+     * the same objects, d3d_device_restored - its lines are not said again,
+     * and the rings are made there for every thread that has them, not here
+     * for the thread that happens to build) */
+    const bool first = g_deviceGen == 0;
+    if (first)
+        pclog::write("pgl: AGSS (per-sample shading) %s", per_sample_shaders() ? "available"
+                                                                                : "not available (no ps_4_1: feature"
+                                                                                  " level below 10.1)");
     D3D11_INPUT_ELEMENT_DESC gsLayout[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 16, D3D11_INPUT_PER_VERTEX_DATA, 0},
@@ -1632,12 +1709,15 @@ void d3d_init()
                                                     reinterpret_cast<void **>(g_dc1.put())));
         /* PC (2026-11-05): the executor's rings (Rings: a submitting thread's
          * own; the submit thread's and the workers' as they start) */
-        rings_init_thread();
-        pclog::write("pgl: VU1 draws %s", t_rings.inst.srv ? "merged where they may be (their parts read as a buffer)"
-                                                           : "not merged (no NO_OVERWRITE maps of a buffer a shader reads)");
-        pclog::write("pgl: the VU1 draws' lighting blocks %s",
-                     t_rings.lights.srv ? "in a ring the vertex stage reads (a part's own: parts with materials of their"
-                                          " own merge)" : "in the constants (no ring)");
+        if (first) {
+            rings_init_thread();
+            pclog::write("pgl: VU1 draws %s", t_rings.inst.srv ? "merged where they may be (their parts read as a buffer)"
+                                                               : "not merged (no NO_OVERWRITE maps of a buffer a shader"
+                                                                 " reads)");
+            pclog::write("pgl: the VU1 draws' lighting blocks %s",
+                         t_rings.lights.srv ? "in a ring the vertex stage reads (a part's own: parts with materials of"
+                                              " their own merge)" : "in the constants (no ring)");
+        }
     }
     g_sh.cbVsSize = sizeof(CbVu1);
     g_sh.cbPsSize = 256;
@@ -1659,11 +1739,19 @@ void d3d_init()
     static_assert(sizeof(GsVtx) == 48, "GsVtx");
     static_assert(sizeof(gt3vif::Vertex) == 72, "Vertex");
     static_assert(sizeof(CbVu1) % 16 == 0 && sizeof(CbPs) % 16 == 0, "constant buffers");
-    if (!g_sh.ilGs || !g_sh.ilVu1 || !g_sh.cbVs || !g_sh.cbPs || !g_sh.gsVu1 || !g_sh.vsVu1Direct || !t_rings.inst.buf)
-        pclog::fatal("pgl: the renderer's Direct3D 11 objects could not be created");
+    if (!g_sh.ilGs || !g_sh.ilVu1 || !g_sh.cbVs || !g_sh.cbPs || !g_sh.gsVu1 || !g_sh.vsVu1Direct ||
+        (first && !t_rings.inst.buf)) {
+        /* PC (2026-11-28): a device built again that fails at once (removed
+         * anew while its objects are made) is not the end: the next present
+         * finds it gone and builds another */
+        if (first)
+            pclog::fatal("pgl: the renderer's Direct3D 11 objects could not be created");
+        pclog::write("pgl: the renderer's Direct3D 11 objects could not be created on the new device");
+    }
 
-    pclog::write("pgl: shader constants %s", t_rings.cb.on ? "in a 4 MB ring (Direct3D 11.1 constant buffer offsets)"
-                                                           : "in their own buffers (no constant buffer offsets)");
+    if (first)
+        pclog::write("pgl: shader constants %s", t_rings.cb.on ? "in a 4 MB ring (Direct3D 11.1 constant buffer offsets)"
+                                                               : "in their own buffers (no constant buffer offsets)");
     /* PC (2026-11-05): the stream of zeros for draws without batches (set_batch_vb), made once here (two
      * submitting threads must not race to make it) */
     {
@@ -1676,6 +1764,77 @@ void d3d_init()
         dev()->CreateBuffer(&d, &init, g_bvbZeros.put());
     }
     g_qdc = dc();
+}
+
+/* ======================================================================== */
+/* PC (2026-11-28): the device removed (pgl_render.h)                       */
+/* ======================================================================== */
+
+namespace {
+SRWLOCK g_deviceGate = SRWLOCK_INIT;
+ID3D11SamplerState *g_samplerReplFast[17][4];   /* (sampler_state_repl's, by the level and the two wraps) */
+void d3d_states_forget();                   /* (below, with the state caches' users) */
+}  /* namespace */
+
+DeviceUse::DeviceUse()
+{
+    AcquireSRWLockShared(&g_deviceGate);
+}
+
+DeviceUse::~DeviceUse()
+{
+    ReleaseSRWLockShared(&g_deviceGate);
+}
+
+void device_gate(bool hold)
+{
+    if (hold)
+        AcquireSRWLockExclusive(&g_deviceGate);
+    else
+        ReleaseSRWLockExclusive(&g_deviceGate);
+}
+
+/* Every object of the old device let go: the shaders, layouts and constant
+ * buffers, the state objects (and the tables of their pointers), the
+ * streams, every thread's rings, the flare batch's and the verify aid's.
+ * The threads' binding caches are forgotten as each thread's next frame or
+ * run begins (d3d_invalidate / d3d_forget, as ever); a thread's memo of its
+ * last blend state is good for one device (blend_state). */
+void d3d_device_lost()
+{
+    g_sh = Shaders();
+    d3d_states_forget();
+    for (Stream *s : {&g_vstream, &g_istream}) {
+        s->buf.reset();
+        s->size = 0;
+        s->pos = 0;
+    }
+    AcquireSRWLockExclusive(&g_ringsLock);
+    for (Rings *r : *g_allRings) {
+        r->inst.buf.reset();
+        r->inst.srv.reset();
+        r->lights.buf.reset();
+        r->lights.srv.reset();
+        r->cb = CbRing();
+    }
+    ReleaseSRWLockExclusive(&g_ringsLock);
+    g_dc1.reset();
+    g_bvbZeros.reset();
+    g_mergedSlots = MergedSlots();
+    g_vsBound = false;
+    g_bound = Bound();
+}
+
+/* What d3d_init makes, on the new device (the shaders from their kept
+ * code), and every thread's rings. */
+void d3d_device_restored()
+{
+    d3d_init();
+    AcquireSRWLockExclusive(&g_ringsLock);
+    for (Rings *r : *g_allRings)
+        if (!r->inst.buf)
+            rings_make(*r);
+    ReleaseSRWLockExclusive(&g_ringsLock);
 }
 
 /* (Below: the binding cache and the ring's positions are the executor's -
@@ -2972,9 +3131,10 @@ static D3D11_BLEND d3d_factor(pgl::gs::BlendFactor f)
 ID3D11BlendState *blend_state(const pgl::gs::Blend &b, uint8_t writeMask, bool adInst)
 {
     const uint64_t key = (uint64_t)pgl::gs::packBlendKey(b, writeMask) | (adInst ? 1ull << 32 : 0ull);
-    if (key == t_blendLastKey)
+    if (key == t_blendLastKey && t_blendLastGen == g_deviceGen)
         return t_blendLast;
     StateLock lock;
+    t_blendLastGen = g_deviceGen;
     auto it = g_blend.find(key);
     if (it != g_blend.end()) {
         t_blendLastKey = key;
@@ -3146,8 +3306,8 @@ ID3D11SamplerState *sampler_state_repl(int wrapU, int wrapV, int aniso)
 {
     aniso = aniso < 1 ? 1 : aniso > 16 ? 16 : aniso;
     const uint32_t key = 0x10000u | (uint32_t)aniso << 8 | ((uint32_t)wrapU << 2) | ((uint32_t)wrapV << 4);
-    static ID3D11SamplerState *fast[17][4];     /* (by the level and the two wraps) */
-    ID3D11SamplerState *&slot = fast[aniso][(wrapU != 0 ? 1 : 0) | (wrapV != 0 ? 2 : 0)];
+    /* (by the level and the two wraps; PC 2026-11-28: g_samplerReplFast, forgotten with the device) */
+    ID3D11SamplerState *&slot = g_samplerReplFast[aniso][(wrapU != 0 ? 1 : 0) | (wrapV != 0 ? 2 : 0)];
     if (slot != nullptr)
         return slot;
     StateLock lock;
@@ -3208,5 +3368,27 @@ bool make_texture(int w, int h, const uint32_t *rgba, Com<ID3D11Texture2D> &tex,
         return false;
     return SUCCEEDED(dev()->CreateShaderResourceView(tex.get(), nullptr, srv.put()));
 }
+
+namespace {
+/* PC (2026-11-28; d3d_device_lost): the state objects and every table of
+ * their pointers, the flare batch's objects and the verify aid's. */
+void d3d_states_forget()
+{
+    {
+        StateLock lock;
+        g_blend.clear();
+        g_depth.clear();
+        g_raster.clear();
+        g_samplers.clear();
+        memset(g_depthFast, 0, sizeof(g_depthFast));
+        memset(g_samplerFast, 0, sizeof(g_samplerFast));
+        memset(g_rasterFast, 0, sizeof(g_rasterFast));
+        memset(g_samplerReplFast, 0, sizeof(g_samplerReplFast));
+    }
+    g_flareGpu = FlareGpu();
+    for (VerifySet &v : g_verify)
+        v = VerifySet();
+}
+}  /* namespace */
 
 }  /* namespace pglr */

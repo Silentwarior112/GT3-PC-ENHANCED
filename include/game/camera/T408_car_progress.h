@@ -43,6 +43,8 @@ public:
     f32              length;                /* 0x08 the lap length */
     CarProgressEntry cars[PC_RACE_CARS_MAX];    /* 0x0C PC: was [7] (the races of up to 32 cars) */
 };
-EGCS_SIZE(CarProgress, 0x18C);              /* PC: PS2 0x60 (cars[7]) */
+/* PC: PS2 0x60 (cars[7]); 0x18C with 32 cars (PC 2026-12-03: by cars[]'
+ * size, game/race/race_cars.h) */
+EGCS_SIZE(CarProgress, 12 + 12 * PC_RACE_CARS_MAX);
 
 #endif /* GAME_T408_CAR_PROGRESS_H */

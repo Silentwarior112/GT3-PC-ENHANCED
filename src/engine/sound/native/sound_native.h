@@ -285,6 +285,14 @@ double   snd_native_take_render_lock_wait(void);
 /* The frames between the render and the speaker (the device's buffer):
  * the BGM clock (snd_native_bgm_played_us) leaves them out. */
 void     snd_native_set_output_latency(int frames);
+/* PC (2026-11-28; not the IOP's: docs/sound.md "Smooth voice changes"; user:
+ * the engine sounds crackle when the rpm moves fast).  On: a sounding
+ * voice's volume and pitch take a block's time (800 samples) to reach a
+ * value written to them (Spu2::set_glide), where the SPU2 steps there at
+ * once - the game writes them once a frame, and each volume step is a jump
+ * in the wave.  Off (the default here): the hardware's. */
+void     snd_native_set_smooth(int on);
+int      snd_native_smooth(void);
 typedef struct SndNativeScheduleInfo {
     double   delayMs;       /* the delay now */
     int      queued;        /* blocks waiting */

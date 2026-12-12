@@ -220,6 +220,13 @@ ButtonNames names_of(SDL_Gamepad *pad)
     case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
         n.guide = N_("HOME");
         break;
+    /* PC (2026-11-29; user: "Steam Controller support"): the Steam
+     * controllers' (SDL 3.4.18's type: the 2026 Steam Controller, the 2015
+     * one, the Steam Deck's, the HORIPAD for Steam) - their Guide button is
+     * the STEAM button */
+    case SDL_GAMEPAD_TYPE_STEAM:
+        n.guide = "STEAM";
+        break;
     default:
         n.guide = N_("GUIDE");
         break;
@@ -752,12 +759,23 @@ bool init()
         return false;
     }
     int v = SDL_GetVersion();
-    if (SDL_VERSIONNUM_MAJOR(v) != 3 || SDL_VERSIONNUM_MINOR(v) < SDL_MINOR_VERSION) {
+    /* PC (2026-11-29): 3.2 is what the code needs (every function it calls
+     * is 3.2's; it was `the build's minor version or later' - with the
+     * build on SDL 3.4 for the 2026 Steam Controller, a game folder updated
+     * without its SDL3.dll would have lost every controller).  An older DLL
+     * than the build's is said: its drivers are the older ones. */
+    constexpr int kMinorNeeded = 2;
+    if (SDL_VERSIONNUM_MAJOR(v) != 3 || SDL_VERSIONNUM_MINOR(v) < kMinorNeeded) {
         pclog::write("pad: SDL3.dll is version %d.%d.%d, %d.%d or later is needed: keyboard only",
                      SDL_VERSIONNUM_MAJOR(v), SDL_VERSIONNUM_MINOR(v), SDL_VERSIONNUM_MICRO(v), SDL_MAJOR_VERSION,
-                     SDL_MINOR_VERSION);
+                     kMinorNeeded);
         return false;
     }
+    if (SDL_VERSIONNUM_MINOR(v) < SDL_MINOR_VERSION)
+        pclog::write("pad: SDL3.dll is version %d.%d.%d, older than this build's %d.%d.%d: the controllers that came"
+                     " since are not known to it (the 2026 Steam Controller needs 3.4) - the SDL3.dll that comes with"
+                     " the game belongs next to it", SDL_VERSIONNUM_MAJOR(v), SDL_VERSIONNUM_MINOR(v),
+                     SDL_VERSIONNUM_MICRO(v), SDL_MAJOR_VERSION, SDL_MINOR_VERSION, SDL_MICRO_VERSION);
     /* the devices the bindings name (input_map::init has read them) */
     g_devCount = input_map::device_count() < kDevices ? input_map::device_count() : kDevices;
     for (int d = 0; d < input_map::device_count(); d++)

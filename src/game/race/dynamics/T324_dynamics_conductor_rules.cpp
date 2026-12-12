@@ -13,6 +13,7 @@
 #define GAME_T153_EMITS_TYPEINFO                /* UnitArena<64>'s type name */
 #include "game/car/physics/car_spec_internal.h"
 #include "game/race/dynamics/T324_dynamics_conductor_rules.h"
+#include "game/race/modes/race_solitaire_coop.h"    /* PC (2026-12-01): race_solitaire_coop_judged */
 
 // FUNC 0x001D9FB8 DynamicsConductor::virtual_34
 int DynamicsConductor::virtual_34()
@@ -108,14 +109,19 @@ void DynamicsConductor::issueCrashEvent(RaceCarState *car, int kind, int arg, f3
 
 /* Only car 0, and only before it finished: a wall hit is a fault when force
  * x invMass (the speed change) is above 10, a course object always is,
- * another car never.  arg is not read. */
+ * another car never.  arg is not read.  PC (2026-12-01): in a co-op licence
+ * test player 2's car 1 as car 0. */
 // FUNC 0x001DA130 DynamicsConductor::F_001DA130
 void DynamicsConductor::F_001DA130(RaceCarState *car, int kind, int arg, f32 force)
 {
     DynCarState *st = &car->st;
     int fault;
 
-    if (st->carIndex != 0)
+    /* PC (2026-12-01, ROADMAP 113 phase 5): and the co-op licence test's
+     * player 2 (car 1).  PC (2026-12-02): every co-op solitaire race's -
+     * the machine test and the free run too
+     * (game/race/modes/race_solitaire_coop.h) */
+    if (st->carIndex != 0 && race_solitaire_coop_judged(this, st->carIndex) == 0)
         return;
     if (st->finished != 0)
         return;

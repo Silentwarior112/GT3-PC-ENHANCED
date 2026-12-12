@@ -279,7 +279,7 @@ void OnBoardCamera::pcFollowTarget(CameraTargetInfo *target)
     if (pcCockpit == 2 && pc_headcam_count(car) < 2)
         pcCockpit = 1;
     /* PC (2026-11-14): a custom camera this car has not (the other car's
-     * model's own): the bumper view; one it has keeps its type's mount */
+     * model's own): the bumper view; one it has keeps its look mode's mount */
     if (pcCustom != 0)
         pcSetCustom(pcCustom <= pc_customcam_count(car) ? pcCustom : 0);
 }
@@ -448,7 +448,7 @@ int OnBoardCamera::update(RaceOrganization *org, RaceInput *input, CameraTargetI
         int index = pcCustom;
         pcEdit = pc_customcam_edit(this, car, input->port, &index, editing && pcCustom == 0 ? &shown : NULL, editX,
                                    editY);
-        if (index != pcCustom || (pcEdit & PC_CUSTOM_TYPE)) {
+        if (index != pcCustom || (pcEdit & PC_CUSTOM_LOOK)) {
             pcSetCustom(index);
             doppler = 0;
         }
@@ -545,16 +545,17 @@ int OnBoardCamera::update(RaceOrganization *org, RaceInput *input, CameraTargetI
         /* PC (2026-11-14): a custom camera (game/app/pc_customcam.h): its own
          * angle is the swing's rest (user: "The existing chase cam angle
          * setting should only apply to the base chase cam.  The user-made
-         * ones get their own"); the camera controls swing a chase type
-         * round the car as the chase camera's do, and look round from the
-         * eye of an onboard type as the cockpit camera's do - not while its
-         * editor has them */
+         * ones get their own"); the camera controls swing one of the look
+         * mode orbit round the car as the chase camera's do, and look round
+         * from the eye of one of the look mode rotate as the cockpit
+         * camera's do (PC 2026-11-28: the look mode was the "type", chase /
+         * onboard) - not while its editor has them */
         f32 stickX = 0.0f, stickY = 0.0f;
         if (!(pcEdit & PC_CUSTOM_STICK))
             pc_camera_stick(input, &stickX, &stickY);
         RaceCarState *vs = target->car[0]->state;
         const f32 pivot[3] = {car_view_x(vs, 0.0f), car_view_y(vs, 0.0f), car_view_z(vs, 0.0f)};
-        const int orbit = !pcView.onboard;
+        const int orbit = !pcView.rotate;
         if (orbit || pcView.angle != 0.0f) {
             PcFreecamGround ground = {org != NULL ? org->course : NULL, vs->st.sector};
             /* (PC 2026-11-14: in the view's own axes - its ANGLE the same
@@ -925,15 +926,16 @@ int OnBoardCamera::pcSavedMount()
 }
 
 /* PC (2026-11-14): custom camera `index' of the car put in view, the mount
- * its type's (0 onboard, 1 chase: the fixed view it is to the sounds, the
- * HUD, the mirror and the car's drawing); 0, or one the car has not: out of
- * a custom view to the bumper view. */
+ * its look mode's (0 rotate, 1 orbit: the fixed view it is to the sounds,
+ * the mirror and the car's drawing; PC 2026-11-28: no more to the HUD,
+ * pcHudMount below); 0, or one the car has not: out of a custom view to the
+ * bumper view. */
 void OnBoardCamera::pcSetCustom(int index)
 {
     if (index > 0 && car != NULL && index <= pc_customcam_count(car)) {
         pcCustom = index;
         pcCockpit = 0;
-        mount = pc_customcam_onboard(car, index) ? MOUNT_SWAY : MOUNT_CHASE;
+        mount = pc_customcam_rotate(car, index) ? MOUNT_SWAY : MOUNT_CHASE;
         mountFlag2 = 0;
         return;
     }
@@ -944,12 +946,39 @@ void OnBoardCamera::pcSetCustom(int index)
     }
 }
 
+/* PC (2026-11-28, user: "Be able to set the HUD style independently from the
+ * TYPE ... HUD styles: Onboard, Chase, Digital"): what the camera is to the
+ * race display (RaceDisplay::virtual_9, through CameraManager::pcHudMount):
+ * its mount - 0 lays out the bumper view's meters, any other the chase
+ * view's - or, a custom camera in view, the mount of its own HUD style
+ * (game/app/pc_customcam.h): 0 for onboard, 1 for chase, and for digital
+ * PC_HUD_MOUNT_DIGITAL on top of its look mode's mount (the display's layout
+ * variant stays the mount's). */
+int OnBoardCamera::pcHudMount()
+{
+    if (pcCustom != 0) {
+        switch (pc_customcam_hud(car, pcCustom)) {
+        case PC_CUSTOM_HUD_ONBOARD:
+            return MOUNT_SWAY;
+        case PC_CUSTOM_HUD_CHASE:
+            return MOUNT_CHASE;
+        case PC_CUSTOM_HUD_DIGITAL:
+            return PC_HUD_MOUNT_DIGITAL + (mount == MOUNT_SWAY ? (int)MOUNT_SWAY : (int)MOUNT_CHASE);
+        default:
+            break;                          /* (a camera the car has no more: update drops it) */
+        }
+    }
+    return getMount();
+}
+
 /* PC (2026-11-14): the view shown as a custom camera would give it - where
- * its eye is taken from, its type, turn, angle, field of view and the
+ * its eye is taken from, its look mode, turn, angle, field of view and the
  * rigidities that leave it just the movement it has: what a new custom
  * camera starts as (pc_customcam.h).  The field of view is the one shown: a
  * fixed view's with the FIELD OF VIEW setting, which a custom camera's own
- * does not take. */
+ * does not take.  PC (2026-11-28): its HUD style the meters the view lays
+ * out - the bumper view's for mount 0 (the cockpit views too), the chase
+ * view's for every other mount (RaceDisplay::virtual_9). */
 void OnBoardCamera::pcDescribeView(PcCustomSource *out)
 {
     CarModelInfo *info = car->model.data->info;
@@ -959,11 +988,12 @@ void OnBoardCamera::pcDescribeView(PcCustomSource *out)
     for (i = 0; i < PC_RIGID_COUNT; i++)
         out->rigid[i] = 100;
     out->fov = fov * pc_fov_percent() / 100.0f;
+    out->hud = mount == MOUNT_SWAY ? PC_CUSTOM_HUD_ONBOARD : PC_CUSTOM_HUD_CHASE;
     if (pcIsCockpit() && pc_headcam_on()) {
         /* the cockpit camera: the head, its calibrated tilt, its own field
          * of view; the wheels' slip shakes it, the springs move it */
         out->from = 3;
-        out->onboard = 1;
+        out->rotate = 1;
         out->tilt = pc_headcam_tilt(car, pcCockpit);
         if (pcCockpit == 2) {               /* (a second driver's: from the first's head) */
             f32 a[3], b[3];
@@ -979,13 +1009,13 @@ void OnBoardCamera::pcDescribeView(PcCustomSource *out)
     } else if (mount == MOUNT_SWAY) {
         /* the bumper view (the other cockpit view too): it sways */
         out->from = 1;
-        out->onboard = 1;
+        out->rotate = 1;
         out->rigid[PC_RIGID_SWAY] = 0;
     } else if (mount == MOUNT_CHASE) {
         /* the chase view: it lags behind the car's turn and pitch and keeps
          * the horizon level; its angle the setting's */
         out->from = 2;
-        out->onboard = 0;
+        out->rotate = 0;
         out->angle = pc_freecam_chase_rest();
         out->rigid[PC_RIGID_TURN] = 0;
         out->rigid[PC_RIGID_PITCH] = 0;
@@ -997,7 +1027,7 @@ void OnBoardCamera::pcDescribeView(PcCustomSource *out)
         CameraMount *mt = &info->mounts[mount];
 
         out->from = 0;
-        out->onboard = 1;
+        out->rotate = 1;
         out->pos[0] = -mt->x;
         out->pos[1] = -mt->y;
         out->pos[2] = -mt->z;

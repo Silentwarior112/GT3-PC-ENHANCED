@@ -72,6 +72,9 @@
 #include "game/race/display/T155_race_pod2p_display.h"   /* the enhanced engine: RacePOD2PDisplay (RacePOD2P's) */
 #include "game/app/pc_aspect.h"                 /* PC: pc_split_side (render) */
 #include "game/app/pc_debugcam.h"               /* PC: the debug camera (virtual_45) */
+#include "game/app/pc_race_cars.h"              /* PC (2026-11-30): pc_race_info_end (the records after more than 8 cars) */
+#include "game/app/pc_split_battle.h"           /* PC (2026-11-30): the battle's computer cars, its race to 1st place, its score */
+#include "game/menu/records/records_internal.h" /* PC (2026-11-30): RESULT_BOARD_OPEN_TIME (render: the scoreboard) */
 
 /* The instances <2> of the templates are defined here (explicit
  * specializations of the members, declared before their first use, as
@@ -123,6 +126,12 @@ RaceEntryBase *RaceSplitBattleInformation::createEntries()
 void RaceSplitBattleInformation::setupEntry(RaceEntryCar *car)
 {
     int n = car->number;
+    /* PC (2026-11-30, user: "Splitscreen with bots"): an entry past the two
+     * players is a computer car (game/app/pc_split_battle.h): no entry of
+     * the information (retail: "no range check of n"), no player's input -
+     * setupOrganization draws its car */
+    if (n >= PC_SPLIT_PLAYERS)
+        return;
     RaceEntry *e = getEntry(n);
     RaceEntryInformation *info = &car->info;
     static_cast<CarEquipments &>(*info) = e->equip; /* implicit: CarEquipments::operator= */
@@ -137,7 +146,19 @@ void RaceSplitBattleInformation::setupEntry(RaceEntryCar *car)
 //   (slot 11) Only the grid order reset: both cars are players.
 void RaceSplitBattleInformation::setupOrganization(RaceOrganization *org)
 {
+    /* PC (2026-11-30): the computer cars - random cars of the race's list,
+     * as an arcade race's opponents (RaceSinglePlayerInformation::
+     * setupOrganization); the two players start last, player 1 ahead of
+     * player 2 (the arcade puts its one player last) */
+    RaceEntryBase *list = org->entries;
+    const int count = list->count;
+    if (count > PC_SPLIT_PLAYERS)
+        assignCarRange(org, PC_SPLIT_PLAYERS, count);
     org->resetEntryOrder();
+    if (count > PC_SPLIT_PLAYERS) {
+        for (int i = 0; i < count; i++)
+            list->cars[i]->order = i < PC_SPLIT_PLAYERS ? count - PC_SPLIT_PLAYERS + i : i - PC_SPLIT_PLAYERS;
+    }
 }
 
 /* ======================================================================== */
@@ -312,6 +333,11 @@ void RaceSplitBattle::virtual_28(float dt)
 {
     RaceBattleT<2>::virtual_28(dt);
     updateDisplay();
+    /* PC (2026-11-30, user: "Splitscreen with bots"): run_split_battle's
+     * battle - the race to 1st place, the first player in (game/app/pc_
+     * split_battle.h; nothing for another race of this class) */
+    if (replayMode == RACE_LIVE || replayMode == RACE_REPLAY)
+        pc_split_battle_tick(org, dc, replayMode == RACE_REPLAY);
     switch (replayMode) {
     case RACE_LIVE:
         if (virtual_26(INPUT_ID_PLAYER)->rec.rec.finished != 0)
@@ -358,7 +384,7 @@ void RaceSplitBattle::updateDisplay()
             podDisplay->setTargetDisplay(i);
             podDisplay->setPlayerCarNumber(i);
             podDisplay->setTargetCarNumber(cm->F_00209F10());
-            podDisplay->virtual_9(cm->views[i].camera->getMount());
+            podDisplay->virtual_9(cm->pcHudMount(i));   /* PC (2026-11-28): as below */
         }
         podDisplay->virtual_2(RACE_DISPLAY_STEP);
         race_display_drop_events(org);
@@ -372,7 +398,9 @@ void RaceSplitBattle::updateDisplay()
         sd->target = i;
         sd->RaceSplitDisplay::setPlayerCarNumber(i);
         sd->RaceSplitDisplay::setTargetCarNumber(cm->F_00209F10());
-        sd->RaceSplitDisplay::virtual_9(cm->views[i].camera->getMount());
+        /* PC (2026-11-28): pcHudMount - views[i].camera->getMount(), or a
+         * custom camera's own HUD style (game/app/pc_customcam.h) */
+        sd->RaceSplitDisplay::virtual_9(cm->pcHudMount(i));
     }
     splitDisplay.RaceSplitDisplay::virtual_2(RACE_DISPLAY_STEP);  /* the enhanced engine: a frame (hud.md C19) */
     race_display_drop_events(org);
@@ -396,6 +424,102 @@ void RaceSplitBattle::virtual_33()
     endRequested = 1;
 }
 
+/* PC (2026-12-01, ROADMAP 113 phase 5): render's two screens (moved out of
+ * it unchanged, so the co-op licence test draws its own the same way:
+ * game/race/modes/race_license_coop.h).  The split screen setting in place
+ * of retail's dormant 16:9 screen (g_002F424C stays 0; game/app/pc_aspect.h
+ * pc_split_side, taken with the display's layout at the race's start).
+ * Each view is a screen of its own, as a single player's (user request): its
+ * 3D at its aspect from the 4:3 base (drawSubView), drawView's mirror
+ * rectangle placed in it (drawMirror), its HUD a HUD region with the single
+ * player's layouts (RaceDisplay::setLayout).  target(race, i) makes screen
+ * i's display the one its overlays (virtual_45) draw. */
+void race_split_screens(RacePS2Base *race, GSBuffer &buf, void (*target)(RacePS2Base *race, int screen),
+                        RaceSplitScreens *out)
+{
+    CameraManager &camera = race->camera;
+    MirrorView &mirror = race->mirror;
+    int w = buf.width;
+    int h = buf.displayHeight();
+
+    out->monitorX = 0;
+    out->side = 0;
+    out->share = 0.5f;
+    if (!pc_split_side()) {
+        /* one screen above the other */
+        h >>= 1;
+        GSBuffer screen;
+        screen.copy(&buf);
+        camera.setCurrentView(0);
+        target(race, 0);
+        screen.setRect(0, 0, w, h);
+        mirror.set(2.0f, 200.0f, 16.0f, 240.0f, 40.0f);
+        mirror.set(1.3f, 200.0f, 20.0f, 240.0f, 64.0f);    /* PC: drawView's setMirrorRect */
+        race->drawSubView(&screen, 1, 1.2f);
+        pc_hud_region(0.0f, 0.0f, (f32)w, (f32)h);  /* PC */
+        race->virtual_45(&screen);
+        pc_hud_region_end();
+        camera.setCurrentView(1);
+        target(race, 1);
+        screen.setRect(0, h, w, h);
+        mirror.set(2.0f, 200.0f, 8.0f, 240.0f, 40.0f);
+        mirror.set(1.3f, 200.0f, 20.0f, 240.0f, 64.0f);    /* PC: (above) */
+        race->drawSubView(&screen, 1, 1.2f);
+        pc_hud_region(0.0f, (f32)h, (f32)w, (f32)(h + h));   /* PC */
+        race->virtual_45(&screen);
+        pc_hud_region_end();
+        return;
+    }
+    /* side by side: the 3D views are h * 8 / 11 high from h / 6 */
+    int viewY = h / 6;
+    int viewH = (h * 8) / 11;
+    /* PC: the 3D views the half's full height (no black bars; user
+     * request) */
+    viewY = 0;
+    viewH = h;
+    /* PC: on two monitors (game/app/pc_aspect.h pc_split_monitors_frame):
+     * the frame over both, each player's view the part of a monitor (as
+     * wide as its share) */
+    const int dual = pc_split_side() == PC_SPLIT_MONITORS && pc_split_monitors_frame();
+    const int w0 = dual ? pc_split_monitor_x() : w >> 1;
+    const int w1 = dual ? w - w0 : w >> 1;
+    w >>= 1;
+    buf.setDrawBuffer();
+    gs_set_clear_color(0);
+    gs_clear_buffers(PGL_CLEAR_COLOR);
+    GSBuffer screen;
+    screen.copy(&buf);
+    mirror.set(1.3f, 90.0f, 5.0f, 140.0f, 46.0f);
+    mirror.set(1.3f, 200.0f, 20.0f, 240.0f, 64.0f);    /* PC: drawView's setMirrorRect (above) */
+    camera.setCurrentView(0);
+    target(race, 0);
+    screen.setRect(0, viewY, w0, viewH);
+    race->drawSubView(&screen, 1, 1.0f);
+    screen.setRect(0, 0, w0, h);
+    pc_hud_region(0.0f, 0.0f, (f32)w0, (f32)h); /* PC */
+    race->virtual_45(&screen);
+    pc_hud_region_end();
+    camera.setCurrentView(1);
+    target(race, 1);
+    screen.setRect(w0, viewY, w1, viewH);
+    race->drawSubView(&screen, 1, 1.0f);
+    screen.setRect(w0, 0, w1, h);
+    pc_hud_region((f32)w0, 0.0f, (f32)(w0 + w1), (f32)h);   /* PC */
+    race->virtual_45(&screen);
+    pc_hud_region_end();
+    (void)w;
+    if (dual)
+        out->monitorX = w0;
+    out->side = pc_split_side();
+    out->share = (f32)w0 / (f32)(w0 + w1);
+}
+
+/* PC: race_split_screens' target for the battle (its display of screen i) */
+static void split_battle_target(RacePS2Base *race, int screen)
+{
+    static_cast<RaceSplitBattle *>(race)->setDisplayTarget(screen);
+}
+
 // FUNC 0x00183E08 RaceSplitBattle::render
 //   (GameObject slot 2.)  Split screen in a race, or in a replay when the
 //   game option replaySplit is set: a GSBuffer (GSBuffer::GSBuffer, then
@@ -411,86 +535,22 @@ void RaceSplitBattle::virtual_33()
 //   with view 0's camera) and the error view (virtual_46).  org is read
 //   once at the start.  The GSBuffer of either branch is destroyed by one
 //   shared GSBuffer::~GSBuffer call (flags 2).
+//   PC (2026-12-01, ROADMAP 113 phase 5): the two screens are drawn by
+//   race_split_screens (below), the same steps in the same order, shared
+//   with the co-op licence test (game/race/modes/race_license_coop.h).
 void RaceSplitBattle::render(GSBuffer &buf)
 {
     RaceOrganization *o = org;
     int pcMonitorX = 0;                     /* PC: two monitors: the second one's GS column (below) */
+    int pcScoreSide = -1;                   /* PC (2026-11-30): the two screens' layout, for the scoreboard */
+    f32 pcScoreShare = 0.5f;
 
     if (replayMode == RACE_LIVE || getGameStatus()->getGameOptions()->replaySplit != 0) {
-        int w = buf.width;
-        int h = buf.displayHeight();
-        /* PC: the split screen setting in place of the dormant 16:9 screen
-         * (g_002F424C stays 0; game/app/pc_aspect.h pc_split_side, taken
-         * with the display's layout at the race's start).  Each view is a
-         * screen of its own, as a single player's (user request): its 3D at
-         * its aspect from the 4:3 base (drawSubView), drawView's mirror
-         * rectangle placed in it (drawMirror), its HUD a HUD region with the
-         * single player's layouts (RaceDisplay::setLayout) */
-        if (!pc_split_side()) {
-            /* one screen above the other */
-            h >>= 1;
-            GSBuffer screen;
-            screen.copy(&buf);
-            camera.setCurrentView(0);
-            setDisplayTarget(0);
-            screen.setRect(0, 0, w, h);
-            mirror.set(2.0f, 200.0f, 16.0f, 240.0f, 40.0f);
-            mirror.set(1.3f, 200.0f, 20.0f, 240.0f, 64.0f);    /* PC: drawView's setMirrorRect */
-            drawSubView(&screen, 1, 1.2f);
-            pc_hud_region(0.0f, 0.0f, (f32)w, (f32)h);  /* PC */
-            virtual_45(&screen);
-            pc_hud_region_end();
-            camera.setCurrentView(1);
-            setDisplayTarget(1);
-            screen.setRect(0, h, w, h);
-            mirror.set(2.0f, 200.0f, 8.0f, 240.0f, 40.0f);
-            mirror.set(1.3f, 200.0f, 20.0f, 240.0f, 64.0f);    /* PC: (above) */
-            drawSubView(&screen, 1, 1.2f);
-            pc_hud_region(0.0f, (f32)h, (f32)w, (f32)(h + h));   /* PC */
-            virtual_45(&screen);
-            pc_hud_region_end();
-        } else {
-            /* side by side: the 3D views are h * 8 / 11 high from h / 6 */
-            int viewY = h / 6;
-            int viewH = (h * 8) / 11;
-            /* PC: the 3D views the half's full height (no black bars; user
-             * request) */
-            viewY = 0;
-            viewH = h;
-            /* PC: on two monitors (game/app/pc_aspect.h pc_split_monitors_frame):
-             * the frame over both, each player's view the part of a monitor
-             * (as wide as its share) */
-            const int dual = pc_split_side() == PC_SPLIT_MONITORS && pc_split_monitors_frame();
-            const int w0 = dual ? pc_split_monitor_x() : w >> 1;
-            const int w1 = dual ? w - w0 : w >> 1;
-            w >>= 1;
-            buf.setDrawBuffer();
-            gs_set_clear_color(0);
-            gs_clear_buffers(PGL_CLEAR_COLOR);
-            GSBuffer screen;
-            screen.copy(&buf);
-            mirror.set(1.3f, 90.0f, 5.0f, 140.0f, 46.0f);
-            mirror.set(1.3f, 200.0f, 20.0f, 240.0f, 64.0f);    /* PC: drawView's setMirrorRect (above) */
-            camera.setCurrentView(0);
-            setDisplayTarget(0);
-            screen.setRect(0, viewY, w0, viewH);
-            drawSubView(&screen, 1, 1.0f);
-            screen.setRect(0, 0, w0, h);
-            pc_hud_region(0.0f, 0.0f, (f32)w0, (f32)h); /* PC */
-            virtual_45(&screen);
-            pc_hud_region_end();
-            camera.setCurrentView(1);
-            setDisplayTarget(1);
-            screen.setRect(w0, viewY, w1, viewH);
-            drawSubView(&screen, 1, 1.0f);
-            screen.setRect(w0, 0, w1, h);
-            pc_hud_region((f32)w0, 0.0f, (f32)(w0 + w1), (f32)h);   /* PC */
-            virtual_45(&screen);
-            pc_hud_region_end();
-            (void)w;
-            if (dual)
-                pcMonitorX = w0;
-        }
+        RaceSplitScreens screens;
+        race_split_screens(this, buf, split_battle_target, &screens);
+        pcMonitorX = screens.monitorX;
+        pcScoreSide = screens.side;         /* PC (2026-11-30): the scoreboard's layout (below) */
+        pcScoreShare = screens.share;
     } else {
         camera.setCurrentView(0);
         setDisplayTarget(0);
@@ -511,6 +571,14 @@ void RaceSplitBattle::render(GSBuffer &buf)
         }
         pc_hud_region_end();
     }
+    /* PC (2026-11-30, user: "Score Keeper overlay"): the two screens were
+     * drawn - the scoreboard over their line (game/app/pc_split_battle.h:
+     * run_split_battle's battle alone), not under the pause menu or the
+     * result board (it opens RESULT_BOARD_OPEN_TIME after the finish) */
+    if (pcScoreSide >= 0)
+        pc_split_score_frame(o, pcScoreSide, pcScoreShare,
+                             paused != 0 || pc_debugcam_on() ||
+                                 (result2P.board.running != 0 && result2P.board.time >= RESULT_BOARD_OPEN_TIME));
     virtual_46(&buf);
 }
 
@@ -542,7 +610,10 @@ void RaceSplitBattle::virtual_46(GSBuffer *buf)
 //   inputs through virtual_26).
 void RaceSplitBattle::virtual_13(RaceInfoBlock *blk)
 {
-    const u32 *data = (const u32 *)((u8 *)blk + RACE_INFO_BLOCK_SIZE);
+    /* PC (2026-11-30): pc_race_info_end - a battle with computer cars may
+     * hold more than 8 cars, whose slots follow the block (pc_race_cars.h;
+     * blk + RACE_INFO_BLOCK_SIZE up to 8, as retail) */
+    const u32 *data = (const u32 *)pc_race_info_end(blk);
     data = virtual_26(INPUT_ID_PLAYER)->rec.load(data, 1);
     virtual_26(INPUT_ID_PLAYER + 1)->rec.load(data, 1);
 }

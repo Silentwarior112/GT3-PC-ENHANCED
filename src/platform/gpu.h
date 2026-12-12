@@ -26,6 +26,32 @@ IDXGIAdapter *adapter();
  * pgl_queue.h; on that thread itself nothing). */
 void set_context_guard(void (*guard)());
 
+/* PC (2026-11-28; a user's report, "Engine stops rendering new frames on
+ * low-end PC": after three or four races Present waited 2.5 s and failed with
+ * 0x887A0005 - the picture stayed on its last frame for good, the game and its
+ * sound went on): the device removed.  Windows takes a Direct3D device away
+ * when the GPU does not answer for two seconds, when its driver fails or is
+ * updated, or when another program hung the GPU: every object made with the
+ * device is dead from then on (their calls fail, nothing is drawn).  present()
+ * sees it (DXGI_ERROR_DEVICE_REMOVED / _RESET), logs the reason the device
+ * gives and builds everything again: a new device (tried again every half
+ * second while there is none to be had - the driver coming back), the swap
+ * chains, the display mode - and around that the hooks: each holder of
+ * Direct3D objects lets go of the old device's (lost true; the old device and
+ * context still there, device() / context() still theirs) and makes its own
+ * again (lost false, the new ones in place).  The hooks run on the game thread
+ * inside present(), in the order added.  What the GPU alone held is gone (the
+ * render targets' pictures: black until drawn again).
+ * lost: removed and not built again yet.  generation: the devices made after
+ * the first.
+ * GT3PC_GPU_LOSE=N[,M] (a test; debug_lose the same at once): at the Nth
+ * present, and every M after it, the device is taken for removed - it is not,
+ * but everything is built again as if. */
+void add_device_hook(void (*hook)(bool lost));
+bool lost();
+unsigned generation();
+void debug_lose();
+
 /* The back buffer for this frame (recreated when the window size changed).
  * Also where the display mode changes (window.h: Alt+Enter) and exclusive
  * fullscreen is entered again after Alt+Tab: on the game thread, which owns

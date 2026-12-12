@@ -545,6 +545,13 @@ public:
     RaceCapacityMonitor   capacityMonitor;  /* the Dualnote's battery gauge (hud.md C1; Lupo 2 +0xA890) */
     RaceMessageDisplay    carSign;          /* the "@replay_sign_car" icon left of the car name (hud.md C13;
                                                Lupo 2 +0xFE4) */
+    /* ---- PC (2026-11-28; a polymorphic class: MSVC's own layout).  The
+     * view camera's own HUD style is digital (virtual_9 from PC_HUD_MOUNT_
+     * DIGITAL on: a custom camera's, game/app/pc_customcam.h) - the digital
+     * meters whatever the HUD settings; and what setLayout laid out last
+     * (virtual_2 lays out again when they differ). */
+    u8                    pcCameraDigital;
+    u8                    pcLaidDigital;
 };
 /* The enhanced engine: GT3 0xA47C.  Wave 0 added the flags (0xA480); wave
  * 1's hud grew the parts (RaceDisplayFader +4, the 22 RaceMessageDisplays

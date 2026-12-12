@@ -72,6 +72,11 @@ void pc_aspect_race_frame(void);
  * the mirror, the lens flare - keeps its shape as the menu's cars do (and
  * pc_menu_squeeze_projection does nothing: no second squeeze). */
 void pc_aspect_menu_view(int on);
+/* PC (2026-11-30, ROADMAP 113): this frame is the co-op mode's two menus,
+ * each a 4:3 picture shown whole in its part (gfx_set_split_present): no
+ * menu stretch ([Display] MenuAspect) - its cars and texts keep the 4:3
+ * picture's shape (pc_menu_kx / ky 1, the font unsqueezed). */
+void pc_aspect_split_menus(void);
 
 /* The menus' stretch this frame (1 at 4:3 and in a race frame): kx = (4/3)
  * / A when the window is wider than 4:3, ky = A / (4/3) when it is taller.
@@ -150,8 +155,9 @@ void pc_hud_rect(int *x, int *y, int *w, int *h);
  * as a single player's (user request): its 3D at its own aspect from the
  * 4:3 base (pc_view_scales), the single player's HUD layouts in its HUD
  * region.  pc_split_side_take reads the setting at a split screen race's
- * (or replay's) start, RaceDisplay::virtual_0; pc_split_side answers it
- * until the next. */
+ * (or replay's) start, RaceDisplay::virtual_0, and (PC 2026-12-11, ROADMAP
+ * 156) at a co-op race's, race_coop_split_take (game/race/modes/
+ * race_coop.h); pc_split_side answers it until the next. */
 #define PC_SPLIT_MONITORS 2
 int pc_split_side_take(void);
 int pc_split_side(void);
@@ -162,6 +168,14 @@ int pc_split_monitors(void);
  * for the second monitor (kept open while asked), and this frame is drawn
  * over the canvas when it is open.  1: it is. */
 int pc_split_monitors_frame(void);
+/* PC (2026-12-08, ROADMAP 136, user: "a Split screen menu split setting
+ * separate from the racing screen split"): a co-op session's menus' kind
+ * (gt3pc.ini [Game] CoopMenuSplit, the settings menu's CO-OP > MENU SPLIT
+ * SCREEN; the same values), taken each frame by the session's compositor
+ * (game/app/pc_coop_menus.h) - pc_split_side's, the races', untouched.  On two
+ * monitors it asks for the second one as pc_split_monitors_frame; *dual: this
+ * frame is on both. */
+int pc_split_menus_frame(int *dual);
 /* Where the second monitor's part starts in the GS frame (its share of the
  * canvas; 320 for two alike monitors). */
 int pc_split_monitor_x(void);
@@ -195,6 +209,11 @@ void pc_hud_region(f32 x0, f32 y0, f32 x1, f32 y1);
 void pc_hud_region_end(void);
 f32 pc_hud_kx(void);
 f32 pc_hud_ky(void);
+/* PC (2026-12-01): the squeezes of a 3D projection drawn now into the GS
+ * buffer's rectangle - in a HUD region the region's own (pc_view_scales: a
+ * split screen's view, as its 3D view's), else pc_aspect_kx / ky (the
+ * licence result's trophy: prize_projection, T460). */
+void pc_view_squeeze(f32 *kx, f32 *ky);
 f32 pc_hud_center_x(void);
 f32 pc_hud_center_y(void);
 int pc_hud_draw_area(int *x, int *y, int *w, int *h);

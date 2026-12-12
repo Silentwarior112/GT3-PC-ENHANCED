@@ -1274,6 +1274,11 @@ void job_load(const Job &j)
     Com<ID3D11ShaderResourceView> srv;
     const double t0 = now_seconds();
     bool ok = make_blob(j.hash, j.src, blob, &direct, &why);
+    /* PC (2026-11-28): (the device not built again between the texture's
+     * making and its entry's taking it: pgl_render.h DeviceUse; device_lost
+     * below moves the entries' versions, so a load of the old device's is
+     * dropped) */
+    DeviceUse deviceUse;
     if (ok && !make_device_texture(blob, tex, srv)) {
         ok = false;
         why = "the device refused it";
@@ -1627,6 +1632,29 @@ void take_changed(std::vector<uint64_t> &out)
 void ask(uint64_t hash)
 {
     lookup(hash, nullptr);
+}
+
+/* PC (2026-11-28): the device removed (pgl_render.h): every loaded
+ * replacement's texture let go, its entry as before its load - asked for
+ * again at its texture's next decode (the decoded textures all go too:
+ * registry_device_lost) - and a load on its way dropped when it ends (the
+ * entry's version). */
+void device_lost()
+{
+    if (g == nullptr)
+        return;
+    Hold hold;
+    for (auto &it : g->table) {
+        Entry &e = it.second;
+        e.tex.reset();
+        e.srv.reset();
+        if (e.state == kEntReady || e.state == kEntQueued)
+            e.state = kEntIdle;
+        e.version++;
+    }
+    g->ready.clear();
+    g->loaded.clear();
+    g_loadedCount = 0;
 }
 
 void take_loaded(std::vector<uint64_t> &out)

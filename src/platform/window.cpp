@@ -4,8 +4,10 @@
 #include "platform/debug_camera.h"
 #include "platform/frame_monitor.h"
 #include "platform/frame_step.h"
+#include "platform/game_state.h"               /* PC (2026-11-30, ROADMAP 112): Race Rewind's hotkeys */
 #include "platform/input_map.h"
 #include "platform/log.h"
+#include "platform/param_editor.h"             /* PC (2026-11-30): the live ParamDB editor's hotkey, keys and mouse */
 #include "platform/screenshot.h"               /* PC (2026-11-15): the Screenshot hotkey */
 #include "platform/settings_menu.h"
 #include "platform/song_osd.h"
@@ -193,7 +195,21 @@ void run_hotkey(HWND hwnd, int h, bool repeat)
         if (!repeat) {
             system_menu::hide();
             settings_menu::hide();
+            param_editor::hide();           /* PC (2026-11-30) */
             texture_menu::toggle();
+        }
+        break;
+    case input_map::kHotParamEditor:
+        /* PC (2026-11-30, ROADMAP 109): Ctrl+F2, not repeated: the live
+         * ParamDB editor (param_editor.h), which takes the keyboard while it
+         * is shown as the settings menu does (the game's held keys let go) */
+        if (!repeat) {
+            texture_menu::hide();
+            system_menu::hide();
+            settings_menu::hide();
+            param_editor::toggle();
+            clear_keys();
+            /* (its pointer: WM_SETCURSOR asks again at the next move) */
         }
         break;
     case input_map::kHotTextureToggle:
@@ -220,6 +236,7 @@ void run_hotkey(HWND hwnd, int h, bool repeat)
         if (!repeat) {
             texture_menu::hide();           /* PC (2026-11-13) */
             system_menu::hide();
+            param_editor::hide();           /* PC (2026-11-30) */
             settings_menu::toggle();
             clear_keys();
         }
@@ -260,14 +277,25 @@ void run_hotkey(HWND hwnd, int h, bool repeat)
     case input_map::kHotFlickerCapture:
     case input_map::kHotTrace:
     case input_map::kHotFrameCapture:
-        /* F8 / F9 / F11, not repeated: the debug captures' (take_hotkey) */
+        /* (no key) / (no key) / F11, not repeated: the debug captures'
+         * (take_hotkey; PC 2026-11-30: the first two gave F8 / F9 to Race
+         * Rewind) */
         if (!repeat)
             g_hotPressed[h] = 1;
+        break;
+    case input_map::kHotRewindSave:
+    case input_map::kHotRewindLoad:
+        /* PC (2026-11-30, ROADMAP 112): F8 / F9, not repeated: Race Rewind's
+         * SAVE POINT / BACK TO SAVE POINT (game_state.h; the race shows what
+         * came of it, and a hotkey's BACK TO SAVE POINT drives on at once) */
+        if (!repeat)
+            game_state::hotkey(h == input_map::kHotRewindSave ? game_state::kSavePoint : game_state::kBackToPoint);
         break;
     case input_map::kHotSystemMenu:
         /* Esc, not repeated: the Esc menu (Back, Restart, Exit), which takes
          * the keys as the settings menu does */
         if (!repeat) {
+            param_editor::hide();           /* PC (2026-11-30) */
             system_menu::toggle();
             clear_keys();
         }
@@ -366,6 +394,12 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     case WM_SETCURSOR:
         /* no mouse in the game: no pointer over a full-screen picture (nor
          * while the debug camera looks with the mouse) */
+        /* PC (2026-11-30): the live ParamDB editor uses the mouse: the arrow
+         * over the picture while it is shown, in every display mode */
+        if (LOWORD(lp) == HTCLIENT && param_editor::shown() && !debug_camera::wants_mouse()) {
+            SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)));    /* (IDC_ARROW) */
+            return TRUE;
+        }
         if (LOWORD(lp) == HTCLIENT &&
             (cur_mode() != settings::DisplayMode::windowed || debug_camera::wants_mouse())) {
             SetCursor(nullptr);
@@ -389,12 +423,20 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                                      input_map::kHotDebugCamera, input_map::kHotFlickerCapture,
                                      input_map::kHotTrace, input_map::kHotFrameCapture,
                                      input_map::kHotTextureMenu, input_map::kHotTextureRefresh,
-                                     input_map::kHotTextureToggle, input_map::kHotScreenshot};
+                                     input_map::kHotTextureToggle, input_map::kHotScreenshot,
+                                     input_map::kHotParamEditor, input_map::kHotRewindSave,
+                                     input_map::kHotRewindLoad};
         for (int h : kFirst)
             if (hot(h)) {
                 run_hotkey(hwnd, h, repeat);
                 return 0;
             }
+        /* PC (2026-11-30, ROADMAP 109): the live ParamDB editor takes the
+         * keyboard while it is shown - every key but the hotkeys above and
+         * the other function keys (its Esc closes it; a key it takes does
+         * not reach the game) */
+        if (param_editor::shown() && param_editor::key(vk, repeat, ctrl, shift))
+            return 0;
         /* PC (2026-11-13): the texture interface's own keys while it is
          * shown (the others go on to the game) */
         if (texture_menu::shown() && msg == WM_KEYDOWN && texture_menu::key(vk, repeat))
@@ -431,6 +473,16 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             break;
         return 0;
     }
+    case WM_CHAR:
+        /* PC (2026-11-30): what is typed, for the live ParamDB editor's
+         * search and values (the game reads keys, not characters) */
+        if (param_editor::shown())
+            param_editor::character((unsigned)wp);
+        return 0;
+    case WM_MOUSEMOVE:
+        if (param_editor::shown())
+            param_editor::mouse((int)(short)LOWORD(lp), (int)(short)HIWORD(lp), g_clientW, g_clientH, false, 0);
+        break;
     case WM_SYSCHAR:
         if (wp == VK_RETURN)
             return 0;               /* Alt+Enter: no beep */
@@ -447,6 +499,13 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         break;
     case WM_LBUTTONDOWN:
     case WM_LBUTTONUP:
+        /* PC (2026-11-30): the live ParamDB editor's click (not the game's
+         * mouse button then) */
+        if (param_editor::shown()) {
+            if (msg == WM_LBUTTONDOWN)
+                param_editor::mouse((int)(short)LOWORD(lp), (int)(short)HIWORD(lp), g_clientW, g_clientH, true, 0);
+            return 0;
+        }
         mouse_button(hwnd, VK_LBUTTON, msg == WM_LBUTTONDOWN);
         return 0;
     case WM_RBUTTONDOWN:
@@ -470,6 +529,16 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         }
         return 0;
     case WM_MOUSEWHEEL:
+        /* PC (2026-11-30): the live ParamDB editor scrolls the pane under
+         * the pointer (the wheel's place is the screen's) */
+        if (param_editor::shown()) {
+            POINT p = {(int)(short)LOWORD(lp), (int)(short)HIWORD(lp)};
+            ScreenToClient(hwnd, &p);
+            const int notches = GET_WHEEL_DELTA_WPARAM(wp) / WHEEL_DELTA;
+            param_editor::mouse(p.x, p.y, g_clientW, g_clientH, false,
+                                notches != 0 ? notches : GET_WHEEL_DELTA_WPARAM(wp) > 0 ? 1 : -1);
+            return 0;
+        }
         if (GET_WHEEL_DELTA_WPARAM(wp) > 0)
             g_wheelUp++;
         else if (GET_WHEEL_DELTA_WPARAM(wp) < 0)
@@ -575,6 +644,48 @@ bool create(const char *title)
         pclog::write("window: no raw mouse input (%lu): the debug camera cannot look with the mouse",
                      (unsigned long)GetLastError());
     pclog::write("window: %s, client %dx%d", settings::mode_name(m), (int)c.right, (int)c.bottom);
+    return true;
+}
+
+/* PC (2026-12-05, ROADMAP 121): window.h create_hidden. */
+namespace {
+
+LRESULT CALLBACK hidden_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
+{
+    switch (msg) {
+    case WM_CLOSE:
+        g_closing = true;
+        DestroyWindow(hwnd);
+        return 0;
+    case WM_DESTROY:
+        PostQuitMessage(0);
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+} // namespace
+
+bool create_hidden(int w, int h)
+{
+    HINSTANCE inst = GetModuleHandleW(nullptr);
+    WNDCLASSEXW wc = {};
+    wc.cbSize = sizeof(wc);
+    wc.lpfnWndProc = hidden_proc;
+    wc.hInstance = inst;
+    wc.lpszClassName = L"GT3PCHiddenWindow";
+    if (!RegisterClassExW(&wc))
+        return false;
+    /* (a popup has no frame: its client area is its size; a tool window has
+     * no task bar button and is not in Alt+Tab, were it ever shown) */
+    g_hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"Gran Turismo 3 A-Spec",
+                             WS_POPUP, 0, 0, w, h, nullptr, nullptr, inst, nullptr);
+    if (!g_hwnd)
+        return false;
+    g_mode = (int)settings::DisplayMode::windowed;
+    g_clientW = w;
+    g_clientH = h;
+    pclog::write("window: hidden, client %dx%d", w, h);
     return true;
 }
 

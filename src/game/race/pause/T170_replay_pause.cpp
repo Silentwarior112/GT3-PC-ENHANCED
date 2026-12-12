@@ -122,6 +122,16 @@ int ReplayPause::virtual_2(RaceInput *in, RaceOrganization *org)
 {
     ReplayPauseMenu *m;
 
+    /* PC (2026-12-10, user: "add the start button to the pause menu: Start
+     * can exit it"): START closes the pause as continue does (as
+     * RacePause::virtual_2, T169), also from the replay option window, which
+     * is closed as cancel closes it (the options already applied stay) */
+    if (in != NULL && (in->getButtonsOn() & CONTROL_START) != 0) {
+        if (replay_option_is_open(&option))
+            option.close();
+        resetTimer();
+        return PAUSE_RESULT_CONTINUE;
+    }
     if (replay_option_is_open(&option)) {
         option.update(in);
         return PAUSE_RESULT_INPUT;

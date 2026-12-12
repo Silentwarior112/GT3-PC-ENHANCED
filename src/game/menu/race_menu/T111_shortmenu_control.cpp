@@ -42,6 +42,9 @@
 #include "engine/pgl/G001_flare.h"                /* gfx_vsync */
 #include "libc.h"                           /* strcmp */
 #include "game/menu/race_menu/pc_race_list.h"           /* PC: pc_race_list_input (the list of every car) */
+#include "game/app/pc_coop.h"                   /* PC (2026-12-01, ROADMAP 113 phase 4): pc_coop_player */
+#include "game/app/pc_coop_menus.h"             /* PC (phase 4): pc_coop_stage_on / _leave */
+#include "game/app/pc_coop_session.h"           /* PC (phase 4): pc_coop_page_frame */
 #include "game/menu/race_menu/shortmenu_internal.h"                           /* g_003514F0, g_00314848 */
 
 namespace gt2k_menu {
@@ -82,6 +85,8 @@ void ShortmenuControl::releaseHeap()
 
 } /* namespace gt2k_menu */
 
+#include "platform/settings.h"                  /* PC (2026-11-29): settings::allow_qualify */
+
 using namespace gt2k_menu;
 
 /* The availability check of every button of page "root" (g_0029C2C8: 18
@@ -114,7 +119,20 @@ int shortmenu_root_check(void *ctx, ButtonData *data)
         return 0;
     if (strcmp(data->name, "save_game") == 0 && args->noExit != 0)
         return 0;
-    if (strcmp(data->name, "free_session") == 0 && args->noFreeSession != 0)
+    /* PC (2026-12-01, ROADMAP 113 phase 4): a co-op race's menus save no
+     * replay (a co-op race's replay on a card: phase 6; game/app/
+     * pc_coop_race.h).  PC (2026-12-01, user: "Qualify support"): the free
+     * session is offered - both players' qualifying session - by GT3's rule
+     * below, as in single player */
+    if (pc_coop_stage_on() && strcmp(data->name, "save_replay") == 0)
+        return 0;
+    /* PC (2026-11-29, user: "add a setting to always allow qualify: "ALLOW
+     * QUALIFY" (Original, Always)"): GT3's flag (T053: a dirt course) does
+     * not hide the free session with [Game] AllowQualify=always - read
+     * here, at each look at the button, so the settings menu's change
+     * shows in the menu that is up */
+    if (strcmp(data->name, "free_session") == 0 && args->noFreeSession != 0 &&
+        settings::allow_qualify() != settings::AllowQualify::always)
         return 0;
     /* The enhanced engine: Lupo 2's gates of "load_ghost" and
      * "demonstration" (L2 0x0016EA44, 0x0016EBB0; menus_a.md 26), with the
@@ -223,10 +241,18 @@ void ShortmenuControl::mainLoop()
         pm.startPage(NULL);
     }
     while (pm.exited == 0) {
-        pm.update();
+        /* PC (2026-12-01, ROADMAP 113 phase 4): a co-op race's stage -
+         * player 2's menu leaves when player 1's part is over; a co-op
+         * message the player answers or waits on holds the page
+         * (game/app/pc_coop_menus.h, pc_coop_session.h) */
+        if (pc_coop_stage_leave())
+            break;
+        if (!pc_coop_page_frame(&pm, &control1))
+            pm.update();
         pc_race_list_input(&control1, pm.popupLevel);  /* PC: the list of every car */
         waitFrame();
-        raceRandomSkip(1);
+        if (pc_coop_player() == 0)          /* PC (phase 4): one step a frame (player 1's menu) */
+            raceRandomSkip(1);
     }
     getRender()->raceActive = 0;
     gfx_vsync(2);

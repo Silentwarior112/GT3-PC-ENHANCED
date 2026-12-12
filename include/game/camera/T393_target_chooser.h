@@ -54,7 +54,9 @@ public:
     bool        pending : 8;                /* 0x18A [0x5E] 1: next changed and was not taken yet */
     u8          unk_5F;                     /* 0x18B [0x5F] */
 };
-EGCS_SIZE(TargetChooser, 0x18C);            /* PC: PS2 0x60 (car[7]) */
+/* PC: PS2 0x60 (car[7]); 0x18C with 32 cars (PC 2026-12-03: by car[]'s
+ * size, game/race/race_cars.h; the offsets above are 32 cars') */
+EGCS_SIZE(TargetChooser, 12 + 12 * PC_RACE_CARS_MAX);
 
 /* T393 .data 0x002DF108 (defined in T393; retail's is in .data, so not
  * const): per 0-based place (5 = 6th and below) {400, 1/60, 1.5},

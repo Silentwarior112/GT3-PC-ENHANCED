@@ -146,6 +146,16 @@ void RacePause::virtual_1()
 //   every input restarts the timer.
 int RacePause::virtual_2(RaceInput *in, RaceOrganization *org)
 {
+    /* PC (2026-12-10, user: "add the start button to the pause menu: Start
+     * can exit it"): START, which opened the pause (RaceBasic::virtual_28,
+     * the same input), closes it from either page as continue does; silent,
+     * as the opening is.  The opening press is not seen here: the PadManager
+     * latches the buttons every frame and the pause runs from the next one. */
+    if (in != NULL && (in->getButtonsOn() & CONTROL_START) != 0) {
+        resetTimer();
+        shown = 0;
+        return PAUSE_RESULT_CONTINUE;
+    }
     if (shown == 0) {
         shown = 1;
         menu.showMain();

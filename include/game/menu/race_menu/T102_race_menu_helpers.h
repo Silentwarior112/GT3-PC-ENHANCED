@@ -205,13 +205,16 @@ struct ShortMenuArgs {
      * the first 6 lines (the page's 6 rows); the pre-race lists
      * (result_list_by_order, result_list_from_entries) also give every car's
      * line here, in the same order, and allCount = the race's cars.  While
-     * allCount > 6 the pre-race menu shows them in its own box over the
-     * page's rows and Up / Down scroll it (pc_race_list.h).  0: none (the
+     * allCount > 6 the pre-race menu's own 6 rows show them from an offset
+     * and Up / Down scroll it (pc_race_list.h; PC 2026-12-03: was a box of
+     * our own over the rows).  0: none (the
      * race results, result_list_by_rank, keep the top 6; clearList). */
     ShortMenuResultEntry all[PC_RACE_CARS_MAX]; /* 0x190 */
     int  allCount;                          /* 0x490 */
 };
-EGCS_SIZE(ShortMenuArgs, 0x498);            /* (GT3 0x188; the enhanced engine 0x190) */
+/* (GT3 0x188; the enhanced engine 0x190; 0x498 with 32 cars - PC
+ * 2026-12-03: by all[]'s size, 8-aligned, game/race/race_cars.h) */
+EGCS_SIZE(ShortMenuArgs, (0x190 + 0x18 * PC_RACE_CARS_MAX + 4 + 7) & ~7);
 
 /* (? name, u015) Which menu a session runs: static data of the race modes
  * (e.g. 0x0029D4FC), copied to the caller's stack.  Not polymorphic. */

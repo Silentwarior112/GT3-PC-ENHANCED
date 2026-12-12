@@ -13,6 +13,7 @@
 #include "game/car/physics/car_motion_internal.h"
 #include "game/race/dynamics/T349_car_pairs.h"
 #include "game/enhanced.h"                  /* ENH_PHYSICS_PAIR_CONTACT */
+#include "game/race/modes/race_solitaire_coop.h"    /* PC (2026-12-01): race_solitaire_coop_apart */
 
 // FUNC 0x001EBB60 dc_set_near
 void dc_set_near(DynamicsConductor *dc, int car, int other, int code)
@@ -192,6 +193,13 @@ int car_near_code(f32 dist, f32 fwd, f32 side, f32 frontGap, f32 rearGap, f32 wi
 void dc_car_pairs(DynamicsConductor *dc)
 {
     int i;
+    /* PC (2026-12-01, ROADMAP 113 phase 5): the co-op licence test's two
+     * cars pass through each other as GT3's ghost does, whose missing
+     * controller keeps it out of the pairs (car_pair_info): no slipstream,
+     * no proximity between them.  PC (2026-12-02): every co-op solitaire
+     * race's - the machine test and the free run too
+     * (game/race/modes/race_solitaire_coop.h) */
+    const int apart = race_solitaire_coop_apart(dc);
 
     for (i = 0; i < dc->carCount; i++)
         ai_clear_traffic(&dc->getCar(i)->ai);
@@ -201,7 +209,7 @@ void dc_car_pairs(DynamicsConductor *dc)
             RaceCarState *a = dc->getCar(i);
             RaceCarState *b = dc->getCar(j);
             CarPairInfo pair;
-            if (car_pair_info(&pair, a, b) == 0) {
+            if (apart != 0 || car_pair_info(&pair, a, b) == 0) {
                 dc_set_slip(dc, i, j, 0.0f);
                 dc_set_slip(dc, j, i, 0.0f);
                 dc_set_near(dc, i, j, 0);

@@ -41,16 +41,26 @@
 
 static const f32 kDegToRad = 0.017453292f;
 
-/* The listener's eye at the last sound tick (pc_debugcam_listener_tick) and
- * when; have: 0 none yet (the debug camera just started). */
+/* PC (2026-11-28): the eye at the frames drawn before the last one, with
+ * their clocks (pc_debugcam_frame; newest last, a ring) - the camera's
+ * velocity for the sound ticks (eye_velocity) - and the listener of the sound
+ * tick running (pc_debugcam_sound_begin .. _end): the eye carried on to the
+ * tick's time and where it was a tick before. */
+enum { DEBUGCAM_HIST = 64 };
 static struct {
-    int have;
-    f32 eye[3];
-    double at;
-} s_listen;
+    double at[DEBUGCAM_HIST];
+    f32 eye[DEBUGCAM_HIST][3];
+    int n, pos;                             /* samples held, the next one's place */
+} s_hist;
+static struct {
+    int on;
+    f32 eye[3], prev[3];
+} s_sound;
 #define DEBUGCAM_SOUND_STEP_MAX (0.9f * 5.524167f)  /* m a tick: 0.9 of the speed of sound a tick
                                                        (race_entry_internal.h SOUND_SPEED_PER_FRAME) */
-#define DEBUGCAM_SOUND_GAP      0.25                /* s: a longer gap since the last tick, no motion */
+#define DEBUGCAM_SOUND_GAP      0.25                /* s: frames further apart than this (a stall): no velocity
+                                                       across them */
+#define DEBUGCAM_VEL_SPAN       (1.0 / 60.0)        /* s: the velocity over the frames of at least this long */
 static const void *s_forced;                /* the onboard camera put in the chase view (pc_debugcam_mount) */
 static int s_forcedMount;                   /* its mount before */
 static int s_stepFrames;                    /* it was on in this tick step pause (pc_debugcam_step_frames) */
@@ -181,19 +191,80 @@ int pc_debugcam_step_frames(void)
     return s_stepFrames;
 }
 
+static void hist_reset(void)
+{
+    s_hist.n = 0;
+    s_hist.pos = 0;
+}
+
+static void hist_push(double at, const f32 *eye)
+{
+    s_hist.at[s_hist.pos] = at;
+    memcpy(s_hist.eye[s_hist.pos], eye, sizeof(s_hist.eye[0]));
+    s_hist.pos = (s_hist.pos + 1) % DEBUGCAM_HIST;
+    if (s_hist.n < DEBUGCAM_HIST)
+        s_hist.n++;
+}
+
+/* The eye's velocity (m/s): the eye now (the last frame's, at its clock
+ * s.last) against the newest earlier frame at least DEBUGCAM_VEL_SPAN before
+ * it - a tick's worth of frames, whatever their rate - else the oldest held.
+ * Both are eyes as drawn at their frames' clocks, so the quotient is the
+ * camera's mean velocity between them whichever frames a tick falls among.
+ * 0: no earlier frame (just started, after a stall): no motion. */
+static int eye_velocity(f32 *v)
+{
+    v[0] = v[1] = v[2] = 0.0f;
+    int pick = -1;
+    for (int k = 1; k <= s_hist.n; k++) {
+        const int i = (s_hist.pos - k + DEBUGCAM_HIST) % DEBUGCAM_HIST;
+        pick = i;
+        if (s.last - s_hist.at[i] >= DEBUGCAM_VEL_SPAN)
+            break;
+    }
+    if (pick < 0)
+        return 0;
+    const double dt = s.last - s_hist.at[pick];
+    if (!(dt > 0.0005))
+        return 0;
+    for (int j = 0; j < 3; j++)
+        v[j] = (s.eye[j] - s_hist.eye[pick][j]) / (f32)dt;
+    return 1;
+}
+
+void pc_debugcam_sound_begin(double tickTime, double tickStep)
+{
+    s_sound.on = 0;
+    if (s.state != 2 || !debug_camera::active())
+        return;
+    f32 v[3];
+    eye_velocity(v);
+    /* the eye at the tick's time: the last frame's carried on by the time
+     * since its clock (a tick lies after the last drawn frame's clock and
+     * not after the next one's; held to a tenth of a second either way) */
+    const f32 ahead = clampf((f32)(tickTime - s.last), -0.05f, 0.1f);
+    f32 step[3] = {v[0] * (f32)tickStep, v[1] * (f32)tickStep, v[2] * (f32)tickStep};
+    const f32 len = sqrtf(dot3(step, step));
+    const f32 k = len > DEBUGCAM_SOUND_STEP_MAX ? DEBUGCAM_SOUND_STEP_MAX / len : 1.0f;
+    for (int j = 0; j < 3; j++) {
+        s_sound.eye[j] = s.eye[j] + v[j] * ahead;
+        s_sound.prev[j] = s_sound.eye[j] - step[j] * k;
+    }
+    s_sound.on = 1;
+}
+
+void pc_debugcam_sound_end(void)
+{
+    s_sound.on = 0;
+}
+
 int pc_debugcam_listener_prev(int view, f32 *xyz)
 {
     f32 eye[3];
     if (!pc_debugcam_eye(view, eye))
         return 0;
-    memcpy(xyz, eye, sizeof(eye));          /* (no motion: the first tick, after a gap) */
-    if (!s_listen.have || sched::now_seconds() - s_listen.at > DEBUGCAM_SOUND_GAP)
-        return 1;
-    f32 d[3] = {eye[0] - s_listen.eye[0], eye[1] - s_listen.eye[1], eye[2] - s_listen.eye[2]};
-    const f32 len = sqrtf(dot3(d, d));
-    const f32 k = len > DEBUGCAM_SOUND_STEP_MAX ? DEBUGCAM_SOUND_STEP_MAX / len : 1.0f;
-    for (int j = 0; j < 3; j++)
-        xyz[j] = eye[j] - d[j] * k;
+    /* (outside a sound tick, or the camera just started: no motion) */
+    memcpy(xyz, s_sound.on ? s_sound.prev : eye, sizeof(eye));
     return 1;
 }
 
@@ -208,16 +279,6 @@ int pc_debugcam_side(int view, f32 *xyz)
     return 1;
 }
 
-void pc_debugcam_listener_tick(void)
-{
-    f32 eye[3];
-    s_listen.have = pc_debugcam_eye(0, eye);
-    if (s_listen.have) {
-        memcpy(s_listen.eye, eye, sizeof(eye));
-        s_listen.at = sched::now_seconds();
-    }
-}
-
 int pc_debugcam_view(int view, const f32 *cam, f32 *out)
 {
     if (!pc_debugcam_owns(view))
@@ -226,6 +287,7 @@ int pc_debugcam_view(int view, const f32 *cam, f32 *out)
         if (!start_from(cam))
             return 0;
         s.state = 2;
+        hist_reset();                       /* PC (2026-11-28): the eye jumped to the camera's */
     }
     f32 f[3], r[3], u[3];
     axes(f, r, u);
@@ -235,8 +297,10 @@ int pc_debugcam_view(int view, const f32 *cam, f32 *out)
         out[4 * j + 1] = u[j] * s.len[1];
         out[4 * j + 2] = -f[j] * s.len[2];
     }
+    /* (PC 2026-11-28: a sound tick's view from the eye at the tick's time) */
+    const f32 *eye = s_sound.on ? s_sound.eye : s.eye;
     for (int k = 0; k < 3; k++)
-        out[12 + k] = -(s.eye[0] * out[k] + s.eye[1] * out[4 + k] + s.eye[2] * out[8 + k]);
+        out[12 + k] = -(eye[0] * out[k] + eye[1] * out[4 + k] + eye[2] * out[8 + k]);
     return 1;
 }
 
@@ -244,9 +308,10 @@ int pc_debugcam_eye(int view, f32 *xyz)
 {
     if (!pc_debugcam_owns(view) || s.state != 2)
         return 0;
-    xyz[0] = s.eye[0];
-    xyz[1] = s.eye[1];
-    xyz[2] = s.eye[2];
+    const f32 *eye = s_sound.on ? s_sound.eye : s.eye;  /* (PC 2026-11-28: a sound tick's) */
+    xyz[0] = eye[0];
+    xyz[1] = eye[1];
+    xyz[2] = eye[2];
     return 1;
 }
 
@@ -304,11 +369,18 @@ void pc_debugcam_projection(int view)
         gfx_tex_param(PGL_TEXPARAM_LOD_BIAS, gfx_get_tex_lod_bias() - (int)lroundf(256.0f * log2f(mag)));
 }
 
-void pc_debugcam_frame(void)
+void pc_debugcam_frame(double clock)
 {
-    const double now = sched::now_seconds();
-    const f32 dt = clampf((f32)(now - s.last), 0.0f, 0.1f);
-    s.last = now;
+    /* PC (2026-11-28): the frame's clock (pc_frame_real_clock), where this
+     * read the time itself (pc_frame_render_begin says why); and the eye of
+     * the frame before with its clock, for the sound ticks' velocity - not
+     * across a stall */
+    if (s.state == 2 && clock - s.last <= DEBUGCAM_SOUND_GAP && clock > s.last)
+        hist_push(s.last, s.eye);
+    else if (s.state != 2 || clock - s.last > DEBUGCAM_SOUND_GAP)
+        hist_reset();
+    const f32 dt = clampf((f32)(clock - s.last), 0.0f, 0.1f);
+    s.last = clock;
     if (!frame_step::paused())
         s_stepFrames = 0;
     if (!debug_camera::active()) {

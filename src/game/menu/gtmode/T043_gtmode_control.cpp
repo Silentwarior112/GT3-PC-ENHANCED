@@ -41,6 +41,8 @@
 #include "engine/pgl/G001_flare.h"                /* gfx_vsync, gs_get_field_mode, PGL_FIELD_HALF_ODD */
 #include "runtime/newlib/G007_stdio.h"                /* strcpy */
 #include "game/common/T017_smart_index.h"          /* __tfQ29gt2k_menut11SmartIndexT1Zi, its storage */
+#include "game/app/pc_coop_menus.h"             /* PC (2026-11-30, ROADMAP 113): the co-op session */
+#include "game/app/pc_coop_session.h"           /* PC (2026-12-01): its messages (pc_coop_page_frame) */
 #include "game/menu/gtmode/gtmode_control_internal.h"
 
 namespace gt2k_menu {
@@ -71,7 +73,10 @@ GtmodeControl::GtmodeControl()
 // FUNC 0x00119890 gt2k_menu::GtmodeControl::waitFrame
 void GtmodeControl::waitFrame()
 {
-    debugPause(&render);
+    /* PC (2026-11-30, ROADMAP 113): it reads pad 2, player 2's in a co-op
+     * session (game/app/pc_coop_menus.h) */
+    if (!pc_coop_debug_pause_off())
+        debugPause(&render);
     ControlBase::waitFrame();
 }
 
@@ -133,11 +138,20 @@ void GtmodeControl::runPage(const char *page)
     pm.startPage(NULL);
     render_set_object(&render);
     rootRequest = false;
+    /* PC (2026-11-30, ROADMAP 113): a co-op session - player 2's GT mode
+     * menu beside this one (player 1's; game/app/pc_coop_menus.h) */
+    pc_coop_pages_begin(this);
     while (pm.exited == 0) {
-        pm.update();
+        if (pc_coop_pages_leave(this))      /* PC: player 2's, the session ending */
+            break;
+        /* PC (2026-12-01, ROADMAP 113): a co-op message the player answers or
+         * waits on holds the page (game/app/pc_coop_session.h) */
+        if (!pc_coop_page_frame(&pm, &control1))
+            pm.update();
         updateScreenSaver(&render);
         waitFrame();
     }
+    pc_coop_pages_end(this);                /* PC: player 2's menu has left */
     render_set_object(NULL);
     pm.closeAndExit();
 }
@@ -191,6 +205,7 @@ int GtmodeControl::runRootPage(const char *page, int pageArg)
     render.setRenderEnable(true);
     decided = pm.isDecided();
     pm.closeAndExit();
+    pc_coop_root_left();                    /* PC (2026-11-30, ROADMAP 113): CO-OP MODE taken */
     return decided;
 }
 

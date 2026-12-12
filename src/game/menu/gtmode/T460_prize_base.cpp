@@ -207,9 +207,14 @@ void prize_projection(f32 dx, f32 dy)
     if (rc->wide != 0)
         vu0_scale(0.75f, 1.0f, 1.0f);
     /* PC: the dynamic aspect's squeeze in a race frame (the licence
-     * results' trophy; 1 in the menus; game/app/pc_aspect.h) */
-    if (pc_aspect_kx() != 1.0f || pc_aspect_ky() != 1.0f)
-        vu0_scale(pc_aspect_kx(), pc_aspect_ky(), 1.0f);
+     * results' trophy; 1 in the menus; game/app/pc_aspect.h).  PC
+     * (2026-12-01, ROADMAP 113 phase 5): in a HUD region - a split screen's
+     * view, the co-op licence test's trophies - the region's own, as its 3D
+     * view's (pc_view_squeeze) */
+    f32 kx, ky;
+    pc_view_squeeze(&kx, &ky);
+    if (kx != 1.0f || ky != 1.0f)
+        vu0_scale(kx, ky, 1.0f);
     pc_menu_squeeze_projection();           /* PC: a stretched menu's (the prize keeps its shape) */
     pgl_frustum(left * near + dx, right * near + dx, bottom * near + dy, top * near + dy,
                 near, 300.0f, near);

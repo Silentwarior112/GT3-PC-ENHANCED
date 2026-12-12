@@ -7,7 +7,8 @@
 # by Media Foundation for the song manager's beat markers), its product
 # configs' and database folder's tables (src/platform/gcf_tables.cpp,
 # param_db.cpp, param_schema.cpp and SQLite, cmake/sqlite.cmake: the .gcf and
-# .db to .sqlite3 conversions), its IPU picture decoder and PNG files
+# .db to .sqlite3 conversions; PC 2026-12-02 modscript.cpp: the Tools window's
+# modscript tool, src/modtools/ - PC 2026-12-08: the Mods window's), its IPU picture decoder and PNG files
 # (src/engine/media/native/ipu_image.cpp, src/platform/png_image.cpp: the
 # .ipic to .png conversion), its texture library (src/engine/pgl/native/
 # gs_imgs.cpp, gs_tex*.cpp: the .imgs to PNG folders conversion) and SDL3,
@@ -36,6 +37,7 @@ if(NOT TARGET gt3_chd)                      # (PC 2026-11-23: disc images stored
     include(${GT3PC_ROOT}/cmake/chd.cmake)
 endif()
 
+file(GLOB GT3PC_MODTOOLS_SOURCES CONFIGURE_DEPENDS ${GT3PC_ROOT}/src/modtools/*.cpp)
 add_executable(gt3launcher WIN32
     main.cpp
     ui.cpp
@@ -86,7 +88,12 @@ add_executable(gt3launcher WIN32
     ${GT3PC_ROOT}/src/platform/gcf_tables.cpp
     ${GT3PC_ROOT}/src/platform/param_db.cpp
     ${GT3PC_ROOT}/src/platform/param_schema.cpp
+    ${GT3PC_ROOT}/src/platform/modscript.cpp
     ${GT3PC_ROOT}/src/platform/ui_text.cpp
+    # PC (2026-12-02, ROADMAP 114): the Tools window (the mod manager's Tools...)
+    # and its tools, src/modtools/ (PC 2026-12-08, ROADMAP 135: the Mods
+    # window, the mod manager its Mod folders tab)
+    ${GT3PC_MODTOOLS_SOURCES}
     gt3launcher.rc
     gt3launcher.manifest
 )

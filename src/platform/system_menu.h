@@ -14,7 +14,10 @@
  * from it, or the next start, loads as usual).  Exit closes the window as its
  * close button does.  All three wait while a memory card is being written
  * (memcard::busy: a save is not cut short), the menu saying so; Esc then
- * cancels.  Drawn with platform/overlay.h.  No Windows headers. */
+ * cancels.  Drawn with platform/overlay.h.  No Windows headers.
+ * PC (2026-11-29): a wheel's mapped D-pad, Cross and Circle work as a
+ * controller's here (wheel::menu_buttons, platform/wheel.h); the button that
+ * closes the menu stays out of the game until it is let go. */
 #pragma once
 
 struct ID3D11RenderTargetView;
@@ -41,5 +44,12 @@ bool restart_as_new_game();
  * before the game threads start, T000's main then skips the autoload. */
 void set_new_game_run();
 bool new_game_run();
+/* PC (2026-11-30, ROADMAP 112): the settings menu's GAME STATE.  RESUME: a
+ * Restart whose next run goes into the quick save (main.cpp: --resume;
+ * platform/game_state.h).  SAVE AND QUIT: Exit once the file is written.
+ * Both false (nothing done) while a memory card is being written. */
+bool restart_to_resume();
+bool restart_resume();
+bool exit_game();
 
 } // namespace system_menu

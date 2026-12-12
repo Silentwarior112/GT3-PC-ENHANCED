@@ -1024,6 +1024,12 @@ const std::vector<std::pair<std::string, std::pair<const char *, const char *>>>
 
 } // namespace
 
+std::string game_text(const std::string &bytes, bool euc)
+{
+    std::string text;
+    return to_text(bytes, euc, &text) ? text : std::string();
+}
+
 uint64_t name_to_code(const std::string &label)
 {
     uint64_t sum = 0;
@@ -1476,8 +1482,19 @@ bool read_common(const void *bytes, size_t size, CommonFiles *out, std::vector<s
                 warn("no colour code: skipped");
                 continue;
             }
-            if (!codes.count((uint32_t)color))
-                warn("colour " + std::to_string(color) + " is not in COLOR (the game would stop at its name)");
+            /* PC (2026-12-06): a stand-in record for it - named "-", a grey
+             * swatch - as the game reads a car's colours' records without a
+             * look (MenuCarSpec::getColors, getColorName: it stopped at the
+             * first; the user's add-on car with codes it had not added) */
+            if (codes.insert((uint32_t)color).second) {
+                warn("colour " + std::to_string(color) + " is not in COLOR: a stand-in in its place, named \"-\" " +
+                     "with a grey swatch (the game would stop at its name)");
+                Color c;
+                c.code = (uint32_t)color;
+                c.rgb = 0x808080;
+                c.names[0] = c.names[1] = "-";
+                colors.push_back(std::move(c));
+            }
             auto it = carAt.find(code);
             if (it == carAt.end()) {
                 it = carAt.emplace(code, cars.size()).first;
@@ -1504,6 +1521,8 @@ bool read_common(const void *bytes, size_t size, CommonFiles *out, std::vector<s
     }
     for (Car &c : cars)
         std::stable_sort(c.colors.begin(), c.colors.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+    /* (PC 2026-12-06: the stand-ins among them: by code again) */
+    std::sort(colors.begin(), colors.end(), [](const Color &a, const Color &b) { return a.code < b.code; });
 
     /* carcolor.db: the lists in the pool by label, the cars by code */
     std::vector<size_t> byLabel(cars.size()), byCode(cars.size());

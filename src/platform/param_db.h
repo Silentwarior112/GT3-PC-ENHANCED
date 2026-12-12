@@ -71,6 +71,11 @@ const std::vector<TableDef> &race_tables();
  * low 16 bits, then for each byte rotate left 7 and add it. */
 uint64_t name_to_code(const std::string &label);
 
+/* PC (2026-11-30): a string of the game's (a paramunistr one - euc: EUC-JP
+ * and its Latin-1 escape - or a paramstr one, Latin-1) as UTF-8; "" when its
+ * bytes are neither. */
+std::string game_text(const std::string &bytes, bool euc);
+
 /* ---- what the schema does not know ------------------------------------------ */
 
 /* A value as SQLite holds it. */

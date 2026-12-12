@@ -10,6 +10,9 @@
 #include "platform/input_map.h"
 #include "platform/language.h"
 #include "platform/memcard.h"                  /* PC (2026-11-15): MEMORY CARDS */
+#include "platform/progress.h"                 /* PC (2026-11-30): GAME > PROGRESS, the progress eraser */
+#include "platform/game_state.h"               /* PC (2026-11-30, ROADMAP 112): GAME STATE */
+#include "platform/coop.h"                     /* PC (2026-11-30, ROADMAP 113): SPLIT SCREEN > CO-OP */
 #include "platform/overlay.h"
 #include "platform/screenshot.h"               /* PC (2026-11-15): TAKE SCREENSHOT */
 #include "platform/settings.h"
@@ -24,6 +27,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
+#include <ctime>                                /* PC (2026-11-30): RESUME > SAVED ON */
 #include <mutex>
 #include <stdio.h>
 #include <string.h>
@@ -65,6 +69,9 @@ struct Item {
     /* PC (2026-11-20): the label as it is now, translated (nullptr: label's)
      * - FORCE FEEDBACK STRENGTH saying when the game's own option is off */
     const char *(*labelNow)() = nullptr;
+    /* PC (2026-11-30): shown while this is not 0 (nullptr: always) - GAME >
+     * PROGRESS's rows of a league's series, as many as the game has */
+    int (*shown)() = nullptr;
 };
 
 int aa_get() { return (int)settings::anti_aliasing(); }
@@ -171,6 +178,11 @@ int chase_angle_edges()
     const int a = settings::chase_angle();
     return (a > settings::kChaseAngleMin ? 1 : 0) | (a < settings::kChaseAngleMax ? 2 : 0);
 }
+
+/* PC (2026-12-10): CAMERAS > LOOK AROUND (settings::look_quick) */
+int look_around_get() { return settings::look_quick() ? 1 : 0; }
+void look_around_set(int v) { settings::set_look_quick(v != 0); }
+const char *look_around_value(int v) { return v ? N_("QUICK") : N_("CINEMATIC"); }
 
 /* PC (2026-11-07): CAMERAS > COCKPIT CAMERA (settings::cockpit_camera) and
  * its field of view (settings::cockpit_fov): Left / Right by 1 degree (5
@@ -329,6 +341,88 @@ const char *smoke_value(int v) { return v == 2 ? N_("HALF") : v == 1 ? N_("REDUC
 int split_get() { return (int)settings::split_screen(); }
 void split_set(int v) { settings::set_split_screen((settings::SplitScreen)v); }
 const char *split_value(int v) { return v == 2 ? N_("TWO MONITORS") : v == 1 ? N_("VERTICAL") : N_("HORIZONTAL"); }
+
+/* PC (2026-11-30, user: "Splitscreen with bots"): the 2-player battle's
+ * computer cars (GAME > EXTRAS), its race to 1st place and its scoreboard
+ * (SPLIT SCREEN); RESET SCORES, shown with the scoreboard: the tally, Enter
+ * twice (within kScoreResetMs) clears it */
+int car_variety_get() { return settings::car_variety() ? 1 : 0; }     /* PC (2026-12-03, ROADMAP 117) */
+void car_variety_set(int v) { settings::set_car_variety(v != 0); }
+int split_bots_get() { return settings::split_bots() ? 1 : 0; }
+void split_bots_set(int v) { settings::set_split_bots(v != 0); }
+int split_first_get() { return settings::split_race_to_first() ? 1 : 0; }
+void split_first_set(int v) { settings::set_split_race_to_first(v != 0); }
+int split_side_get() { return settings::split_side_start() ? 1 : 0; }     /* PC (2026-11-30): START SIDE BY SIDE */
+void split_side_set(int v) { settings::set_split_side_start(v != 0); }
+int split_score_get() { return settings::split_scoreboard() ? 1 : 0; }
+void split_score_set(int v) { settings::set_split_scoreboard(v != 0); }
+constexpr ULONGLONG kScoreResetMs = 3000;
+ULONGLONG g_scoreResetAt;
+
+/* PC (2026-11-30, ROADMAP 113): CO-OP > CO-OP MODE ([Game] Coop) */
+int coop_get() { return settings::coop() ? 1 : 0; }
+void coop_set(int v) { settings::set_coop(v != 0); }
+
+/* PC (2026-12-01, ROADMAP 113, user: "Under CO-OP, add an option to set
+ * AT/MT for Player 2"): CO-OP > PLAYER 2'S TRANSMISSION ([Game]
+ * CoopP2Transmission) */
+int coop_gear_get() { return settings::coop_p2_manual() ? 1 : 0; }
+void coop_gear_set(int v) { settings::set_coop_p2_manual(v != 0); }
+const char *gear_value(int v) { return v ? N_("MT") : N_("AT"); }
+/* PC (2026-12-08, ROADMAP 136): CO-OP > MENU SPLIT SCREEN - the co-op menus'
+ * split, its values SPLIT SCREEN > SPLIT SCREEN's (split_value) */
+int coop_menu_split_get() { return (int)settings::coop_menu_split(); }
+void coop_menu_split_set(int v) { settings::set_coop_menu_split((settings::SplitScreen)v); }
+
+/* PC (2026-11-30, ROADMAP 113): CO-OP > PLAYER 2'S MONEY - "1,234,567 CR."
+ * (the game's state: platform/coop.h); "-" before a game is started or
+ * loaded */
+void coop_money_text(char *out, size_t n)
+{
+    const coop::Player2 p = coop::player2();
+    if (!p.known) {
+        snprintf(out, n, "-");
+        return;
+    }
+    char digits[32];
+    int len = 0;
+    unsigned long long u = p.money < 0 ? (unsigned long long)(-p.money) : (unsigned long long)p.money;
+    do {
+        digits[len++] = (char)('0' + (int)(u % 10));
+        u /= 10;
+    } while (u != 0 && len < (int)sizeof(digits));
+    char num[48];
+    size_t at = 0;
+    if (p.money < 0)
+        num[at++] = '-';
+    for (int i = len - 1; i >= 0 && at + 2 < sizeof(num); i--) {
+        num[at++] = digits[i];
+        if (i != 0 && i % 3 == 0)
+            num[at++] = ',';
+    }
+    num[at] = '\0';
+    snprintf(out, n, "%s %s", num, p.yen ? tr("YEN") : tr("CR."));
+}
+void score_reset_text(char *out, size_t n)
+{
+    if (g_scoreResetAt != 0 && GetTickCount64() - g_scoreResetAt < kScoreResetMs)
+        snprintf(out, n, "%s", tr("ENTER AGAIN"));
+    else
+        snprintf(out, n, "%d - %d", settings::split_wins(0), settings::split_wins(1));
+}
+void score_reset_step(int dir, int heldMs)
+{
+    if (dir != 0 || heldMs != 0)
+        return;
+    const ULONGLONG now = GetTickCount64();
+    if (g_scoreResetAt != 0 && now - g_scoreResetAt < kScoreResetMs) {
+        g_scoreResetAt = 0;
+        settings::set_split_wins(0, 0);
+        settings::set_split_wins(1, 0);
+    } else {
+        g_scoreResetAt = now;
+    }
+}
 
 int split_hud_get() { return settings::split_hud_analog() ? 1 : 0; }
 void split_hud_set(int v) { settings::set_split_hud_analog(v != 0); }
@@ -616,6 +710,10 @@ const char *audio_out_value(int v)
     return v >= 0 && v < settings::kAudioOutputCount ? names[v] : "?";
 }
 
+/* PC (2026-11-28): [Audio] SmoothSound (settings.h) */
+int smooth_sound_get() { return settings::audio_smooth() ? 1 : 0; }
+void smooth_sound_set(int v) { settings::set_audio_smooth(v != 0); }
+
 const double kBuffers[] = {1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 20.0};
 constexpr int kBufferCount = (int)(sizeof(kBuffers) / sizeof(kBuffers[0]));
 
@@ -788,6 +886,229 @@ void audio_now_text(char *out, size_t n) { audio::describe(out, n); }
 void no_step(int, int) {}
 int no_edges() { return 0; }
 
+/* PC (2026-11-30, ROADMAP 111, user: "Race Progress Eraser.  F2 menu only.  A
+ * new +PROGRESS sub-category inside +GAME.  Inside are more sub-categories
+ * for different leagues and modes: Arcade, Time Trial, License, Beginner,
+ * Amateur, Professional, Rally, Endurance, etc."): GAME > PROGRESS
+ * (platform/progress.h; the game erases: game/app/pc_progress.h).  A row is
+ * an item of a category (an arcade difficulty, a licence, a league's series:
+ * its name from the game, shown while the game has that many) or the whole
+ * category: its value how far it is; Enter twice within kProgressArmMs asks
+ * the game to erase it, ERASING... until the game has. */
+constexpr ULONGLONG kProgressArmMs = 4000;
+ULONGLONG g_progressArmedAt;
+int g_progressArmed[2] = {-1, -2};              /* the row Enter was pressed on: category, item */
+bool progress_armed(int c, int i)
+{
+    return g_progressArmed[0] == c && g_progressArmed[1] == i && GetTickCount64() - g_progressArmedAt < kProgressArmMs;
+}
+template <int C, int I> void progress_text(char *out, size_t n)
+{
+    progress::touch();
+    if (progress::pending(C, I))
+        snprintf(out, n, "%s", tr("ERASING..."));
+    else if (progress_armed(C, I))
+        snprintf(out, n, "%s", tr("ENTER AGAIN"));
+    else
+        progress::state_text(C, I, out, n);
+}
+template <int C, int I> void progress_step(int dir, int heldMs)
+{
+    if (dir != 0 || heldMs != 0)
+        return;
+    if (progress_armed(C, I)) {
+        g_progressArmed[0] = -1;
+        progress::request(C, I);
+    } else {
+        g_progressArmed[0] = C;
+        g_progressArmed[1] = I;
+        g_progressArmedAt = GetTickCount64();
+    }
+}
+template <int C, int I> int progress_shown() { return progress::count(C) > I ? 1 : 0; }
+/* (the render thread's: the label is drawn there) */
+template <int C, int I> const char *progress_label()
+{
+    static char name[64];
+    progress::name(C, I, name, sizeof(name));
+    return name;
+}
+
+/* PC (2026-11-30, ROADMAP 112, user: "Save state system ... Quick Save /
+ * Resume ... Race Rewind.  F2 only under a new category +GAME STATE"): GAME
+ * STATE (platform/game_state.h; the race keeps and puts back its own state:
+ * game/app/pc_race_state.h).  A row's value says what it would do now - or
+ * why not (not in a race, not a GT mode race, the race over), the request
+ * being done (SAVING...), or for a few seconds what came of it.  QUICK SAVE
+ * asks for Enter twice when it would replace the file; SAVE AND QUIT, RESUME
+ * and DELETE QUICK SAVE always do.  REWIND: Left / Right how far back,
+ * Enter rewinds. */
+enum StateRow { kStateQuickSave, kStateSaveQuit, kStateResume, kStateDelete };
+constexpr ULONGLONG kStateArmMs = 4000;
+constexpr ULONGLONG kStateNoteMs = 3000;
+int g_stateArmed = -1;                          /* the row Enter was pressed on once */
+ULONGLONG g_stateArmedAt;
+ULONGLONG g_stateBusyAt;                        /* RESUME refused: a memory card was being written */
+ULONGLONG g_stateDeletedAt;                     /* DELETE QUICK SAVE done */
+const int kRewindSeconds[] = {1, 2, 3, 5, 10, 15, 20, 30, 45, 60};
+constexpr int kRewindSteps = (int)(sizeof(kRewindSeconds) / sizeof(kRewindSeconds[0]));
+int g_rewindStep = 3;                           /* 5 seconds */
+
+bool state_armed(int row) { return g_stateArmed == row && GetTickCount64() - g_stateArmedAt < kStateArmMs; }
+/* Enter on an Enter-twice row: true the second time (disarmed) */
+bool state_second_enter(int row)
+{
+    if (state_armed(row)) {
+        g_stateArmed = -1;
+        return true;
+    }
+    g_stateArmed = row;
+    g_stateArmedAt = GetTickCount64();
+    return false;
+}
+bool state_note(ULONGLONG at) { return at != 0 && GetTickCount64() - at < kStateNoteMs; }
+/* Why the row cannot act now (nullptr: it can): quick (the quick save's
+ * rows) or the rewind's */
+const char *state_cannot(const game_state::Status &s, bool quick)
+{
+    if (!s.race)
+        return tr("NOT IN A RACE");
+    if (quick ? s.quickSave : s.rewind)
+        return nullptr;
+    return s.why[0] != '\0' ? tr(s.why) : tr("NOT NOW");
+}
+/* The request r's state as the row's value: true when it had one to show
+ * (being done, or done a moment ago: ok's text when given, else okText) */
+bool state_request_text(game_state::Request r, const char *busyText, const char *okText, char *out, size_t n)
+{
+    if (game_state::pending() == r) {
+        snprintf(out, n, "%s", tr(busyText));
+        return true;
+    }
+    bool ok = false;
+    std::string t;
+    if (game_state::recent(&ok, &t) != r)
+        return false;
+    snprintf(out, n, "%s", ok && okText != nullptr ? tr(okText) : tr(t.c_str()));
+    return true;
+}
+
+template <game_state::Request R, int Row> void quick_save_text(char *out, size_t n)
+{
+    if (state_request_text(R, N_("SAVING..."), N_("SAVED"), out, n))
+        return;
+    if (state_armed(Row)) {
+        snprintf(out, n, "%s", tr("ENTER AGAIN"));
+        return;
+    }
+    const char *no = state_cannot(game_state::status(), true);
+    snprintf(out, n, "%s", no != nullptr ? no : tr("ENTER"));
+}
+template <game_state::Request R, int Row> void quick_save_step(int dir, int heldMs)
+{
+    if (dir != 0 || heldMs != 0 || state_cannot(game_state::status(), true) != nullptr)
+        return;
+    /* QUICK SAVE once (twice to replace the file), SAVE AND QUIT twice */
+    if ((R == game_state::kSaveAndQuit || game_state::file_info().exists) && !state_second_enter(Row))
+        return;
+    game_state::request(R, 0);
+}
+void resume_text(char *out, size_t n)
+{
+    if (state_note(g_stateBusyAt)) {
+        snprintf(out, n, "%s", tr("MEMORY CARD BUSY"));
+        return;
+    }
+    if (state_armed(kStateResume)) {
+        snprintf(out, n, "%s", tr("ENTER AGAIN"));
+        return;
+    }
+    const game_state::FileInfo fi = game_state::file_info();
+    snprintf(out, n, "%s", !fi.exists      ? tr("NO QUICK SAVE")
+                           : !fi.readable  ? tr("FROM ANOTHER VERSION")
+                                           : fi.description.c_str());
+}
+void resume_step(int dir, int heldMs)
+{
+    if (dir != 0 || heldMs != 0)
+        return;
+    const game_state::FileInfo fi = game_state::file_info();
+    if (!fi.exists || !fi.readable || !state_second_enter(kStateResume))
+        return;
+    if (!game_state::resume())
+        g_stateBusyAt = GetTickCount64();
+}
+/* PC (2026-11-30, user: "Add Sub-item under RESUME that shows the timestamp
+ * of the save"): RESUME's row nests SAVED ON while there is a quick save:
+ * when the file was written (its header's time, this PC's local time) */
+int resume_nest() { return game_state::file_info().exists ? 1 : 0; }
+void resume_time_text(char *out, size_t n)
+{
+    const game_state::FileInfo fi = game_state::file_info();
+    const time_t at = (time_t)fi.savedAt;
+    struct tm lt;
+    if (!fi.exists || fi.savedAt <= 0 || localtime_s(&lt, &at) != 0) {
+        snprintf(out, n, "-");
+        return;
+    }
+    snprintf(out, n, "%04d-%02d-%02d  %02d:%02d:%02d", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday, lt.tm_hour,
+             lt.tm_min, lt.tm_sec);
+}
+void quick_delete_text(char *out, size_t n)
+{
+    if (state_note(g_stateDeletedAt))
+        snprintf(out, n, "%s", tr("DELETED"));
+    else if (state_armed(kStateDelete))
+        snprintf(out, n, "%s", tr("ENTER AGAIN"));
+    else
+        snprintf(out, n, "%s", game_state::file_info().exists ? tr("ENTER") : tr("NO QUICK SAVE"));
+}
+void quick_delete_step(int dir, int heldMs)
+{
+    if (dir != 0 || heldMs != 0 || !game_state::file_info().exists || !state_second_enter(kStateDelete))
+        return;
+    if (game_state::delete_file())
+        g_stateDeletedAt = GetTickCount64();
+}
+void rewind_text(char *out, size_t n)
+{
+    if (state_request_text(game_state::kRewind, N_("REWINDING..."), nullptr, out, n))
+        return;
+    const char *no = state_cannot(game_state::status(), false);
+    if (no != nullptr) {
+        snprintf(out, n, "%s", no);
+        return;
+    }
+    const int s = kRewindSeconds[g_rewindStep];
+    snprintf(out, n, "%s", s == 1 ? tr("1 SECOND") : trf("%d SECONDS", s).c_str());
+}
+void rewind_step(int dir, int heldMs)
+{
+    if (dir != 0) {
+        g_rewindStep = std::max(0, std::min(kRewindSteps - 1, g_rewindStep + dir));
+        return;
+    }
+    if (heldMs == 0 && state_cannot(game_state::status(), false) == nullptr)
+        game_state::request(game_state::kRewind, kRewindSeconds[g_rewindStep]);
+}
+int rewind_edges() { return (g_rewindStep > 0 ? 1 : 0) | (g_rewindStep < kRewindSteps - 1 ? 2 : 0); }
+template <game_state::Request R> void point_text(char *out, size_t n)
+{
+    if (state_request_text(R, R == game_state::kSavePoint ? N_("SAVING...") : N_("REWINDING..."),
+                           R == game_state::kSavePoint ? N_("SAVED") : nullptr, out, n))
+        return;
+    const game_state::Status s = game_state::status();
+    const char *no = state_cannot(s, false);
+    snprintf(out, n, "%s", no != nullptr ? no : s.point ? s.pointText : tr("NO SAVE POINT"));
+}
+template <game_state::Request R> void point_step(int dir, int heldMs)
+{
+    const game_state::Status s = game_state::status();
+    if (dir != 0 || heldMs != 0 || state_cannot(s, false) != nullptr || (R == game_state::kBackToPoint && !s.point))
+        return;
+    game_state::request(R, 0);
+}
+
 /* The volumes (settings::volume of V): Left / Right by 5 % (10 once held
  * 1.5 s); Enter / Cross back to the default (100; the race and replay music
  * 50). */
@@ -940,6 +1261,9 @@ template <int A> int course_edges()
 
 int prize_random_get() { return settings::prize_car_randomizer() ? 1 : 0; }
 void prize_random_set(int v) { settings::set_prize_car_randomizer(v != 0); }
+/* PC (2026-12-10): its EXCLUDE SAMPLE CARS (settings::prize_car_exclude_samples) */
+int prize_samples_get() { return settings::prize_car_exclude_samples() ? 1 : 0; }
+void prize_samples_set(int v) { settings::set_prize_car_exclude_samples(v != 0); }
 /* PC (2026-11-13): GAME > EXTRAS > UNRESTRICTED WHEELS */
 int free_wheels_get() { return settings::unrestricted_wheels() ? 1 : 0; }
 void free_wheels_set(int v) { settings::set_unrestricted_wheels(v != 0); }
@@ -1024,6 +1348,11 @@ constexpr const char kCardHelp[] =
 int course_random_get() { return (int)settings::course_randomizer_mode(); }
 void course_random_set(int v) { settings::set_course_randomizer((settings::CourseRandomizer)v); }
 const char *course_random_value(int v) { return v == 2 ? N_("EXTENDED") : v == 1 ? N_("ON") : N_("OFF"); }
+/* PC (2026-11-29): original / always (settings::AllowQualify) */
+int allow_qualify_get() { return (int)settings::allow_qualify(); }
+void allow_qualify_set(int v) { settings::set_allow_qualify((settings::AllowQualify)v); }
+const char *allow_qualify_value(int v) { return v == 1 ? N_("ALWAYS") : N_("ORIGINAL"); }
+
 /* PC (2026-11-08): original / realistic (settings::RevCut) */
 int rev_cut_get() { return (int)settings::rev_cut(); }
 void rev_cut_set(int v) { settings::set_rev_cut((settings::RevCut)v); }
@@ -1043,6 +1372,21 @@ const char *shift_value(int v) { return v == 2 ? N_("REALISTIC + CLUTCH") : v ==
 int shift_clutch() { return settings::shift_behavior() == settings::ShiftBehavior::clutch ? 1 : 0; }
 int hshift_get() { return settings::h_shifter() ? 1 : 0; }
 void hshift_set(int v) { settings::set_h_shifter(v != 0); }
+/* PC (2026-12-09, ROADMAP 140): CO-OP > PLAYER 2'S SHIFT BEHAVIOR ([Game]
+ * CoopP2ShiftBehavior: 0 the same as player 1's, else 1 + GEAR SHIFT
+ * BEHAVIOR's value), its PLAYER 2'S H-SHIFTER one level deeper while it is
+ * REALISTIC + CLUTCH */
+int coop_shift_get() { return settings::coop_p2_shift(); }
+void coop_shift_set(int v)
+{
+    settings::set_coop_p2_shift(v);
+    if (v == 1 + (int)settings::ShiftBehavior::clutch)
+        clutch_notice();
+}
+const char *coop_shift_value(int v) { return v == 0 ? N_("SAME AS PLAYER 1") : shift_value(v - 1); }
+int coop_shift_clutch() { return settings::coop_p2_shift() == 1 + (int)settings::ShiftBehavior::clutch ? 1 : 0; }
+int coop_hshift_get() { return settings::coop_p2_h_shifter() ? 1 : 0; }
+void coop_hshift_set(int v) { settings::set_coop_p2_h_shifter(v != 0); }
 
 /* The notice of the clutch mode: each controller's / wheel's clutch, or
  * that none is mapped and where to map one (upper case: the menu's font) */
@@ -1068,13 +1412,25 @@ void clutch_notice()
     notice(text, 7.0);
 }
 
+/* PC (2026-11-29, user: "Cars in a race: Need Original > Custom"): original /
+ * custom (settings::RaceCarsMode); custom shows the two items one level
+ * deeper (the number, the override) */
+int race_cars_mode_get() { return (int)settings::race_cars_mode(); }
+void race_cars_mode_set(int v) { settings::set_race_cars_mode((settings::RaceCarsMode)v); }
+/* PC (2026-12-03, user: "Original, Custom, Custom (Extended) Under extended,
+ * it raises the cap from 32 to 99"): CUSTOM (EXTENDED), 2 - 99 (its items as
+ * CUSTOM's: shown while the value is not 0) */
+const char *race_cars_mode_value(int v)
+{
+    return v == 2 ? N_("CUSTOM (EXTENDED)") : v ? N_("CUSTOM") : N_("ORIGINAL");
+}
 /* The cars of a race (settings::race_cars): Left / Right by 1 (4 once held
  * 1.5 s); Enter / Cross back to 6. */
 void race_cars_text(char *out, size_t n) { snprintf(out, n, "%d", settings::race_cars()); }
 void race_cars_step(int dir, int heldMs)
 {
     if (dir == 0) {
-        settings::set_race_cars(settings::kRaceCarsMin);
+        settings::set_race_cars(settings::kRaceCarsDefault);    /* (PC 2026-11-29: kRaceCarsMin was 6) */
         return;
     }
     settings::set_race_cars(settings::race_cars() + dir * (heldMs < 1500 ? 1 : 4));
@@ -1082,7 +1438,7 @@ void race_cars_step(int dir, int heldMs)
 int race_cars_edges()
 {
     const int n = settings::race_cars();
-    return (n > settings::kRaceCarsMin ? 1 : 0) | (n < settings::kRaceCarsMax ? 2 : 0);
+    return (n > settings::kRaceCarsMin ? 1 : 0) | (n < settings::race_cars_max() ? 2 : 0);  /* (PC 2026-12-03: the mode's cap) */
 }
 int race_cars_override_get() { return settings::race_cars_override() ? 1 : 0; }
 void race_cars_override_set(int v) { settings::set_race_cars_override(v != 0); }
@@ -1111,6 +1467,72 @@ template <settings::CarTune T, bool E> int tune_edges()
 }
 #define CAR_TUNE(T, E) 0, nullptr, nullptr, nullptr, tune_text<settings::CarTune::T, E>, \
                        tune_step<settings::CarTune::T, E>, tune_edges<settings::CarTune::T, E>
+
+/* PC (2026-12-10, ROADMAP 152): the downforce offsets (settings::
+ * downforce_offset, the enemies' when E; hundredths shown as "+0.25"): Left /
+ * Right by 0.01 (0.05 once held 1.5 s, 0.25 once held 3 s) to the next
+ * multiple; Enter / Cross back to 0.00. */
+template <bool E> void downforce_text(char *out, size_t n)
+{
+    const int v = settings::downforce_offset(E);
+    snprintf(out, n, v == 0 ? "0.00" : "%+.2f", v / 100.0);
+}
+template <bool E> void downforce_step(int dir, int heldMs)
+{
+    if (dir == 0) {
+        settings::set_downforce_offset(E, 0);
+        return;
+    }
+    const int cur = settings::downforce_offset(E);
+    const int step = heldMs < 1500 ? 1 : heldMs < 3000 ? 5 : 25;
+    /* (floor division: the next multiple below a negative value too) */
+    const int down = (cur >= 0 ? cur / step : -((-cur + step - 1) / step)) * step;
+    settings::set_downforce_offset(E, dir > 0 ? down + step : (down == cur ? cur - step : down));
+}
+template <bool E> int downforce_edges()
+{
+    const int v = settings::downforce_offset(E);
+    return (v > -settings::kDownforceOffsetMax ? 1 : 0) | (v < settings::kDownforceOffsetMax ? 2 : 0);
+}
+#define DOWNFORCE(E) 0, nullptr, nullptr, nullptr, downforce_text<E>, downforce_step<E>, downforce_edges<E>
+
+/* PC (2026-12-10, ROADMAP 152): the rubberbanding (settings::rubberband).
+ * PC (2026-12-12, ROADMAP 157, user: "change the rubberbanding settings from %
+ * modifiers to direct value overrides. Main Rubberbanding setting should also
+ * be changed to: Off, Default, Custom"): OFF / DEFAULT / CUSTOM, and under
+ * CUSTOM (rubber_custom) its three values (settings::rubberband_value of R,
+ * the EVENT database's own numbers): Left / Right by 1 (5 once held 1.5 s) to
+ * the next multiple; Enter / Cross back to settings::rubberband_default. */
+int rubberband_get() { return (int)settings::rubberband(); }
+void rubberband_set(int v) { settings::set_rubberband((settings::RubberbandMode)v); }
+const char *rubberband_mode_value(int v)
+{
+    return v == (int)settings::RubberbandMode::custom ? N_("CUSTOM")
+           : v == (int)settings::RubberbandMode::off  ? N_("OFF")
+                                                      : N_("DEFAULT");
+}
+int rubber_custom() { return settings::rubberband() == settings::RubberbandMode::custom ? 1 : 0; }
+template <settings::Rubberband R> void rubber_text(char *out, size_t n)
+{
+    snprintf(out, n, "%d", settings::rubberband_value(R));
+}
+template <settings::Rubberband R> void rubber_step(int dir, int heldMs)
+{
+    if (dir == 0) {
+        settings::set_rubberband_value(R, settings::rubberband_default(R));
+        return;
+    }
+    const int cur = settings::rubberband_value(R);
+    const int step = heldMs < 1500 ? 1 : 5;
+    settings::set_rubberband_value(R, dir > 0 ? (cur / step + 1) * step : ((cur + step - 1) / step - 1) * step);
+}
+template <settings::Rubberband R> int rubber_edges()
+{
+    const int v = settings::rubberband_value(R);
+    return (v > settings::rubberband_min(R) ? 1 : 0) | (v < settings::rubberband_max(R) ? 2 : 0);
+}
+#define RUBBER(R) 0, nullptr, nullptr, nullptr, rubber_text<settings::Rubberband::R>, \
+                  rubber_step<settings::Rubberband::R>, rubber_edges<settings::Rubberband::R>
 
 /* The surfaces' raw values (settings::surface_tune of surface S, in
  * hundredths; unset: the game's own, shown with "GAME'S"): Left / Right by
@@ -1318,12 +1740,27 @@ const char *menu_race_lod_value(int v)
 }
 
 /* What player N plays with while both the controller and the wheel are
- * connected (input_map::plays_with_controller): 0 the controller, 1 the
- * wheel. */
-template <int N> int device_get() { return input_map::plays_with_controller(N) ? 0 : 1; }
-template <int N> void device_set(int v) { input_map::set_plays_with_controller(N, v == 0); }
-const char *device_value(int v) { return v ? N_("WHEEL") : N_("CONTROLLER"); }
-const char kDeviceHelp[] = N_("THE DEVICE IN USE WHILE BOTH A CONTROLLER AND A WHEEL ARE CONNECTED.");
+ * connected (input_map::player_input): 0 the controller, 1 the wheel, and -
+ * PC (2026-11-29, user: "add another device mode "BOTH" for the device
+ * selector") - 2 both, the one last touched. */
+template <int N> int device_get()
+{
+    const int i = input_map::player_input(N);
+    return i == input_map::kInputController ? 0 : i == input_map::kInputBoth ? 2 : 1;
+}
+template <int N> void device_set(int v)
+{
+    input_map::set_player_input(N, v == 0   ? input_map::kInputController
+                                   : v == 2 ? input_map::kInputBoth
+                                            : input_map::kInputWheel);
+}
+const char *device_value(int v)
+{
+    static const char *const names[3] = {N_("CONTROLLER"), N_("WHEEL"), N_("BOTH")};
+    return v >= 0 && v < 3 ? names[v] : "?";
+}
+const char kDeviceHelp[] = N_("THE DEVICE IN USE WHILE BOTH A CONTROLLER AND A WHEEL ARE CONNECTED.\nBOTH: THE ONE "
+                              "LAST TOUCHED. EITHER WORKS IN THE MENUS,\nA RACE IS DRIVEN WITH ONE AT A TIME.");
 
 const char kStickHelp[] = N_("HOW FAR THE STICK MOVES BEFORE IT COUNTS.\nENTER: 0%.");
 const char kTriggerHelp[] = N_("HOW FAR THE TRIGGERS MOVE BEFORE THEY COUNT.\nENTER: 0%.");
@@ -1351,6 +1788,44 @@ const char kFfbLossHelp[] = N_("FOR A WHEEL WHOSE FORCES STOP PARTWAY INTO A RAC
 
 /* (help: any number of lines, '\n' between; the panel takes the most lines
  * and the longest line of them all) */
+/* PC (2026-11-30, ROADMAP 111): GAME > PROGRESS's help texts and rows
+ * (progress_text / progress_step above) */
+const char kProgressHelp[] = N_("ERASE RACE PROGRESS BY MODE OR LEAGUE: ENTER TWICE ON A ROW.\nTHE GARAGE, MONEY, DAYS AND STATISTICS STAY. PRIZE CARS CAN BE WON\nAGAIN. THE MEMORY CARD KEEPS IT ONCE THE GAME IS SAVED.");
+const char kProgressArcadeHelp[] = N_("THE SINGLE RACES' PLACES AND TIMES, BY DIFFICULTY. THE COURSES\nAND CARS THEIR WINS OPENED CLOSE AGAIN. ENTER TWICE ERASES.");
+const char kProgressTimeTrialHelp[] = N_("THE TIME TRIAL RANKINGS, BY COURSE: YOUR TIMES GO, THE GAME'S\nOWN THREE STAY. ENTER TWICE ERASES.");
+const char kProgressLicenseHelp[] = N_("THE LICENSE TESTS' MEDALS AND RANKINGS. THE EVENTS A LICENSE\nOPENED CLOSE AGAIN. ENTER TWICE ERASES.");
+const char kProgressLeagueHelp[] = N_("THE RESULTS OF ITS EVENTS, AND A SUSPENDED CHAMPIONSHIP OF THEM.\nTHEIR PRIZE CARS CAN BE WON AGAIN (THE ONES WON STAY).\nENTER TWICE ERASES.");
+const char kProgressFreeRunHelp[] = N_("THE FREE RUN RANKINGS, BY COURSE. ENTER TWICE ERASES.");
+const char kProgressMachineTestHelp[] = N_("THE MACHINE TEST RANKINGS. ENTER TWICE ERASES.");
+const char kProgressAllHelp[] = N_("EVERY RESULT, RECORD AND LICENSE ABOVE. ENTER TWICE ERASES.\nTHE GARAGE, MONEY, DAYS AND STATISTICS STAY.\nTHE MEMORY CARD KEEPS IT ONCE THE GAME IS SAVED.");
+/* PC (2026-11-30, ROADMAP 112): GAME STATE's help texts (quick_save_text ..
+ * above) */
+const char kStateHelp[] = N_("SAVE A RACE AND COME BACK TO IT: QUICK SAVE / RESUME KEEPS IT IN A\nFILE (EVEN AFTER THE GAME IS CLOSED), RACE REWIND IN MEMORY WHILE\nIT RUNS.");
+const char kQuickHelp[] = N_("A GT MODE RACE OR CHAMPIONSHIP RACE KEPT IN ONE FILE WITH YOUR GAME\nAS IT IS THEN: COME BACK TO IT LATER, EVEN AFTER THE GAME IS CLOSED.");
+const char kQuickSaveHelp[] = N_("SAVES THE GAME STATE AT THIS MOMENT.\nENTER TWICE TO SAVE.");
+const char kSaveQuitHelp[] = N_("SAVES THE GAME STATE AT THIS MOMENT AND ALSO QUITS THE GAME.\nENTER TWICE TO SAVE.");
+const char kResumeHelp[] = N_("RESUME FROM THE SAVED STATE.\nENTER TWICE TO LOAD.");
+const char kQuickDeleteHelp[] = N_("DELETES THE QUICK SAVE. ENTER TWICE.");
+const char kResumeTimeHelp[] = N_("WHEN THE QUICK SAVE WAS MADE (THIS PC'S DATE AND TIME).");
+const char kRewindHelp[] = N_("REVERT BACK TO AN EARLIER POINT IN THE RACE.");
+const char kRewindRowHelp[] = N_("REWIND THE RACE BY THIS AMOUNT OF TIME.\nUSE LEFT / RIGHT TO ADJUST THE REWIND AMOUNT");
+const char kPointHelp[] = N_("SAVES THIS MOMENT IN THE RACE. REWIND TO IT WITH THE HOTKEY");
+const char kBackHelp[] = N_("REWIND BACK TO THE SAVE POINT.");
+#define STATE_ROW(LABEL, HELP, TEXT, STEP) {2, LABEL, HELP, 0, nullptr, nullptr, nullptr, TEXT, STEP, no_edges}
+
+#define PROGRESS_ROW_AT(D, C, I, LABEL, HELP) \
+    {D, LABEL, HELP, 0, nullptr, nullptr, nullptr, progress_text<C, I>, progress_step<C, I>, no_edges}
+#define PROGRESS_ROW(C, I, LABEL, HELP) PROGRESS_ROW_AT(3, C, I, LABEL, HELP)
+#define PROGRESS_SLOT(C, I, HELP)                                                                                      \
+    {3, "", HELP, 0, nullptr, nullptr, nullptr, progress_text<C, I>, progress_step<C, I>, no_edges, -1, nullptr, nullptr, \
+     progress_label<C, I>, progress_shown<C, I>}
+#define PROGRESS_SLOTS8(C, B, HELP)                                                                                    \
+    PROGRESS_SLOT(C, B, HELP), PROGRESS_SLOT(C, B + 1, HELP), PROGRESS_SLOT(C, B + 2, HELP),                         \
+        PROGRESS_SLOT(C, B + 3, HELP), PROGRESS_SLOT(C, B + 4, HELP), PROGRESS_SLOT(C, B + 5, HELP),                 \
+        PROGRESS_SLOT(C, B + 6, HELP), PROGRESS_SLOT(C, B + 7, HELP)
+#define PROGRESS_SLOTS32(C, HELP)                                                                                      \
+    PROGRESS_SLOTS8(C, 0, HELP), PROGRESS_SLOTS8(C, 8, HELP), PROGRESS_SLOTS8(C, 16, HELP), PROGRESS_SLOTS8(C, 24, HELP)
+
 const Item kItems[] = {
     {0, N_("DISPLAY"), N_("SCREEN MODE, MENU ASPECT, VERTICAL SYNC, FRAME RATE\nAND FRAME TIMES."), kCategory},
     {1, N_("SCREEN MODE"), N_("WINDOWED: A RESIZABLE WINDOW.\nBORDERLESS: A WINDOW COVERING THE MONITOR.\nFULLSCREEN: EXCLUSIVE, THE MONITOR'S DISPLAY MODE."),
@@ -1422,6 +1897,10 @@ const Item kItems[] = {
      2, extra_cameras_get, extra_cameras_set, on_off_value},
     {1, N_("CHASE CAM ANGLE"), N_("CHASE CAMERA'S HEIGHT ADJUSTMENT.\nABOVE 0 LOOKS DOWN ON THE CAR. ENTER: 0."), 0,
      nullptr, nullptr, nullptr, chase_angle_text, chase_angle_step, chase_angle_edges},
+    /* PC (2026-12-10, user: "a new look-around camera setting in the CAMERAS
+     * category ... "Cinematic" ... "Quick"") */
+    {1, N_("LOOK AROUND"), N_("THE CAMERA CONTROLS LOOKING ROUND: CHASE, COCKPIT, CUSTOM.\nCINEMATIC: THE STICK TURNS THE VIEW SMOOTHLY,\nIT SWINGS BACK WHEN LET GO.\nQUICK: THE SAME, TWICE AS FAST."),
+     2, look_around_get, look_around_set, look_around_value},
     {1, N_("COCKPIT CAMERA"), N_("THE COCKPIT VIEW FROM THE DRIVER'S HEAD, THE HEAD HIDDEN.\nTHE CHASE CAMERA'S CONTROLS LOOK ROUND.\nTHE VIEW BUTTON REACHES IT, EXTRA CAMERAS OR NOT."),
      2, cockpit_get, cockpit_set, on_off_value},
     {2, N_("COCKPIT FIELD OF VIEW"), N_("THE COCKPIT CAMERA'S VERTICAL ANGLE IN DEGREES.\nENTER: 90."), 0,
@@ -1443,6 +1922,42 @@ const Item kItems[] = {
     {0, N_("SPLIT SCREEN"), N_("THE 2-PLAYER SPLIT SCREEN."), kCategory},
     {1, N_("SPLIT SCREEN"), N_("HORIZONTAL: ONE VIEW ABOVE THE OTHER.\nVERTICAL: SIDE BY SIDE.\nTWO MONITORS: PLAYER 2 ON A SECOND MONITOR.\nFROM THE NEXT RACE OR REPLAY."),
      settings::kSplitScreenCount, split_get, split_set, split_value},
+    /* PC (2026-11-30, user: 'F2 Menu only: Split-Screen > "Race to 1st Place"', '"Scoreboard", sub-setting to
+     * reset the scores'; game/app/pc_split_battle.h) */
+    /* PC (2026-11-30, user: "an option for 2-player battle to place both players at the same position
+     * side-by-side.  Player 1 gets placed beside player 2") */
+    {1, N_("START SIDE BY SIDE"), N_("IN THE 2-PLAYER BATTLE BOTH PLAYERS START LEVEL:\nPLAYER 1 IS PLACED BESIDE PLAYER 2.\nNOT WITH A HANDICAP START. FROM THE NEXT RACE."),
+     2, split_side_get, split_side_set, on_off_value},
+    {1, N_("RACE TO 1ST PLACE"), N_("RACE ENDS IMMEDIATELY WHEN A PLAYER REACHES 1ST PLACE.\nNEEDS BOTS IN 2-PLAYER BATTLE (GAME > EXTRAS)."),
+     2, split_first_get, split_first_set, on_off_value},
+    {1, N_("SCOREBOARD"), N_("COUNTS EACH PLAYER'S WINS IN THE ARCADE'S 2-PLAYER BATTLE\nAND SHOWS THEM BETWEEN THE TWO SCREENS."),
+     2, split_score_get, split_score_set, on_off_value},
+    {2, N_("RESET SCORES"), N_("PLAYER 1'S AND PLAYER 2'S WINS. ENTER TWICE: BOTH BACK TO 0."),
+     0, nullptr, nullptr, nullptr, score_reset_text, score_reset_step, no_edges},
+    /* PC (2026-11-30, ROADMAP 113, user: "CO-OP is going to be a root
+     * category in the F2 Menu, the launcher can't have any options for it
+     * ... CO-OP category will contain an option in the F2 menu to activate
+     * it"; docs/coop.md) */
+    {0, N_("CO-OP"), N_("2-PLAYER CO-OP MODE SETTINGS"),
+     kCategory},
+    {1, N_("CO-OP MODE"), N_("PLAY SIMULATION MODE WITH A FRIEND\nTO EARN EXTRA CREDITS AND PRIZE CARS!"),
+     2, coop_get, coop_set, on_off_value},
+    /* PC (2026-12-08, ROADMAP 136, user: "add a Split screen menu split setting separate from the racing screen
+     * split / Setting goes in CO-OP Category"; game/app/pc_coop_menus.h) */
+    {1, N_("MENU SPLIT SCREEN"), N_("SPLIT SCREEN LAYOUT FOR THE MENUS. SEPARATE FROM THE RACING SPLIT SCREEN LAYOUT"),
+     settings::kSplitScreenCount, coop_menu_split_get, coop_menu_split_set, split_value},
+    {1, N_("PLAYER 2'S TRANSMISSION"), N_("PLAYER 2'S TRANSMISSION SETTING"),
+     2, coop_gear_get, coop_gear_set, gear_value},
+    /* PC (2026-12-09, ROADMAP 140, user: "CO-OP needs separate player 2 setting for shift behavior: Hazard is one
+     * player using clutch mode and the other not wanting to use it or not having the controls needed for it";
+     * game/app/pc_shift.h) */
+    {1, N_("PLAYER 2'S SHIFT BEHAVIOR"), N_("PLAYER 2'S GEAR SHIFT BEHAVIOR. SAME AS PLAYER 1: GAME > EXTRAS >\nGEAR SHIFT BEHAVIOR. PLAYER 1 AND THE COMPUTER'S CARS KEEP THAT ONE.\nREALISTIC + CLUTCH NEEDS PLAYER 2'S TRANSMISSION ON MT.\nFROM THE NEXT RACE ENTERED."),
+     settings::kCoopP2ShiftCount, coop_shift_get, coop_shift_set, coop_shift_value, nullptr, nullptr, nullptr, -1,
+     nullptr, coop_shift_clutch},
+    {2, N_("PLAYER 2'S H-SHIFTER"), N_("PLAYER 2'S GEARS FROM THEIR H-SHIFTER'S GATES (THE LAUNCHER:\nCONTROLS, H-SHIFTER 2). FROM THE NEXT RACE ENTERED."),
+     2, coop_hshift_get, coop_hshift_set, on_off_value},
+    {1, N_("PLAYER 2'S MONEY"), N_("PLAYER 2'S MONEY. THIS IS STORED INSIDE A SINGLE SAVE FILE."),
+     0, nullptr, nullptr, nullptr, coop_money_text, no_step, no_edges},
     {0, N_("AUDIO"), N_("THE SOUND OUTPUT AND THE VOLUMES."), kCategory},
     /* (PC 2026-11-15, user request: "Volume goes above the output settings") */
     {1, N_("VOLUME"), N_("THE MUSIC'S AND THE SOUND EFFECTS' LEVELS.\nTHE GAME'S OWN OPTIONS STILL TURN EACH ON OR OFF."),
@@ -1461,6 +1976,9 @@ const Item kItems[] = {
      0, nullptr, nullptr, nullptr, buffer_text, buffer_step, buffer_edges},
     {1, N_("  RUNNING"), N_("THE OUTPUT IN USE AND ITS LATENCY\n(OUTPUT + SCHEDULING)"), 0, nullptr, nullptr, nullptr,
      audio_now_text, no_step, no_edges},
+    /* PC (2026-11-28, user: the engine sounds crackle when the revs move fast) */
+    {1, N_("SMOOTH SOUND"), N_("SMOOTH TRANSITIONS OF VOLUME AND PITCH BETWEEN FRAMES. FIXES CRACKLING ENGINE SOUNDS."),
+     2, smooth_sound_get, smooth_sound_set, on_off_value},
     {0, N_("GAME"), N_("THE GAME'S LANGUAGE, UNITS AND A NEW GAME'S MONEY.\nTHE RACE HUD."), kCategory},
     {1, N_("LANGUAGE"), N_("THE MENUS, TEXTS, CAR NAMES AND UNITS.\nAUTO: THE INSTALLED DISC'S OWN.\nTAKES EFFECT AT THE NEXT START."),
      0, nullptr, nullptr, nullptr, language_text, language_step, language_edges},
@@ -1507,7 +2025,7 @@ const Item kItems[] = {
     HUD_COLOR(kHudMapShown, N_("MAP: CAR SHOWN"), N_("THE CAR SHOWN, ON THE MINI MAP.")),
     HUD_COLOR(kHudMapOthers, N_("MAP: OTHER CARS"), N_("THE OTHER CARS, ON THE MINI MAP.")),
     HUD_COLOR(kHudPanels, N_("BACK PANELS"), N_("THE TRANSLUCENT PANELS BEHIND THE HUD, THE UNLIT LAMPS.")),
-    {1, N_("EXTRAS"),N_("THE COURSES SCALED: THEIR MODELS, ROAD, CAMERAS...\nTHE CARS KEEP THEIR SIZE.\nRANDOM PRIZE CARS. RANDOM COURSES. CAR MULTIPLIERS.\nSURFACE GRIP AND RESISTANCE. THE REV CUT BEHAVIOR. THE GEAR SHIFT BEHAVIOR."), kCategory},
+    {1, N_("EXTRAS"),N_("THE COURSES SCALED: THEIR MODELS, ROAD, CAMERAS...\nTHE CARS KEEP THEIR SIZE.\nRANDOM PRIZE CARS. RANDOM COURSES. CAR MODIFIERS.\nSURFACE GRIP AND RESISTANCE. THE REV CUT BEHAVIOR. THE GEAR SHIFT BEHAVIOR."), kCategory},
     {2, N_("COURSE SCALE X"), N_("THE COURSES ALONG THE WORLD'S X (ACROSS).\nENTER: 100%. FROM THE NEXT COURSE LOADED.\n-1000% .. 1000%; NEGATIVE: MIRRORED."),
      COURSE_SCALE(0)},
     {2, N_("COURSE SCALE Y"), N_("THE COURSES' HEIGHT (THE WORLD'S Y).\nENTER: 100%. FROM THE NEXT COURSE LOADED.\n5% .. 1000%"),
@@ -1516,6 +2034,10 @@ const Item kItems[] = {
      COURSE_SCALE(2)},
     {2, N_("PRIZE CAR RANDOMIZER"), N_("THE PRIZE CARS ARE DRAWN FROM ALL CARS IN THE GAME'S DATABASE."),
      2, prize_random_get, prize_random_set, on_off_value},
+    /* PC (2026-12-10, user: "add a sub-option to exclude sample cars from the
+     * prize car randomizer"; shown while it is on) */
+    {3, N_("EXCLUDE SAMPLE CARS"), N_("THE RANDOMIZER NEVER GIVES THE DATABASE'S SAMPLE CARS\n(SAMPLE001 - SAMPLE010)."),
+     2, prize_samples_get, prize_samples_set, on_off_value},
     {2, N_("COURSE RANDOMIZER"), N_("GT MODE'S CAREER EVENTS WILL HAVE RANDOM COURSES.\nTHE LAPS GET SCALED BY THE LAP LENGTHS.\nEXTENDED: ANY COURSE OF THE DATABASE, WHATEVER ITS SURFACE."),
      settings::kCourseRandomizerCount, course_random_get, course_random_set, course_random_value},
     /* PC (2026-11-13): aftermarket wheels for every car */
@@ -1528,10 +2050,28 @@ const Item kItems[] = {
     {2, N_("NEW CARS WITHOUT ASSISTS"), N_("CARS ADDED TO THE GARAGE GET THEIR TCS AND ASM SET TO 0.\nCARS ALREADY IN "
                                            "THE GARAGE KEEP THEIR SETTINGS."),
      2, new_car_assists_get, new_car_assists_set, on_off_value},
-    {2, N_("CARS IN A RACE"), N_("THE AMOUNT OF CARS IN A RACE.\n IF A RACE HAS A LIMIT, IT WILL NEED TO BE OVERRIDDEN WITH THE SETTING BELOW."),
+    /* PC (2026-11-29, user: "Cars in a race: Need Original > Custom, and
+     * anywhere from 2 - 32.  Custom opens up the # option and the override
+     * limit now as a sub-option of it"): ORIGINAL / CUSTOM; with CUSTOM, one
+     * level deeper, the number (this row before, 6 .. 32, its help text kept)
+     * and OVERRIDE RACE LIMITS (the row under it before, at this depth).
+     * PC (2026-12-03): CUSTOM (EXTENDED), 2 - 99 - its line added to the
+     * help text, the rest as it was */
+    {2, N_("CARS IN A RACE"), N_("ORIGINAL: THE GAME'S OWN (6; RALLY 2, WET COURSES 4).\nCUSTOM: YOUR OWN NUMBER OF CARS, 2 - 32.\nCUSTOM (EXTENDED): YOUR OWN NUMBER OF CARS, 2 - 99.\nFROM THE NEXT RACE ENTERED."),
+     settings::kRaceCarsModeCount, race_cars_mode_get, race_cars_mode_set, race_cars_mode_value},
+    {3, N_("NUMBER OF CARS"), N_("THE AMOUNT OF CARS IN A RACE.\n IF A RACE HAS A LIMIT, IT WILL NEED TO BE OVERRIDDEN WITH THE SETTING BELOW."),
      0, nullptr, nullptr, nullptr, race_cars_text, race_cars_step, race_cars_edges},
-    {2, N_("  OVERRIDE RACE LIMITS"), N_("RALLY AND WET COURSES CAN HAVE MORE CARS TOO."),
+    {3, N_("OVERRIDE RACE LIMITS"), N_("RALLY AND WET COURSES CAN HAVE MORE CARS TOO."),
      2, race_cars_override_get, race_cars_override_set, on_off_value},
+    /* PC (2026-12-03, ROADMAP 117, user: "an option to prioritize car variety in races"; game/app/pc_car_variety.h) */
+    {2, N_("PRIORITIZE CAR VARIETY"), N_("OPPONENTS ARE PICKED FOR VARIETY: CARS NOT IN THE RACE YET FIRST\n(YOUR CAR COUNTS), THEN COLORS NOT USED YET, THEN AS FEW REPEATS\nAS POSSIBLE. AN EVENT'S FIXED COLORS STAY.\nFROM THE NEXT RACE ENTERED."),
+     2, car_variety_get, car_variety_set, on_off_value},
+    /* PC (2026-11-30, user: 'Launcher and F2: Game > Extras > "Bots in 2-Player Battle"'; game/app/pc_split_battle.h) */
+    {2, N_("BOTS IN 2-PLAYER BATTLE"), N_("COMPUTER CARS JOIN THE ARCADE'S 2-PLAYER BATTLE.\nTHE FIELD IS AN ARCADE RACE'S: 6 CARS, OR CARS IN A RACE'S NUMBER.\nFROM THE NEXT BATTLE ENTERED."),
+     2, split_bots_get, split_bots_set, on_off_value},
+    /* PC (2026-11-29, user: "add a setting to always allow qualify: "ALLOW QUALIFY" (Original, Always)") */
+    {2, N_("ALLOW QUALIFY"), N_("ORIGINAL: NO QUALIFY ON DIRT COURSES, AS THE GAME HAS IT.\nALWAYS: QUALIFY ON EVERY COURSE.\nA COURSE WITHOUT A PIT LANE STARTS YOU AT THE START LINE."),
+     settings::kAllowQualifyCount, allow_qualify_get, allow_qualify_set, allow_qualify_value},
     /* PC (2026-11-08): the rev cut behavior (settings::RevCut) */
     {2, N_("REV CUT BEHAVIOR"), N_("ORIGINAL: THE FUEL IS CUT AT THE REDLINE UNTIL THE REVS DROP 500 RPM.\nREALISTIC: A SHORT CUT OF A TIME, SHORTER THE HIGHER THE REVS.\nFROM THE NEXT RACE ENTERED."),
      settings::kRevCutCount, rev_cut_get, rev_cut_set, rev_cut_value},
@@ -1542,13 +2082,33 @@ const Item kItems[] = {
     /* PC (2026-11-09): with the clutch mode (settings::h_shifter) */
     {3, N_("H-SHIFTER"), N_("THE GEARS FROM YOUR H-SHIFTER'S GATES (THE LAUNCHER: CONTROLS,\nH-SHIFTER 1 / 2); NEUTRAL FREES THE CLUTCH. A GEAR TAKEN WITHOUT\nTHE CLUTCH PAST 85% GRINDS.\nFROM THE NEXT RACE ENTERED."),
      2, hshift_get, hshift_set, on_off_value},
-    {2, N_("CAR MULTIPLIERS"), N_("THE CARS' TIRE WEAR, POWER AND GRIP."), kCategory},
+    /* PC (2026-12-10, ROADMAP 152, user: "add rubberbanding modifiers in the
+     * Game > Car Modifiers category"): CAR MULTIPLIERS renamed, its help
+     * added to; the downforce offsets and the rubberbanding after the grip */
+    {2, N_("CAR MODIFIERS"), N_("THE CARS' TIRE WEAR, POWER AND GRIP.\nTHEIR DOWNFORCE. THE RUBBERBANDING."), kCategory},
     {3, N_("TIRE WEAR (PLAYER)"), N_("HOW FAST THE TIRES WEAR, WHERE THE RACE HAS TIRE WEAR.\n0%: NO WEAR. ENTER: 100%."), CAR_TUNE(tireWear, false)},
     {3, N_("TIRE WEAR (ENEMIES)"), N_("HOW FAST THE TIRES WEAR, WHERE THE RACE HAS TIRE WEAR.\n0%: NO WEAR. ENTER: 100%."), CAR_TUNE(tireWear, true)},
     {3, N_("POWER (PLAYER)"), N_("THE ENGINE'S POWER AT EVERY RPM. ENTER: 100%."), CAR_TUNE(power, false)},
     {3, N_("POWER (ENEMIES)"), N_("THE ENGINE'S POWER AT EVERY RPM. ENTER: 100%."), CAR_TUNE(power, true)},
     {3, N_("GRIP (PLAYER)"), N_("THE TIRES' GRIP. ENTER: 100%."), CAR_TUNE(grip, false)},
     {3, N_("GRIP (ENEMIES)"), N_("THE TIRES' GRIP; THE COMPUTER DRIVES THE CORNERS\nAT THE GRIP IT HAS. ENTER: 100%."), CAR_TUNE(grip, true)},
+    {3, N_("DOWNFORCE (PLAYER)"), N_("ADDED TO THE CAR'S FRONT AND REAR DOWNFORCE (THE CAR SETTINGS' VALUES:\nMOST ROAD CARS 0.12 - 0.60, FIXED; RACING CARS UP TO 1.00 / 1.50).\nNEVER BELOW 0.00. MORE DOWNFORCE, MORE DRAG. ENTER: 0.00.\nFROM THE NEXT RACE ENTERED."),
+     DOWNFORCE(false)},
+    {3, N_("DOWNFORCE (ENEMIES)"), N_("THE SAME FOR THE COMPUTER'S CARS; THEY DRIVE THE CORNERS\nAT THE DOWNFORCE THEY HAVE. ENTER: 0.00. FROM THE NEXT RACE ENTERED."),
+     DOWNFORCE(true)},
+    /* PC (2026-12-12, ROADMAP 157, user: "change the rubberbanding settings
+     * from % modifiers to direct value overrides. Main Rubberbanding setting
+     * should also be changed to: Off, Default, Custom"): OFF / DEFAULT /
+     * CUSTOM, the three values (the EVENT database's own) under CUSTOM */
+    {3, N_("RUBBERBANDING"), N_("THE CARS AHEAD OF YOU ARE SLOWED AND THE CARS BEHIND SPED UP.\nDEFAULT: BY EACH RACE'S OWN AMOUNTS (THE EVENT DATABASE: BOOST, SLOW,\nTIME SCALE). CUSTOM: BY THE AMOUNTS BELOW IN EVERY RACE THAT HAS IT.\nOFF: NONE OF IT, EVERY CAR AT ITS OWN PACE. FROM THE NEXT RACE ENTERED."),
+     settings::kRubberbandModeCount, rubberband_get, rubberband_set, rubberband_mode_value, nullptr, nullptr, nullptr,
+     -1, nullptr, rubber_custom},
+    {4, N_("BOOST"), N_("THE CARS BEHIND YOU ARE SPED UP BY UP TO THIS % - THE EVENT DATABASE'S\nSLOW ENEMY BOOST MAX (THE GAME'S RACES: 0 - 20, MOSTLY 10). MORE THE\nFURTHER BEHIND, BY THE RACE'S DISTANCES (NONE: FROM 40 M, FULL AT 100 M).\n0: NONE. ENTER: 10."),
+     RUBBER(boost)},
+    {4, N_("SLOW"), N_("THE CARS AHEAD OF YOU ARE SLOWED BY UP TO THIS % - THE EVENT DATABASE'S\nFAST ENEMY RESTRAIN MAX (THE GAME'S RACES: 0 - 30, MOSTLY 20). MORE THE\nFURTHER AHEAD, BY THE RACE'S DISTANCES (NONE: FROM 40 M, FULL AT 100 M).\n0: NONE. ENTER: 20."),
+     RUBBER(slow)},
+    {4, N_("TIME SCALE"), N_("THE OTHER CARS' PACE - THE EVENT DATABASE'S ENEMY DT MASTER VOLUME:\n100 THE NORMAL PACE (EVERY RACE OF THE GAME HAS 100). 10 - 200.\nENTER: 100."),
+     RUBBER(timeScale)},
     {2, N_("SURFACE GRIP"), N_("THE TIRES' GRIP ON EACH SURFACE (X THE TIRE'S GRIP; 0.01 .. 10.00).\nTHE GAME'S: ROAD 1.00, GRASS / SAND / GRAVEL 0.60, DIRT 0.80.\nEVERY CAR. FROM THE NEXT RACE ENTERED."), kCategory},
     {3, N_("TARMAC"), kSurfaceHelp[0], SURFACE(0, grip)},
     {3, N_("KERBS"), kSurfaceHelp[1], SURFACE(1, grip)},
@@ -1575,6 +2135,74 @@ const Item kItems[] = {
     {3, N_("WET TARMAC"), kSurfaceHelp[9], SURFACE(9, resistance)},
     {3, N_("WET KERBS"), kSurfaceHelp[10], SURFACE(10, resistance)},
     {3, N_("WET HT"), kSurfaceHelp[11], SURFACE(11, resistance)},
+    /* PC (2026-11-30, ROADMAP 111): the progress eraser (progress_text above) */
+    {1, N_("PROGRESS"), kProgressHelp, kCategory},
+    {2, N_("ARCADE"), kProgressArcadeHelp, kCategory},
+    PROGRESS_ROW(progress::kArcade, progress::kWhole, N_("ALL OF THEM"), kProgressArcadeHelp),
+    PROGRESS_ROW(progress::kArcade, 0, N_("EASY"), kProgressArcadeHelp),
+    PROGRESS_ROW(progress::kArcade, 1, N_("NORMAL"), kProgressArcadeHelp),
+    PROGRESS_ROW(progress::kArcade, 2, N_("HARD"), kProgressArcadeHelp),
+    PROGRESS_ROW(progress::kArcade, 3, N_("PROFESSIONAL"), kProgressArcadeHelp),
+    {2, N_("TIME TRIAL"), kProgressTimeTrialHelp, kCategory},
+    PROGRESS_ROW(progress::kTimeTrial, progress::kWhole, N_("ALL OF THEM"), kProgressTimeTrialHelp),
+    PROGRESS_SLOTS8(progress::kTimeTrial, 0, kProgressTimeTrialHelp),
+    PROGRESS_SLOT(progress::kTimeTrial, 8, kProgressTimeTrialHelp),
+    PROGRESS_SLOT(progress::kTimeTrial, 9, kProgressTimeTrialHelp),
+    {2, N_("LICENSES"), kProgressLicenseHelp, kCategory},
+    PROGRESS_ROW(progress::kLicenses, progress::kWhole, N_("ALL OF THEM"), kProgressLicenseHelp),
+    PROGRESS_ROW(progress::kLicenses, 0, N_("LICENSE B"), kProgressLicenseHelp),
+    PROGRESS_ROW(progress::kLicenses, 1, N_("LICENSE A"), kProgressLicenseHelp),
+    PROGRESS_ROW(progress::kLicenses, 2, N_("LICENSE IB"), kProgressLicenseHelp),
+    PROGRESS_ROW(progress::kLicenses, 3, N_("LICENSE IA"), kProgressLicenseHelp),
+    PROGRESS_ROW(progress::kLicenses, 4, N_("LICENSE S"), kProgressLicenseHelp),
+    PROGRESS_ROW(progress::kLicenses, 5, N_("LICENSE R"), kProgressLicenseHelp),
+    {2, N_("BEGINNER LEAGUE"), kProgressLeagueHelp, kCategory},
+    PROGRESS_ROW(progress::kBeginner, progress::kWhole, N_("ALL OF THEM"), kProgressLeagueHelp),
+    PROGRESS_SLOTS32(progress::kBeginner, kProgressLeagueHelp),
+    {2, N_("AMATEUR LEAGUE"), kProgressLeagueHelp, kCategory},
+    PROGRESS_ROW(progress::kAmateur, progress::kWhole, N_("ALL OF THEM"), kProgressLeagueHelp),
+    PROGRESS_SLOTS32(progress::kAmateur, kProgressLeagueHelp),
+    {2, N_("PROFESSIONAL LEAGUE"), kProgressLeagueHelp, kCategory},
+    PROGRESS_ROW(progress::kProfessional, progress::kWhole, N_("ALL OF THEM"), kProgressLeagueHelp),
+    PROGRESS_SLOTS32(progress::kProfessional, kProgressLeagueHelp),
+    {2, N_("RALLY EVENTS"), kProgressLeagueHelp, kCategory},
+    PROGRESS_ROW(progress::kRally, progress::kWhole, N_("ALL OF THEM"), kProgressLeagueHelp),
+    PROGRESS_SLOTS8(progress::kRally, 0, kProgressLeagueHelp),
+    PROGRESS_SLOTS8(progress::kRally, 8, kProgressLeagueHelp),
+    {2, N_("ENDURANCE RACES"), kProgressLeagueHelp, kCategory},
+    PROGRESS_ROW(progress::kEndurance, progress::kWhole, N_("ALL OF THEM"), kProgressLeagueHelp),
+    PROGRESS_SLOTS8(progress::kEndurance, 0, kProgressLeagueHelp),
+    PROGRESS_SLOTS8(progress::kEndurance, 8, kProgressLeagueHelp),
+    {2, N_("FREE RUN"), kProgressFreeRunHelp, kCategory},
+    PROGRESS_ROW(progress::kFreeRun, progress::kWhole, N_("ALL OF THEM"), kProgressFreeRunHelp),
+    PROGRESS_SLOTS32(progress::kFreeRun, kProgressFreeRunHelp),
+    PROGRESS_SLOTS8(progress::kFreeRun, 32, kProgressFreeRunHelp),
+    PROGRESS_SLOTS8(progress::kFreeRun, 40, kProgressFreeRunHelp),
+    {2, N_("MACHINE TEST"), kProgressMachineTestHelp, kCategory},
+    PROGRESS_ROW(progress::kMachineTest, progress::kWhole, N_("ALL OF THEM"), kProgressMachineTestHelp),
+    PROGRESS_ROW(progress::kMachineTest, 0, "0-400 M", kProgressMachineTestHelp),
+    PROGRESS_ROW(progress::kMachineTest, 1, "0-1000 M", kProgressMachineTestHelp),
+    PROGRESS_ROW(progress::kMachineTest, 2, N_("MAX SPEED"), kProgressMachineTestHelp),
+    PROGRESS_ROW_AT(2, progress::kEverything, progress::kWhole, N_("ALL PROGRESS"), kProgressAllHelp),
+    /* PC (2026-11-30, ROADMAP 112): the save state system (quick_save_text ..
+     * above) */
+    {0, N_("GAME STATE"), kStateHelp, kCategory},
+    {1, N_("QUICK SAVE / RESUME"), kQuickHelp, kCategory},
+    STATE_ROW(N_("QUICK SAVE"), kQuickSaveHelp, (quick_save_text<game_state::kQuickSave, kStateQuickSave>),
+              (quick_save_step<game_state::kQuickSave, kStateQuickSave>)),
+    STATE_ROW(N_("SAVE AND QUIT"), kSaveQuitHelp, (quick_save_text<game_state::kSaveAndQuit, kStateSaveQuit>),
+              (quick_save_step<game_state::kSaveAndQuit, kStateSaveQuit>)),
+    {2, N_("RESUME"), kResumeHelp, 0, nullptr, nullptr, nullptr, resume_text, resume_step, no_edges, -1, nullptr,
+     resume_nest},
+    {3, N_("SAVED ON"), kResumeTimeHelp, 0, nullptr, nullptr, nullptr, resume_time_text, no_step, no_edges},
+    STATE_ROW(N_("DELETE QUICK SAVE"), kQuickDeleteHelp, quick_delete_text, quick_delete_step),
+    {1, N_("RACE REWIND"), kRewindHelp, kCategory},
+    {2, N_("REWIND"), kRewindRowHelp, 0, nullptr, nullptr, nullptr, rewind_text, rewind_step, rewind_edges},
+    /* (the hotkeys' keys after the labels: RewindSave F8, RewindLoad F9) */
+    {2, N_("SAVE POINT"), kPointHelp, 0, nullptr, nullptr, nullptr, point_text<game_state::kSavePoint>,
+     point_step<game_state::kSavePoint>, no_edges, input_map::kHotRewindSave},
+    {2, N_("BACK TO SAVE POINT"), kBackHelp, 0, nullptr, nullptr, nullptr, point_text<game_state::kBackToPoint>,
+     point_step<game_state::kBackToPoint>, no_edges, input_map::kHotRewindLoad},
     /* PC (2026-11-14): the challenge modes (user: "F2 menu: A new Challenge modes category") */
     {0, N_("CHALLENGE MODES"), N_("ADDITIONAL GAME RULES"), kCategory},
     {1, N_("MONEY DECAY"), N_("EACH DAY PASSED TAKES CREDITS: DAYS 2-9 (DAY - 1) X 50,\nFROM DAY 10 (DAY - 9) X 500, AT MOST 200,000 A DAY.\nA LICENSE EARNED PAUSES DECAY FOR 10 DAYS (DOES NOT STACK).\nFROM THE NEXT DAY PASSED."),
@@ -1590,7 +2218,7 @@ const Item kItems[] = {
     {1, N_("SLOT 2"), kCardHelp, 0, nullptr, nullptr, nullptr, card_text<1>, card_step<1>, card_edges<1>},
     {0, N_("CONTROLS"),N_("EACH PLAYER'S DEVICE AND DEAD ZONES.\nTHE MAPPINGS: THE LAUNCHER'S CONTROLS TAB."), kCategory},
     {1, N_("PLAYER 1"), N_("PLAYER 1'S DEVICE, CONTROLLER AND WHEEL."), kCategory},
-    {2, N_("DEVICE"), kDeviceHelp, 2, device_get<0>, device_set<0>, device_value},
+    {2, N_("DEVICE"), kDeviceHelp, 3, device_get<0>, device_set<0>, device_value},
     {2, N_("CONTROLLER"), N_("PLAYER 1'S CONTROLLER (PORT 1)."), kCategory},
     {3, N_("LEFT STICK DEAD ZONE"), kStickHelp, DEADZONE(input_map::kController1, 0)},
     {3, N_("RIGHT STICK DEAD ZONE"), kStickHelp, DEADZONE(input_map::kController1, 1)},
@@ -1612,7 +2240,7 @@ const Item kItems[] = {
     /* PC (2026-11-22) */
     {3, N_("FORCE FEEDBACK LOSS WORKAROUND"), kFfbLossHelp, 2, ffb_loss_get<0>, ffb_loss_set<0>, on_off_value},
     {1, N_("PLAYER 2"), N_("PLAYER 2'S DEVICE, CONTROLLER AND WHEEL."), kCategory},
-    {2, N_("DEVICE"), kDeviceHelp, 2, device_get<1>, device_set<1>, device_value},
+    {2, N_("DEVICE"), kDeviceHelp, 3, device_get<1>, device_set<1>, device_value},
     {2, N_("CONTROLLER"), N_("PLAYER 2'S CONTROLLER (PORT 2)."), kCategory},
     {3, N_("LEFT STICK DEAD ZONE"), kStickHelp, DEADZONE(input_map::kController2, 0)},
     {3, N_("RIGHT STICK DEAD ZONE"), kStickHelp, DEADZONE(input_map::kController2, 1)},
@@ -1670,29 +2298,51 @@ constexpr int kItemCount = (int)(sizeof(kItems) / sizeof(kItems[0]));
 #undef VOLUME
 #undef COURSE_SCALE
 #undef CAR_TUNE
+#undef DOWNFORCE
+#undef RUBBER
 #undef SURFACE
 #undef HUD_COLOR
 #undef HUD_CHANNEL
+#undef PROGRESS_ROW_AT
+#undef STATE_ROW
+#undef PROGRESS_ROW
+#undef PROGRESS_SLOT
+#undef PROGRESS_SLOTS8
+#undef PROGRESS_SLOTS32
 
 /* ---- the tree -------------------------------------------------------- */
 
 /* The categories open (all closed at first; kept while the game runs). */
 bool g_open[kItemCount];
 
-/* The category item i is in (-1 at the top level). */
+/* The category item i is in (-1 at the top level).  PC (2026-11-30): found
+ * once for every item (the list grew with GAME > PROGRESS's rows: each
+ * frame's walk back to the parents was quadratic). */
 int parent(int i)
 {
-    for (int j = i - 1; j >= 0; j--)
-        if (kItems[j].depth < kItems[i].depth)
-            return j;
-    return -1;
+    static int parents[kItemCount];
+    static bool found = false;
+    if (!found) {
+        for (int k = 0; k < kItemCount; k++) {
+            parents[k] = -1;
+            for (int j = k - 1; j >= 0; j--)
+                if (kItems[j].depth < kItems[k].depth) {
+                    parents[k] = j;
+                    break;
+                }
+        }
+        found = true;
+    }
+    return i >= 0 && i < kItemCount ? parents[i] : -1;
 }
 
 /* Every category above item i is open, and every setting above it (an
  * on / off with the items one level deeper nested in it: COURSE FORCER >
- * COURSE) is on. */
+ * COURSE) is on.  PC (2026-11-30): and the item itself shown (Item::shown). */
 bool visible(int i)
 {
+    if (kItems[i].shown != nullptr && kItems[i].shown() == 0)
+        return false;
     for (int p = parent(i); p >= 0; p = parent(p)) {
         const Item &it = kItems[p];
         if (it.count == kCategory ? !g_open[p]
@@ -1783,7 +2433,12 @@ enum : uint16_t {
     PAD_UP = 1u << 4, PAD_RIGHT = 1u << 5, PAD_DOWN = 1u << 6, PAD_LEFT = 1u << 7,
     PAD_CIRCLE = 1u << 13, PAD_CROSS = 1u << 14
 };
-uint16_t g_padPrev[2];
+/* PC (2026-11-29, user: "Wheel devices need to be able to navigate the F2 /
+ * Esc menu"): four of them - the controllers of ports 1 / 2, then Wheel 1 /
+ * 2 (wheel::menu_buttons: the wheel's mapped D-pad, Cross and Circle as the
+ * same bits), each whatever its player's DEVICE says */
+constexpr int kPadSources = 4;
+uint16_t g_padPrev[kPadSources];
 bool g_padSync = true;                          /* the next read only takes the buttons down (just opened) */
 uint16_t g_repeatButton;                        /* the D-pad direction held */
 ULONGLONG g_repeatAt;
@@ -1797,9 +2452,15 @@ constexpr ULONGLONG kRepeatMs = 66;
 void poll_pads()
 {
     uint16_t now = 0;
-    for (int port = 0; port < 2; port++) {
-        gamepad::State st;
-        const uint16_t b = gamepad::read(port, &st) ? st.buttons : 0;
+    for (int port = 0; port < kPadSources; port++) {
+        uint16_t b = 0;
+        if (port < 2) {
+            gamepad::State st;
+            b = gamepad::read(port, &st) ? st.buttons : 0;
+        } else {
+            unsigned w;                         /* PC (2026-11-29): a wheel's */
+            b = wheel::menu_buttons(port - 2, &w) ? (uint16_t)w : 0;
+        }
         if (g_padSync) {
             g_padPrev[port] = b;
             continue;
@@ -2099,6 +2760,14 @@ void hide()
 bool shown()
 {
     return g_shown.load(std::memory_order_relaxed);
+}
+
+void test_selection(char *label, size_t labelSize, char *value, size_t valueSize)
+{
+    std::lock_guard<std::mutex> l(g_lock);
+    const Item &it = kItems[g_sel];
+    snprintf(label, labelSize, "%s", it.labelNow != nullptr ? it.labelNow() : tr(it.label));
+    item_value(it, value, valueSize);
 }
 
 void key(int vk, bool repeat)

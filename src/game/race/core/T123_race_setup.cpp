@@ -23,11 +23,14 @@
 #include "game/app/pc_car_tuning.h"                   /* PC: pc_car_tuning_bind */
 #include "game/app/pc_rev_cut.h"                      /* PC (2026-11-08): pc_rev_cut_bind */
 #include "game/app/pc_shift.h"                        /* PC (2026-11-08): pc_shift_bind */
+#include "game/app/pc_tyre_wear.h"                    /* PC (2026-11-28): pc_tyre_wear_bind */
 #include "game/app/pc_race_cars.h"                    /* PC: pc_race_cars (the cars of a race) */
+#include "game/app/pc_split_battle.h"                 /* PC (2026-11-30): pc_split_bots_cars (the 2-player battle's computer cars) */
 #include "game/race/core/T152_race_gtmode_information.h"  /* PC: RaceGTmodeInformation */
 #include "game/race/modes/T133_race_single_player.h"  /* PC: RaceSinglePlayerInformation */
 #include "game/race/modes/T135_race_arcade_demo.h"    /* PC: RaceArcadeDemoInformation */
 #include "game/race/modes/T151_race_championship.h"   /* PC: RaceChampionshipInformation (pcChosenCars) */
+#include "game/race/modes/race_coop.h"                /* PC (2026-12-01, ROADMAP 113): race_coop_cars */
 
 /* The race object pool (.data 0x002B3BF0, 0x18 bytes: a public object with a
  * constructor, zero in the file).  egcs generates its static initialiser
@@ -73,10 +76,17 @@ RaceOrganization *race_organization_create(RaceInformation *info)
     int n = info->getEntryCount();
     /* PC: a race with opponents (the GT mode's, the arcade's: not the
      * attract mode's demos) runs [Game] RaceCars' cars when it would run 6
-     * (or fewer, with RaceCarsOverride; game/app/pc_race_cars.h) */
+     * (or fewer: up to its own count, past it with RaceCarsOverride;
+     * RaceCarsMode=custom; game/app/pc_race_cars.h) */
+    /* PC (2026-11-30, user: "Previews ignore force car count"): the GT
+     * mode's preview of a race is a demo by its class, but shows the race
+     * as entering it gives it (pc_race_is_preview, pc_course_pick.h) */
     if ((dynamic_cast<RaceGTmodeInformation *>(info) != NULL ||
          dynamic_cast<RaceSinglePlayerInformation *>(info) != NULL) &&
-        dynamic_cast<RaceArcadeDemoInformation *>(info) == NULL) {
+        (dynamic_cast<RaceArcadeDemoInformation *>(info) == NULL || pc_race_is_preview(info))) {
+        /* PC (2026-12-03, user: "let NumEntries raise the count as well as
+         * lower it"): the event's own count past GT3's 6 (pc_event_cars) */
+        n = pc_event_cars(info, n);
         const int own = n;
         RaceChampionshipInformation *champ = dynamic_cast<RaceChampionshipInformation *>(info);
         const int chosen = champ != NULL ? champ->pcChosenCars() : 0;
@@ -84,6 +94,14 @@ RaceOrganization *race_organization_create(RaceInformation *info)
         if (n != own)
             printf("PC: race cars: %d (the race's own %d%s)\n", n, own, chosen > 0 ? "; the championship's" : "");
     }
+    /* PC (2026-11-30, user: "Splitscreen with bots"): the 2-player battle
+     * with computer cars - its two entries and theirs (game/app/pc_split_
+     * battle.h; any other information: n) */
+    n = pc_split_bots_cars(info, n);
+    /* PC (2026-12-01, ROADMAP 113 phase 4): a co-op race - player 2 in a
+     * computer car's place, added to a race of 2 (game/race/modes/
+     * race_coop.h; any other information: n) */
+    n = race_coop_cars(info, n);
     for (int i = 0; i < n; i++) {           /* (loop.c reverses it: bnel at the bottom) */
         RaceEntryCar *car = entries->createEntry();
         if (org->entries->addEntry(car) != -1)
@@ -96,6 +114,8 @@ RaceOrganization *race_organization_create(RaceInformation *info)
     pc_car_tuning_bind(org, info);          /* PC: the car multipliers (a saved race's: T149) */
     pc_rev_cut_bind(org, info);             /* PC (2026-11-08): the rev limiter (a saved race's: T149) */
     pc_shift_bind(org, info);               /* PC (2026-11-08): the gear shifts (a saved race's: T149) */
+    pc_tyre_wear_bind(org);                 /* PC (2026-11-28): the tyre wear GT3's (a race saved before: T149) */
+    pc_split_battle_bind(org);              /* PC (2026-11-30): no saved 2-player battle's start / end (one loaded: T149) */
     info->setupOrganization(org);
     org->updateColorIndices();              /* F_0017A900 */
     return org;

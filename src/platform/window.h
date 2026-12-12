@@ -25,6 +25,13 @@ typedef HWND__ *HWND;
 namespace window {
 
 bool create(const char *title);
+/* PC (2026-12-05, ROADMAP 121): the window of a run that shows nothing (the
+ * launcher's car picture maker, src/main/car_picture_run.cpp) - in place of
+ * create: a window that is never shown, its client area w x h (the frames'
+ * size at 100 %), the mode windowed.  No keys, no mouse, no hotkeys, no
+ * screen windows; closing it ends run_message_loop as the game window's
+ * does. */
+bool create_hidden(int w, int h);
 HWND handle();
 /* Runs the message loop until the window closes; returns the exit code. */
 int  run_message_loop();

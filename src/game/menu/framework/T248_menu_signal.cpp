@@ -55,3 +55,10 @@ int menu_signal_poll(void)
     }
     return 1;
 }
+
+/* PC (2026-11-30, ROADMAP 113): the flag itself - each co-op player's menu
+ * has its own (game/app/pc_coop_menus.cpp swaps it). */
+int *pc_menu_signal_word(void)
+{
+    return &g_0035324C;
+}

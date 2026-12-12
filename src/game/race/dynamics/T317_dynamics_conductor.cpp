@@ -19,9 +19,14 @@
 #include "game/app/pc_course_scale.h"       /* PC: the course scale's lap remap */
 #include "game/app/pc_course_pick.h"        /* PC: pc_race_laps */
 #include "game/app/pc_race_cars.h"          /* PC: pc_grid_start (the grid past the course's places) */
+#include "game/app/pc_split_battle.h"       /* PC (2026-11-30): pc_split_side_start (the 2-player battle's start) */
+#include "game/app/pc_param_editor.h"       /* PC (2026-11-30): the live ParamDB editor's pokes (pcRespec) */
+#include "game/app/pc_progress.h"           /* PC (2026-11-30): the progress eraser's frame (a race's) */
+#include "game/car/physics/T343_gear_select.h"      /* PC (2026-11-30): car_set_gear (pcRespec) */
 #include "game/app/pc_car_tuning.h"         /* PC: pc_car_tuning (its race cache filled before the threads) */
 #include "game/race/dynamics/pc_physics_threads.h"  /* PC: the cars' own steps on worker threads */
 #include "game/race/dynamics/pc_replay_sync.h"      /* PC: [Debug] ReplaySync */
+#include "game/race/modes/race_solitaire_coop.h"    /* PC (2026-12-11): race_solitaire_coop_start (the co-op machine test) */
 // DATA_START 0x0033DB28
 
 // FUNC 0x001F2A10 DynamicsConductor::DynamicsConductor
@@ -525,12 +530,15 @@ void DynamicsConductor::initialize(int newMode)
     mode = newMode;
     course = o->course;
     updateCourseKind();
+    pc_param_editor_race_begin(this);       /* PC (2026-11-30): the cars take the car database as it is now */
     finishTimer = 0;
     pairs.setOwner(this);
     lines_init(&lines, course);
     /* PC (2026-11-07): the course mode forcer's lines on this course, logged */
     pc_race_mode_course(o, course->data->runway->unk_1C, getLapLength());
     virtual_20(1);
+    int pcLapZero = 0;                      /* PC (2026-12-03): made places moved to lap 0, below */
+    pc_grid_begin();                        /* PC (2026-12-04): this race's grid (pc_grid_start) */
     for (i = 0; i < carCount; i++) {
         RaceEntryCar *e = o->entries->cars[i];
         CarEquipments *equip = &e->info;
@@ -554,14 +562,49 @@ void DynamicsConductor::initialize(int newMode)
          * retail read the record (grid.q = getGridPosition(e->order): x,
          * -z, y) and record 0's heading */
         (void)grid;
-        pc_grid_start(this, o->course, e->order, pos, &rot[2]);
+        /* PC (2026-12-04, user: "Mid-field bridge: One car gets mis-placed
+         * on the bridge above instead of the road undeath it"): a made
+         * place's road (its runway sector) for DynCar_initialize's query,
+         * which without one (retail's -1) puts the car on the highest road
+         * there - Mid-Field's bridge over the straight a 99-car grid reaches;
+         * -1 for the course's own places, as retail */
+        int pcSector = -1;
+        const int pcBehind = pc_grid_start(this, o->course, e->order, pos, &rot[2], &pcSector);
+        /* PC (2026-11-30, user: "place both players at the same position
+         * side-by-side.  Player 1 gets placed beside player 2"): the 2-player
+         * battle's START SIDE BY SIDE (game/app/pc_split_battle.h; nothing
+         * for another race or car) */
+        const f32 pcGridX = pos[0], pcGridY = pos[1];
+        pc_split_side_start(this, o, i, pos, &rot[2]);
+        /* PC (2026-12-11, ROADMAP 155, user: "Machine test: Player 2 should
+         * be offset side by side"): the co-op machine test's player 2 beside
+         * player 1 (GT3: both at grid place 0; game/race/modes/
+         * race_solitaire_coop.h) */
+        race_solitaire_coop_start(this, o, i, pos, &rot[2]);
+        if (pos[0] != pcGridX || pos[1] != pcGridY)
+            pcSector = -1;                  /* (moved: the query as before) */
         startType = START_GRID;
         startArg = 0;
         speedKmh = 0;
         getSpecialStart(i, &startType, &startArg, &speedKmh);
-        DynCar_initialize(getCar(i), &spec, -1, driver, transMode, noController, i, startType,
+        DynCar_initialize(getCar(i), &spec, pcSector, driver, transMode, noController, i, startType,
                           pos[0], pos[1], pos[2], rot[2], startArg, speedKmh, &e->condition);
         car = getCar(i);
+        /* PC (2026-12-03): a grid place made behind the line (pc_grid_start)
+         * before the lap's last checkpoint - DynCar_initialize's lap 1 there
+         * (a place inside the lap: retail's grids are all past that
+         * checkpoint) counted the start line's first crossing as a finished
+         * lap, and the back of a 99-car grid finished a lap early; lap 0 and
+         * gate 0, as DynCar_initialize's start behind the line.  Both starts
+         * at the grid place: START_GRID and the rolling start's
+         * START_GRID_ROLLING (user, 2026-12-03: "isn't working for
+         * endurances" - their start has no countdown, and the player's car,
+         * last on the grid, has that start) */
+        if (pcBehind && (startType == START_GRID || startType == START_GRID_ROLLING) && car->st.lap != 0) {
+            car->st.gate = 0;
+            car->st.lap = 0;
+            pcLapZero++;
+        }
         car->gearWhineOn = (equip->getGearPart() != 0x13);  /* not the normal gearbox */
         /* Lupo 2: the Dualnote's and the electric box's whine too (L2
          * 0x001F15C0..0x001F15EC) */
@@ -572,8 +615,87 @@ void DynamicsConductor::initialize(int newMode)
         car_save_prev(getCar(i));
         car_view_update(getCar(i));
     }
+    if (pcLapZero != 0)
+        printf("PC: grid: %d made place(s) before the lap's last checkpoint start on lap 0 (behind the line)\n",
+               pcLapZero);
     virtual_21(1);
     pc_replay_sync_begin(this);             /* PC: the race kept, its replay checked */
+}
+
+/* PC (2026-11-30, ROADMAP 109, no original; user: "The values that users can
+ * edit are live pokes, meaning changing the value is effective instantly"):
+ * the live ParamDB editor poked the car database (game/app/pc_param_editor.h)
+ * after this race's cars were built from it: each car's CarDynamics is built
+ * again as initialize / DynCar_initialize built it - the entry's CarEquipments
+ * through SetupCarSpec (its parts' records as they are now, the player's
+ * settings as they were), the entry's driving aids, the race's surface grips,
+ * CarDynamics_init with the car's driver and condition - over the car as it
+ * runs: its place, speeds, lap, wear and control are not touched.  What the
+ * state holds of the old parameters follows them: a gear the new gearbox does
+ * not have becomes its top gear, the steering lock's limits, the differentials'
+ * and the centre's lock states when their kinds changed, and the computer
+ * driver's parameters when the drive class did (its downforce share always).
+ * From update, before the cars' steps (the game's thread; the worker threads
+ * of GT3PC_PHYSICS_THREADS are idle then). */
+void DynamicsConductor::pcRespec()
+{
+    RaceOrganization *o = org;
+    int i;
+
+    if (o == NULL || o->entries == NULL)
+        return;
+    for (i = 0; i < carCount; i++) {
+        RaceEntryCar *e = o->entries->cars[i];
+        RaceCarState *car = getCar(i);
+        CarDynamics *p = &car->params;
+        DynCarState *st = &car->st;
+        CarSpec spec;
+        int tyreFlag, transMode, driver, noController;
+        int oldClass, oldDrive, oldDiff[2];
+        f32 oldLock;
+        int k;
+
+        if (e == NULL)
+            continue;
+        oldClass = p->driveClass;
+        oldDrive = p->gear.driveType;
+        oldDiff[0] = p->gear.diffType[0];
+        oldDiff[1] = p->gear.diffType[1];
+        oldLock = p->steerLock;
+        getEachEntrantInfo_(i, &tyreFlag, &transMode, &driver, &noController);
+        SetupCarSpec(&spec, &e->info, tyreFlag, getCourseKind(), 0, "DynamicsConductor::pcRespec()");
+        if (e->assistAsm == 0)
+            spec.ascFlags = 0;
+        if (e->assistTcs == 0)
+            spec.tcsThrottle = 0;
+        /* on a cleared block, as initialize's car_init leaves it: GT3 takes
+         * a tyre's grip at rest (TyreData.grip, T284) from the block's
+         * weights before it has set them - 0 at a race's start, and so here
+         * (over the car's own old weights it came out some percent lower:
+         * not the car a race's start gives) */
+        memset((void *)p, 0, sizeof(CarDynamics));
+        pc_surface_build_begin(o);
+        CarDynamics_init(p, &spec, st->driver, NULL, &rules, &st->condition);
+        pc_surface_build_end();
+        if (p->driveClass != oldClass) {
+            ai_load_params(&car->ai, p->driveClass, getCourseKind());
+            if (st->driver != 0)
+                ai_apply_rules(&car->ai, p->driveClass);
+        }
+        ai_set_downforce(&car->ai, p);
+        if (st->gear > p->gear.gearCount)
+            car_set_gear(st, p->gear.gearCount);
+        if (p->steerLock != oldLock) {
+            st->steerMin = -p->steerLock;
+            st->steerMax = p->steerLock;
+        }
+        for (k = 0; k < 2; k++)
+            if (p->gear.diffType[k] != oldDiff[k])
+                st->lsdLocked[k] = (u32)(p->gear.diffType[k] - 3) < 2;
+        if (p->gear.driveType != oldDrive)
+            st->centreLocked = (u32)(p->gear.driveType - 4) < 3;
+    }
+    printf("PC: param editor: the race's %d cars built again from the car database\n", carCount);
 }
 
 // FUNC 0x001F3918 DynamicsConductor::collideAllCars
@@ -622,7 +744,7 @@ static f32 boost_chain_bound(DynamicsConductor *dc, DynCarState *st, f32 factor)
         factor = hi;
     else
         return factor;
-    st->timeScale = factor * b->scale;
+    st->timeScale = pc_rubberband_hold(factor * b->scale);  /* PC (2026-12-10, ROADMAP 152): held */
     return factor;
 }
 
@@ -715,6 +837,12 @@ void DynamicsConductor::update(int replay)
 {
     int pass;
 
+    /* PC (2026-11-30, ROADMAP 109): values the live ParamDB editor poked
+     * since the cars were built - their parameters built again (pcRespec) */
+    pc_param_editor_race(this);
+    /* PC (2026-11-30, ROADMAP 111): the progress eraser's requests in a race
+     * too (game/app/pc_progress.h) */
+    pc_progress_frame();
     for (pass = 0; pass < 1; pass++) {
         int step;
         int i, n, first;

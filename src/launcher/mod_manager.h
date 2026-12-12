@@ -1,7 +1,11 @@
-/* mod_manager.h - the mod manager: a window of its own, opened from the
- * Play tab, over the mod folders of gt3pc.ini [Mods] (Count, then ModN the
- * folder and ModNOn on / off, N = 1 the first).  Standard Windows controls,
- * owned by the launcher's window.
+/* mod_manager.h - the mod manager over the mod folders of gt3pc.ini [Mods]
+ * (Count, then ModN the folder and ModNOn on / off, N = 1 the first).
+ * Standard Windows controls.  PC (2026-12-08, ROADMAP 135; user: "Integrate
+ * the mod folders window as its own tab in one unified window instead of it
+ * being the root window. The Tools window becomes the Mods window (its
+ * window title)"): a page, the Mod folders tab of the Mods window
+ * (src/modtools/tools_window.h), which the Play tab's Mods... opens; a
+ * window of its own before, whose Tools... opened the Tools window.
  *
  * A mod folder is laid out as a data folder (cars\, courses\, menu\ ...):
  * the game reads its files in place of the data folder's of the same path
@@ -36,13 +40,19 @@ struct Mod {
 /* The list of gt3pc.ini `ini' (a folder named empty left out). */
 std::vector<Mod> load(const std::wstring &ini);
 
-/* Opens the window (or brings it forward).  data: the installed versions'
- * data folders (the template's folders are theirs); changed: called after
- * each change written. */
-void open(HWND owner, const std::wstring &ini, const std::vector<std::wstring> &data, void (*changed)());
-bool is_open();
-/* The window's keyboard navigation (Tab, Enter, Esc) from the launcher's
- * message loop: true when the message was its. */
-bool filter(MSG &m);
+/* The page, a child window of `parent' (the Mods window); nullptr if it
+ * cannot be made.  data: the installed versions' data folders (the
+ * template's folders are theirs); changed: called after each change
+ * written. */
+HWND create(HWND parent, const std::wstring &ini, const std::vector<std::wstring> &data, void (*changed)());
+/* The installed versions' data folders again (the window opened again). */
+void set_data(const std::vector<std::wstring> &data);
+/* The page shown, the window come back to: the selected folder's mod.txt and
+ * mod.png read again (a mod being worked on shows as saved). */
+void activated();
+/* The keyboard's focus to the page: its list, or Add folder... without one. */
+void focus();
+/* The window's DPI changed (its fonts and layout). */
+void dpi_changed(UINT dpi);
 
 } // namespace mod_manager

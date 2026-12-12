@@ -23,6 +23,7 @@
 #include "game/menu/records/T192_result_2p_battle.h"
 #include "game/race/core/T122_race_event_queue.h"     /* RaceEventQueue::post */
 #include "game/race/core/T125_race_organization.h"    /* RaceOrganization (eventQueue) */
+#include "game/app/pc_split_battle.h"           /* PC (2026-11-30): PC_SPLIT_PLAYERS */
 #include "game/menu/records/results_internal.h"                           /* RESULT_FRAME_TIME */
 
 // FUNC 0x00176690 Result2PBattle::start
@@ -37,7 +38,11 @@ void Result2PBattle::start(RaceOrganization &org, int replay)
 //   Every entry is a player.
 int Result2PBattle::isPlayer(int car)
 {
-    return 1;
+    /* PC (2026-11-30, user: "Splitscreen with bots"): the two players'
+     * entries (game/app/pc_split_battle.h) - a battle with computer cars
+     * shows its board at the first player's finish, not at a computer car's
+     * (GT3's battle has entries 0 and 1 alone: 1 for both, as before) */
+    return car < PC_SPLIT_PLAYERS;
 }
 
 // FUNC 0x001766C8 Result2PBattle::waitEnd

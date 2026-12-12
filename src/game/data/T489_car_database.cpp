@@ -88,7 +88,11 @@ s64 db_car_code(int i)
 }
 
 /* Name (first part, uniStrings) of a car in the country's column; NULL if
- * the car is absent.  Jump table 0x003425D0 over the countries 0..6. */
+ * the car is absent.  Jump table 0x003425D0 over the countries 0..6.
+ * PC (2026-12-02, ROADMAP 114): "" if the car is absent - a car a modscript
+ * took out of the database while records, replays and lists still name it;
+ * the callers copy or print the name unchecked (records_format_car, the
+ * memory card's lists, the race menus' rankings). */
 // FUNC 0x0023A050 db_car_name
 const char *db_car_name(s64 car)
 {
@@ -96,7 +100,7 @@ const char *db_car_name(s64 car)
     int text;
 
     if (rec == 0)
-        return 0;
+        return "";                          /* PC (was 0) */
     switch (g_00352FD8.value) {
     default:
     case COUNTRY_JP:
@@ -116,7 +120,8 @@ const char *db_car_name(s64 car)
     return g_002EBD88.uniStrings->getString(text);
 }
 
-/* The same for the second part of the name (jump table 0x003425F0). */
+/* The same for the second part of the name (jump table 0x003425F0).  PC
+ * (2026-12-02): "" if the car is absent, as db_car_name. */
 // FUNC 0x0023A0D8 db_car_name2
 const char *db_car_name2(s64 car)
 {
@@ -124,7 +129,7 @@ const char *db_car_name2(s64 car)
     int text;
 
     if (rec == 0)
-        return 0;
+        return "";                          /* PC (was 0) */
     switch (g_00352FD8.value) {
     default:
     case COUNTRY_JP:

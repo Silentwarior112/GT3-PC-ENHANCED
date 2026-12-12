@@ -63,6 +63,21 @@ void pglr_set_picture_multi(int multi);
  * `aspect' - the window's, the 640 x 448 picture stretched over it (the
  * menus' stretch, [Display] MenuAspect); 0: at 4:3 with bars. */
 void pglr_set_menu_aspect(float aspect);
+/* PC (2026-11-30, ROADMAP 113; gfx_set_split_present): the frame being
+ * recorded shows two buffers at once, the co-op mode's two menus - player 1's
+ * at block0, player 2's at block1 (64-word blocks), each a 4:3 picture in its
+ * part of the window: one above the other (PGLR_SPLIT_ABOVE), side by side
+ * (PGLR_SPLIT_SIDE), or each on a screen of its own (PGLR_SPLIT_SCREENS:
+ * player 1 the game window's, player 2 the second screen's; side by side
+ * without one).  Every frame starts without: the displayed buffer alone. */
+enum { PGLR_SPLIT_ABOVE = 0, PGLR_SPLIT_SIDE = 1, PGLR_SPLIT_SCREENS = 2 };
+void pglr_set_split_present(uint32_t block0, uint32_t block1, int layout);
+/* PC (2026-12-01, ROADMAP 113; gfx_set_present_screen): the frame being
+ * recorded, if it shows one picture (not split, not drawn over the canvas:
+ * pglr_set_picture_multi), shows it on screen `screen' (platform/gpu.h
+ * "Screens": 1 the split screen's second monitor), the game window black; a
+ * screen that is not open: the game window.  Every frame starts on 0. */
+void pglr_set_present_screen(int screen);
 /* gfx_kick_frame_lists: executes the completed list. */
 void pglr_kick(void);
 /* gfx_sync_pipeline / gfx_dma_sync_frame: execution is synchronous at the

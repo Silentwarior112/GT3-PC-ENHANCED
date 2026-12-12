@@ -106,6 +106,13 @@ void pc_rev_cut_demo_end(const RaceOrganization *org);
 /* DynCar_resetState: car's cut over. */
 void pc_rev_cut_reset(RaceCarState *car);
 
+/* PC (2026-11-30, ROADMAP 112): car's cut as bytes, for the race's state
+ * kept and put back (game/app/pc_race_state.h): pc_rev_cut_state_size()
+ * bytes, written (a car with none: as one at the start) and put back. */
+int  pc_rev_cut_state_size(void);
+void pc_rev_cut_state_save(const RaceCarState *car, void *out);
+void pc_rev_cut_state_load(const RaceCarState *car, const void *in);
+
 /* engine_output: for a car whose race has the realistic limiter, true with
  * the step's fuel share (0 .. 1: the part of the step not cut), limiterOn
  * set; false for the original's (engine_output's own). */

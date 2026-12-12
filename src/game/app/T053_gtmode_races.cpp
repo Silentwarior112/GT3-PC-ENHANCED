@@ -115,6 +115,10 @@
 #include "game/data/T489_car_database.h"         /* race_name_split, RACE_KIND_* */
 #include "pc_ee.h"                          /* PC: ee_f2u, the EE's float -> unsigned conversion */
 #include "game/app/pc_course_pick.h"            /* PC: pc_course_career (the course randomizer / forcer) */
+#include "game/app/pc_race_state.h"             /* PC (2026-11-30, ROADMAP 112): the quick save's races */
+#include "game/app/pc_coop_race.h"              /* PC (2026-12-01, ROADMAP 113 phase 4): the co-op races */
+#include "game/app/pc_coop_license.h"           /* PC (2026-12-01, phase 5): the co-op licence tests */
+#include "game/app/pc_coop_trials.h"            /* PC (2026-12-02): the co-op machine tests */
 
 /* T053's data starts unreferenced: its .rodata with <new>'s "bad_alloc" and
  * gtMenus' file names (only the table points at them), its .sdata with
@@ -225,6 +229,10 @@ void machine_test_new_record(int kind, u32 time, GarageCar *car, u64 course, f32
 // FUNC 0x00131690 run_machine_test
 int run_machine_test(void)
 {
+    /* PC (2026-12-02, ROADMAP 113): a machine test both co-op players chose
+     * (game/app/pc_coop_trials.h) */
+    if (pc_coop_run_machine_test() != 0)
+        return 0;
     race_begin(CONTROL_RECORD_SIZE, CONTROL_RECORDS);
     const char *raceName = getGameStatus()->getMenuStatus()->event;     /* sp+0x48E90 */
     GarageCar *gcar = getGameStatus()->getMenuStatus()->raceCar[0];     /* sp+0x48E94 */
@@ -437,6 +445,10 @@ int run_machine_test(void)
 // FUNC 0x00132030 run_license_test
 int run_license_test(void)
 {
+    /* PC (2026-12-01, ROADMAP 113 phase 5): a licence test both co-op
+     * players chose is a co-op one (game/app/pc_coop_license.h) */
+    if (pc_coop_run_license_test() != 0)
+        return 0;
     race_begin(CONTROL_RECORD_SIZE, CONTROL_RECORDS);
     int licence = -1;                                       /* sp+0x3BCF0 LICENSE_B .. LICENSE_R */
     const char *raceName = getGameStatus()->getMenuStatus()->event;     /* s7 */
@@ -665,6 +677,10 @@ int run_license_test(void)
 // FUNC 0x00132BA0 run_gtmode_race
 int run_gtmode_race(void)
 {
+    /* PC (2026-12-01, ROADMAP 113 phase 4): a race both co-op players chose
+     * is a co-op race (game/app/pc_coop_race.h) */
+    if (pc_coop_run_gtmode_race() != 0)
+        return 0;
     race_begin(CONTROL_RECORD_SIZE, CONTROL_RECORDS);
     const char *raceName = getGameStatus()->getMenuStatus()->event;     /* s6 */
     GarageCar *gcar = getGameStatus()->getMenuStatus()->raceCar[0];     /* fp+0x34030 */
@@ -677,7 +693,13 @@ int run_gtmode_race(void)
     info.transmission = getGameStatus()->getGameOptions()->gearAuto ^ 1;
     info.setRaceCode(nameToCode(raceName));
     pc_course_career(&info);                                /* PC: the course randomizer's draw (forcer first) */
-    RaceOrganization *org = race_organization_create(&info);    /* s2 */
+    /* PC (2026-11-30, ROADMAP 112): a resumed quick save's race is built
+     * from its block, as a replay's (the same cars, grid and settings;
+     * game/app/pc_race_state.h) */
+    RaceOrganization *org = pc_race_resume_organization();  /* s2 */
+    const int resumed = org != NULL;
+    if (org == NULL)
+        org = race_organization_create(&info);
 
     ShortMenuArgs menuArgs;                                 /* fp+0x00250: ShortMenuResultEntry() x 6,
                                                                ShortMenuRankEntry() x 12 */
@@ -692,7 +714,8 @@ int run_gtmode_race(void)
     ShortMenuParams params = gtMenus[GT_MENU_EVENT];                   /* fp+0x003E0 */
     RaceArcade *race = new (__builtin_alloca(sizeof(RaceArcade))) RaceArcade;  /* s3 */
     race->org = org;
-    race_order_by_power(org);
+    if (!resumed)                                           /* PC: a resumed race keeps its saved grid */
+        race_order_by_power(org);
     RacePS2Base *shown = race;                              /* s5 the race behind the menu */
     int distance = 0;                                       /* fp+0x34048 driven in the garage car */
     result_list_by_order(org, &menuArgs, 1);
@@ -702,13 +725,16 @@ int run_gtmode_race(void)
     do {
         org->backgroundMode = 1;
         race->virtual_8(RACE_DEMO);
-        /* PC (2026-11-20): nor on a course without a pit lane (the free
-         * session starts the player's car in the pit, pit_slot_pose): a
-         * mod's course the randomizer or the forcer drew (GT3's courses
-         * without one are its dirt courses, caught above) */
-        if (race->dc->hasPitLane() == 0)
-            menuArgs.setNoFreeSession(1);
-        int action = run_short_menu(&params, &menuArgs, shown, NULL, NULL);   /* s0 */
+        /* PC (2026-11-29): 2026-11-20's test of the pit lane (no free
+         * session without one: it starts the player's car in the pit and
+         * crashed there) is gone - such a session starts at the start line
+         * now (DynCar_initialize, T330; user: "If a course has no pitlane,
+         * make the game place the car at the startline as a fallback").
+         * The dirt rule above stands unless [Game] AllowQualify=always,
+         * which the button's own check reads (shortmenu_root_check, T111). */
+        /* PC (2026-11-30, ROADMAP 112): a resumed race goes straight to GO RACE */
+        int action = pc_race_resume_go() ? QM_GO_RACE
+                                         : run_short_menu(&params, &menuArgs, shown, NULL, NULL);   /* s0 */
         race->virtual_35();
         org->backgroundMode = 0;
 
@@ -721,7 +747,10 @@ int run_gtmode_race(void)
             org->setEntryVibration(getGameStatus()->getGameOptions()->vibration1p, 0);
             org->setEntryTransmission(getGameStatus()->getGameOptions()->gearAuto ^ 1, 0);
             race_set_entry_condition(gcar, org, 0);
+            /* PC (2026-11-30, ROADMAP 112): a race the quick save can keep */
+            pc_race_state_context(PC_RACE_STATE_GTMODE, raceName, gcar, NULL);
             race->virtual_41(RACE_LIVE, 1);
+            pc_race_state_context(PC_RACE_STATE_OTHER, NULL, NULL, NULL);
             int driven = race_get_entry_condition(gcar, org, 0);
             menuArgs.setCanReplay(1);
             distance += driven;
@@ -730,7 +759,16 @@ int run_gtmode_race(void)
                 rank = race_entry_rank(org, 0);
                 int prize = org->raceDB->getPrize(rank);
                 int trophyType = org->raceDB->event->trophyType;
-                if (org->entries->count >= PRIZE_ALL_PLACES_MIN_CARS) {
+                /* PC (2026-11-29, user: "Cars in a race: ... anywhere from 2 -
+                 * 32"): GT3's test is the field's size - its races of fewer
+                 * than 6 cars are the rally events (2), which pay a win
+                 * alone.  A race of 6 cars of its own that [Game] RaceCars
+                 * runs with fewer (the information keeps the event's count,
+                 * race_organization_create) pays every place as it does with
+                 * 6; seen in the harness: 2nd of 5 in the Sunday Cup would
+                 * have got no prize screen. */
+                if (org->entries->count >= PRIZE_ALL_PLACES_MIN_CARS ||
+                    info.getEntryCount() >= PRIZE_ALL_PLACES_MIN_CARS) {
                     if (rank < PODIUM_PLACES)
                         trophy_prize_screen(prize, rank, trophyType, 0);
                     else
@@ -824,6 +862,10 @@ int run_gtmode_race(void)
 // FUNC 0x00133388 run_championship
 int run_championship(int cont)
 {
+    /* PC (2026-12-01, ROADMAP 113 phase 4): a championship both co-op
+     * players chose, or a co-op one resumed (game/app/pc_coop_race.h) */
+    if (pc_coop_run_championship(cont) != 0)
+        return 0;
     race_begin(CONTROL_RECORD_SIZE, CONTROL_RECORDS);
     GarageCar *gcar = getGameStatus()->getMenuStatus()->raceCar[0];     /* s7 */
     ShortMenuArgs menuArgs;                                 /* fp+0x00000: ShortMenuResultEntry() x 6,
@@ -858,9 +900,15 @@ int run_championship(int cont)
 
         RaceChampionship *race = new (__builtin_alloca(sizeof(RaceChampionship))) RaceChampionship; /* s4 */
         RacePS2Base *shown = race;                          /* s2 the race behind the menu */
-        org = race_organization_create(&info);
+        /* PC (2026-11-30, ROADMAP 112): a resumed quick save's race from its
+         * block, with its saved grid (game/app/pc_race_state.h) */
+        org = pc_race_resume_organization();
+        const int resumed = org != NULL;
+        if (org == NULL)
+            org = race_organization_create(&info);
         race->org = org;
-        info.orderByPowerWeight(org);
+        if (!resumed)
+            info.orderByPowerWeight(org);
         ShortMenuParams params;                             /* fp+0x013F0 */
         if (cont == 0)
             params = gtMenus[GT_MENU_CHAMP_EVENT];
@@ -876,17 +924,18 @@ int run_championship(int cont)
             org->backgroundMode = 1;
             race->virtual_8(RACE_DEMO);
             /* PC (2026-11-20): no free session on a dirt course (GT3's rule
-             * for its rally events, run_gtmode_race above) nor on a course
-             * without a pit lane (lines 3 and 4; the conductor read them for
-             * the race just started): the free session starts the player's
-             * car in the pit (DynamicsConductorFreePractice start type 6,
-             * pit_slot_pose).  GT3's championships never ran on dirt; the
-             * course randomizer's extended setting (and the forcer) can draw
-             * a rally course for a session, whose free session crashed (user
-             * report).  Each session: its own course. */
-            menuArgs.setNoFreeSession(org->raceDB->getCourseKind(org->raceDB->course) == COURSE_KIND_DIRT ||
-                                      race->dc->hasPitLane() == 0);
-            int action = run_short_menu(&params, &menuArgs, shown, NULL, NULL);   /* s0 */
+             * for its rally events, run_gtmode_race above).  GT3's
+             * championships never ran on dirt; the course randomizer's
+             * extended setting (and the forcer) can draw a rally course for
+             * a session.  Each session: its own course.  PC (2026-11-29):
+             * no longer for a missing pit lane - that session, which
+             * crashed (user report), starts at the start line now (T330) -
+             * and the button's check lets [Game] AllowQualify=always pass
+             * (shortmenu_root_check, T111). */
+            menuArgs.setNoFreeSession(org->raceDB->getCourseKind(org->raceDB->course) == COURSE_KIND_DIRT);
+            /* PC (2026-11-30, ROADMAP 112): a resumed race goes straight to GO RACE */
+            int action = pc_race_resume_go() ? QM_GO_RACE
+                                             : run_short_menu(&params, &menuArgs, shown, NULL, NULL);   /* s0 */
             race->virtual_35();
             org->backgroundMode = 0;
 
@@ -909,7 +958,11 @@ int run_championship(int cont)
                 org->setEntryVibration(getGameStatus()->getGameOptions()->vibration1p, 0);
                 org->setEntryTransmission(getGameStatus()->getGameOptions()->gearAuto ^ 1, 0);
                 race_set_entry_condition(gcar, org, 0);
+                /* PC (2026-11-30, ROADMAP 112): a race the quick save can keep
+                 * (with the information it suspends the championship with) */
+                pc_race_state_context(PC_RACE_STATE_CHAMPIONSHIP, info.currentRaceCode, gcar, &info);
                 race->virtual_41(RACE_LIVE, 1);
+                pc_race_state_context(PC_RACE_STATE_OTHER, NULL, NULL, NULL);
                 int driven = race_get_entry_condition(gcar, org, 0);
                 menuArgs.canReplay = 1;
                 distance += driven;

@@ -166,6 +166,13 @@ add_library(gt3_platform STATIC
     platform/song_osd.cpp
     platform/cockpit_osd.cpp
     platform/challenge_osd.cpp
+    platform/wear_osd.cpp
+    platform/score_osd.cpp
+    platform/coop_osd.cpp
+    platform/param_editor.cpp
+    platform/progress.cpp
+    platform/game_state.cpp
+    platform/coop.cpp
     platform/texture_menu.cpp
     platform/sample_prof.cpp
     platform/settings_menu.cpp
@@ -176,6 +183,16 @@ add_library(gt3_platform STATIC
     platform/gcf_tables.cpp
     platform/param_db.cpp
     platform/param_schema.cpp
+    platform/modscript.cpp
+    # PC (2026-12-04, ROADMAP 120): the add-on cars' folders (car_addons\)
+    platform/car_addons.cpp
+    # PC (2026-12-07, ROADMAP 128): the dealer add-ons' folders (dealer_addons\)
+    platform/dealer_addons.cpp
+    # PC (2026-12-11, ROADMAP 153): the wheel add-ons' folders (wheel_addons\)
+    platform/wheel_addons.cpp
+    # PC (2026-12-05, ROADMAP 121): the launcher's car picture maker (gt3pc.exe
+    # --car-pictures: its pipes)
+    platform/car_picture_link.cpp
     platform/sqlite_file.cpp
     platform/play_time.cpp
     platform/png_image.cpp
@@ -200,6 +217,9 @@ target_link_libraries(gt3_platform PUBLIC gt3_sqlite)
 # library (cmake/chd.cmake; src/launcher/chd_image.*) ----------------------------
 include(${GT3PC_ROOT}/cmake/chd.cmake)
 target_link_libraries(gt3_platform PUBLIC gt3_chd)
+# PC (2026-11-30, ROADMAP 112): the quick save's packing - the deflate of the
+# miniz libchdr carries (cmake/chd.cmake builds it in; platform/game_state.cpp)
+target_include_directories(gt3_platform PRIVATE ${GT3PC_CHD_MINIZ_DIR})
 
 # ---- the sound: the native SPU2 / BGM player (standard C++, its own options:
 # not the decomp's prelude, guarded statics) and the output above (kernel
@@ -250,6 +270,9 @@ target_link_libraries(gt3_render PUBLIC gt3_platform dbghelp dwrite)
 # ---- the executable -------------------------------------------------------------
 add_executable(gt3pc WIN32
     main/main.cpp
+    # PC (2026-12-05, ROADMAP 121): gt3pc.exe --car-pictures, the launcher's
+    # car picture maker
+    main/car_picture_run.cpp
     main/static_inits.cpp
     main/gt3pc.rc
     $<TARGET_OBJECTS:gt3_game>

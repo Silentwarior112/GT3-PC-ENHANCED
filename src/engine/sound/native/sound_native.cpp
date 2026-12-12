@@ -147,6 +147,7 @@ struct State {
     int lateCount = 0, latePos = 0;
     double period = 0.0;            /* the largest render call of late (frames; a bigger one at once, back slowly) */
     int outputLatency = 0;          /* frames between the render and the speaker (snd_native_set_output_latency) */
+    bool smooth = false;            /* PC (2026-11-28): snd_native_set_smooth */
     int statusIn = -1;              /* frames to render before the status (-1: none due) */
     uint64_t keyOnFrame[2][VOICES_MAX] = {};    /* the frame of each voice's last key-on + 1 (0: none) */
     uint32_t blocks = 0, lateBlocks = 0, dropped = 0, heldBlocks = 0;
@@ -183,11 +184,19 @@ State &st()
     return s;
 }
 
+/* PC (2026-11-28, snd_native_set_smooth): the ticks a sounding voice's
+ * volume or pitch takes to a new value: a state block's spacing (the PS2's
+ * 800 / 801 samples a vblank), so values written a block apart are joined by
+ * straight lines. */
+constexpr int SMOOTH_SAMPLES = 800;
+
 Spu2 &spu()
 {
     State &s = st();
-    if (s.spu == nullptr)
+    if (s.spu == nullptr) {
         s.spu = new Spu2();
+        s.spu->set_glide(s.smooth ? SMOOTH_SAMPLES : 0);
+    }
     return *s.spu;
 }
 
@@ -1781,6 +1790,22 @@ void snd_native_set_output_latency(int frames)
     State &s = st();
     std::lock_guard<std::mutex> g(s.lock);
     s.outputLatency = frames > 0 ? frames : 0;
+}
+
+/* PC (2026-11-28): sound_native.h */
+void snd_native_set_smooth(int on)
+{
+    State &s = st();
+    std::lock_guard<std::mutex> g(s.lock);
+    s.smooth = on != 0;
+    spu().set_glide(s.smooth ? SMOOTH_SAMPLES : 0);
+}
+
+int snd_native_smooth(void)
+{
+    State &s = st();
+    std::lock_guard<std::mutex> g(s.lock);
+    return s.smooth ? 1 : 0;
 }
 
 void snd_native_schedule_info(SndNativeScheduleInfo *out)

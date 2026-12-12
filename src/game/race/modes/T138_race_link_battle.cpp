@@ -549,7 +549,8 @@ void RaceLinkBattle::virtual_28(float dt)
 
     raceDisplay->setTargetCarNumber(virtual_6()->F_00209F10());   /* the current view's target */
     raceDisplay->virtual_2(RACE_DISPLAY_STEP);  /* the enhanced engine: a frame (hud.md C19) */
-    raceDisplay->virtual_9(virtual_6()->views[0].camera->getMount());
+    raceDisplay->virtual_9(virtual_6()->pcHudMount(0));   /* PC (2026-11-28): views[0].camera->getMount(), or a
+                                                             custom camera's own HUD style (pc_customcam.h) */
 
     RaceResultBase *res = subDisplay;
     if (res != NULL) {

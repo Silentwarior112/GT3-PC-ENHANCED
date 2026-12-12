@@ -617,6 +617,20 @@ void gfx_set_menu_aspect(float aspect)
 {
     pglr_set_menu_aspect(aspect);
 }
+
+/* PC (2026-11-30, G001_flare.h; ROADMAP 113): the co-op mode's two menus
+ * shown at once. */
+void gfx_set_split_present(u32 fbWordAddr0, u32 fbWordAddr1, int layout)
+{
+    pglr_set_split_present(fbWordAddr0 >> 6, fbWordAddr1 >> 6, layout);
+}
+
+/* PC (2026-12-01, G001_flare.h; ROADMAP 113): a frame of one picture on a
+ * screen of its own. */
+void gfx_set_present_screen(int screen)
+{
+    pglr_set_present_screen(screen);
+}
 // FUNC 0x00255C30 pgl_set_const_vector
 void pgl_set_const_vector(float x, float y, float z, float w)
 {

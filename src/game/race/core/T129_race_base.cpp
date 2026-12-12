@@ -63,6 +63,8 @@ extern RaceBGMBase g_003521D0;              /* 0x003521D0 */
 #include "game/app/pc_car_tuning.h"         /* PC: the car multipliers (in the info block) */
 #include "game/app/pc_rev_cut.h"            /* PC (2026-11-08): the rev limiter (in the info block; 2026-11-20: a demo's over) */
 #include "game/app/pc_shift.h"              /* PC (2026-11-08): the gear shifts (in the info block; 2026-11-20: a demo's over) */
+#include "game/app/pc_tyre_wear.h"          /* PC (2026-11-28): the tyre wear's mark (in the info block) */
+#include "game/app/pc_split_battle.h"       /* PC (2026-11-30): the 2-player battle's mark (in the info block) */
 #include "game/app/pc_race_cars.h"          /* PC: the slots of the cars past 8 (in the info block) */
 /* own translation units */
 #include "game/race/core/T125_race_organization.h"    /* RaceOrganization, RaceResult; T484 RaceDataBase / RaceEvent,
@@ -73,6 +75,7 @@ extern RaceBGMBase g_003521D0;              /* 0x003521D0 */
 #include "game/race/core/T129_race_base.h"            /* RaceBase, RaceInfoBlock, the registry; T002 GameObject,
                                                T383 CameraManager */
 #include "game/race/core/race_organization_internal.h"                           /* the unit's constants */
+#include "game/app/pc_race_state.h"             /* PC (2026-11-30, ROADMAP 112): the race's state kept */
 
 /* One frame at 60 Hz (gp-0x7D18 / gp-0x7D14, 0x3C888889). */
 #define FRAME_TIME 0.016666668f
@@ -341,6 +344,7 @@ void RaceBase::virtual_8(int replay)
     if (backgroundMode == 0)
         cm->views[0].input = virtual_25();
     startSounds();
+    pc_race_state_start(this);              /* PC (2026-11-30, ROADMAP 112): its state kept from its first frame */
 }
 
 /* New in the enhanced engine (Lupo 2 L2 0x0017A650; backend.md B2,
@@ -451,6 +455,10 @@ void RaceBase::virtual_7(RaceInfoBlock *blk)
         int assistTcs = car->assistTcs;
         slot->assistTcs = assistTcs;
     }
+    pc_tyre_wear_store(blk, o);             /* PC (2026-11-28): and that the tyres wore GT3's way (the first slot's
+                                               spare bytes; game/app/pc_tyre_wear.h) */
+    pc_split_battle_store(blk, o);          /* PC (2026-11-30): the 2-player battle's side-by-side start and race
+                                               to 1st place (the same slot's; game/app/pc_split_battle.h) */
     blk->recordCount = 0;
 }
 
@@ -627,6 +635,9 @@ RaceInput *RaceBase::virtual_26(int id)
 //   does) then runs virtual_33.
 void RaceBase::update()
 {
+    /* PC (2026-11-30, ROADMAP 112): the race's state kept, rewound, saved
+     * (game/app/pc_race_state.h), at the frame's start */
+    pc_race_state_frame(this);
     if (virtual_27()) {
         if (paused == 0)
             virtual_28(FRAME_TIME);

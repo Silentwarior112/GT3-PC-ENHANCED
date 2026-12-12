@@ -60,6 +60,7 @@ std::thread g_thread;
 std::atomic<int> g_mode{MODE_NONE};
 std::atomic<double> g_latencyMs{0.0};
 std::atomic<bool> g_ksBusy{false};              /* Output=ks and kernel streaming could not start */
+std::atomic<bool> g_noDevice{false};            /* PC (2026-12-05, ROADMAP 121): set_no_device */
 std::atomic<bool> g_ksExclusive{false};         /* kernel streaming on a pin of 1 instance (others silent) */
 std::atomic<float> g_volume{1.0f};              /* kernel streaming: the Windows volumes (Volumes) */
 
@@ -86,6 +87,7 @@ struct Stage {
     float gain = 1.0f;                          /* the limiter's */
     float vol = 1.0f;                           /* the Windows volumes' (g_volume, glided) */
     float run = 1.0f;                           /* 0 while the tick step pauses (faded, kPauseFade) */
+    int smooth = -1;                            /* PC (2026-11-28): [Audio] SmoothSound as given to the engine (-1: not yet) */
     uint32_t limited = 0;                       /* frames turned down (logged) */
     FILE *dump = nullptr;
     uint32_t dumpFrames = 0;
@@ -149,6 +151,14 @@ struct Stage {
         if (paused && run <= 0.0f) {
             memset(out, 0, sizeof(float) * 2 * (size_t)frames);
             return;
+        }
+        /* PC (2026-11-28): [Audio] SmoothSound (the settings menu changes it
+         * while the game runs): the voices' volume and pitch glided between
+         * the frames' values, or stepped as the SPU2's (sound_native.h) */
+        const int wantSmooth = settings::audio_smooth() ? 1 : 0;
+        if (wantSmooth != smooth) {
+            smooth = wantSmooth;
+            snd_native_set_smooth(smooth);
         }
         snd_native_render(out, frames, now);
         /* the game's sound at the master gain, the music files after it at
@@ -842,7 +852,12 @@ void thread_main()
             nextTry = tick + 200;
             reported = false;
         }
-        if (mode == MODE_NONE && tick >= nextTry) {
+        /* PC (2026-12-05, ROADMAP 121): set_no_device - none is opened */
+        if (mode == MODE_NONE && g_noDevice) {
+            if (!reported)
+                pclog::write("audio: no output wanted (a run without sound): rendering on without a device");
+            reported = true;
+        } else if (mode == MODE_NONE && tick >= nextTry) {
             mode = open_output(en);
             ksUnderruns = 0;
             openedAt = sched::now_seconds();
@@ -929,6 +944,11 @@ void init()
     g_conv.reset(kRate);
     g_quit = false;
     g_thread = std::thread(thread_main);
+}
+
+void set_no_device()
+{
+    g_noDevice = true;
 }
 
 void shutdown()

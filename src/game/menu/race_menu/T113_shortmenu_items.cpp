@@ -290,7 +290,7 @@ Transitive *qm_list_car_name(void *ctx, PageLayout *layout, Object *parent, Menu
         if (line->highlight != 0)
             text->textColor = SHORT_MENU_HIGHLIGHT;
     }
-    pc_race_list_row(layout, parent, item, PC_RACE_LIST_NAME, p8);    /* PC: the list of every car */
+    pc_race_list_row(layout, parent, item, text, PC_RACE_LIST_NAME, p8);    /* PC: the list of every car */
     return text;
 }
 
@@ -322,7 +322,7 @@ Transitive *qm_list_time(void *ctx, PageLayout *layout, Object *parent, MenuLayo
     text->setText(text->buf);
     if (line->highlight != 0)
         text->textColor = SHORT_MENU_HIGHLIGHT;
-    pc_race_list_row(layout, parent, item, PC_RACE_LIST_TIME, p8);    /* PC: the list of every car */
+    pc_race_list_row(layout, parent, item, text, PC_RACE_LIST_TIME, p8);    /* PC: the list of every car */
     return text;
 }
 
@@ -337,14 +337,20 @@ Transitive *qm_pt(void *ctx, PageLayout *layout, Object *parent, MenuLayoutItem 
     ShortMenuText *text = new ShortMenuText(item, texture);     /* Item(item, texture) */ /* implicit: Object::operator delete (if the constructor throws) */
     /* implicit: Item (inline ShortMenuText constructor) */
     ShortMenuResultEntry *line = &g_003514F0->list[p8];
-    if (line->points >= 2)
+    /* PC (2026-11-29, [Game] RaceCars from 2: a championship of fewer than 6
+     * cars): an empty line ("---", qm_list_car_name) has no points - GT3's
+     * championships always filled the six lines, and "--- 0 pt" showed for
+     * the places that are not there (seen in the harness, 3 cars). */
+    if (line->car == 0)
+        text->buf[0] = '\0';
+    else if (line->points >= 2)
         sprintf(text->buf, "%d %s", line->points, g_002B1B30[SHORTMENU_TEXT_POINT_PLURAL]);
     else
         sprintf(text->buf, "%d %s", line->points, g_002B1B30[SHORTMENU_TEXT_POINT_SINGLE]);
     text->setText(text->buf);
     if (line->highlight != 0)
         text->textColor = SHORT_MENU_HIGHLIGHT;
-    pc_race_list_row(layout, parent, item, PC_RACE_LIST_POINTS, p8);  /* PC: the list of every car */
+    pc_race_list_row(layout, parent, item, text, PC_RACE_LIST_POINTS, p8);  /* PC: the list of every car */
     return text;
 }
 

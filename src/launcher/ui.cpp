@@ -29,6 +29,7 @@
 #include "engines.h"                            /* PC (2026-11-14): an engine's own settings file */
 #include "install.h"
 #include "mod_manager.h"
+#include "modtools/tools_window.h"              /* PC (2026-12-02, ROADMAP 114): the Mods window's Tools...; PC (2026-12-08, ROADMAP 135): the Mods window */
 #include "music.h"
 #include "panel.h"
 #include "song_manager.h"
@@ -37,6 +38,8 @@
 #include "resource.h"
 #include "texture_manager.h"                    /* PC (2026-11-13): the Play tab's Textures... */
 #include "save_manager.h"                       /* PC (2026-11-15): Saves..., under Textures... */
+#include "save_card.h"                          /* PC (2026-11-30): date_text (the quick save's question) */
+#include "platform/quick_save_file.h"           /* PC (2026-11-30): Play asks to resume the quick save */
 #include "platform/save_folders.h"
 #include "util.h"
 #include "platform/hud_colors.h"
@@ -204,9 +207,12 @@ enum : UINT {
                                     Remove button: the row's controls are destroyed) */
 };
 
-/* An entry of an option's list: what it shows, the ini value it writes. */
+/* An entry of an option's list: what it shows, the ini value it writes.  PC
+ * (2026-12-12, ROADMAP 157): also - other values in the file it stands for
+ * ('|' between them; an older build's: Rubberbanding's "on" is Default). */
 struct Choice {
     std::wstring text, value;
+    std::wstring also;
 };
 
 /* A setting of gt3pc.ini written as one key (the game reads it at start; its
@@ -240,7 +246,8 @@ struct Option {
      * custom starting credits) */
     bool number = false;
     /* PC (2026-11-09): shown only while the key whenKey of its section is
-     * whenValue (the H-shifter with the clutch mode); nullptr: always */
+     * whenValue (the H-shifter with the clutch mode); nullptr: always.  PC
+     * (2026-12-03): whenValue may list values, '|' between them */
     const wchar_t *whenKey = nullptr, *whenValue = nullptr;
 };
 
@@ -764,13 +771,11 @@ std::wstring songs_text()
     return t;
 }
 
-/* PC (2026-11-09): row r is shown by its option's condition (Option::
- * whenKey: the H-shifter with the clutch mode). */
-bool row_shown(const Row &r)
+/* The value of key `key' of `section' as the user sees it: its list's choice
+ * (row_shown's rule, below), else gt3pc.ini's.  PC (2026-12-03: out of
+ * row_shown, for the number of cars' slider too). */
+std::wstring list_value(const wchar_t *section, const wchar_t *key)
 {
-    if (r.option < 0 || r.option >= (int)g.options.size() || g.options[r.option].whenKey == nullptr)
-        return true;
-    const Option &o = g.options[r.option];
     /* PC (2026-11-20, user report: "sometimes users can turn on realistic +
      * clutch mode and the H-shifter UI doesn't appear" - a screenshot with
      * Realistic + Clutch in the list and no H-shifter row under it): by the
@@ -779,15 +784,48 @@ bool row_shown(const Row &r)
      * by another program meanwhile) and the row followed the file.  The
      * file's value only for a key without a list here. */
     for (const Option &w : g.options)
-        if (w.combo != nullptr && w.step <= 0 && !w.color && !w.number && _wcsicmp(w.section, o.section) == 0 &&
-            _wcsicmp(w.key, o.whenKey) == 0) {
+        if (w.combo != nullptr && w.step <= 0 && !w.color && !w.number && _wcsicmp(w.section, section) == 0 &&
+            _wcsicmp(w.key, key) == 0) {
             const int i = (int)SendMessageW(w.combo, CB_GETCURSEL, 0, 0);
             if (i >= 0 && i < (int)w.choices.size())
-                return _wcsicmp(w.choices[i].value.c_str(), o.whenValue) == 0;
+                return w.choices[i].value;
         }
     wchar_t v[64];
-    GetPrivateProfileStringW(o.section, o.whenKey, L"", v, 64, ini_path().c_str());
-    return _wcsicmp(v, o.whenValue) == 0;
+    GetPrivateProfileStringW(section, key, L"", v, 64, ini_path().c_str());
+    return v;
+}
+
+/* PC (2026-12-03): value is one of when's values (separated by '|': the
+ * number of cars' rows with Custom and Custom (Extended)). */
+bool value_in(const std::wstring &value, const wchar_t *when)
+{
+    for (const wchar_t *p = when;;) {
+        const wchar_t *bar = wcschr(p, L'|');
+        const size_t n = bar != nullptr ? (size_t)(bar - p) : wcslen(p);
+        if (n == value.size() && _wcsnicmp(value.c_str(), p, n) == 0)
+            return true;
+        if (bar == nullptr)
+            return false;
+        p = bar + 1;
+    }
+}
+
+/* PC (2026-11-09): row r is shown by its option's condition (Option::
+ * whenKey: the H-shifter with the clutch mode). */
+bool row_shown(const Row &r)
+{
+    if (r.option < 0 || r.option >= (int)g.options.size() || g.options[r.option].whenKey == nullptr)
+        return true;
+    const Option &o = g.options[r.option];
+    return value_in(list_value(o.section, o.whenKey), o.whenValue);
+}
+
+/* PC (2026-12-03, user: "Original, Custom, Custom (Extended) Under extended,
+ * it raises the cap from 32 to 99"): the number of cars' most - 99 with
+ * Custom (Extended), else 32 (settings.h race_cars_max). */
+double race_cars_slider_max()
+{
+    return _wcsicmp(list_value(L"Game", L"RaceCarsMode").c_str(), L"extended") == 0 ? 99.0 : 32.0;
 }
 
 /* PC (2026-11-14): a text's height wrapped into `width' px, in its control's
@@ -1302,14 +1340,16 @@ void open_song_manager()
     song_manager::open(g.wnd, versions, first);
 }
 
-/* The mod manager; its template's folders are the installed versions'. */
+/* The mod manager; its template's folders are the installed versions'.
+ * PC (2026-12-08, ROADMAP 135): the Mods window (tools_window.h), the mod
+ * manager its Mod folders tab - a window of its own before. */
 void open_mod_manager()
 {
     std::vector<std::wstring> data;
     for (int v = 0; v < install::kVersions; v++)
         if (version_state(v) == install::InstallState::ok)
             data.push_back(g.folder + install::version_folder((install::Version)v));
-    mod_manager::open(g.wnd, engine_ini_path(), data, [] {
+    tools_window::open(g.wnd, engine_ini_path(), data, [] {
         SetWindowTextW(g.modsText, mods_text().c_str());
         side_layout();                      /* PC (2026-11-14): its text wraps under its button */
     });
@@ -1648,6 +1688,8 @@ std::wstring course_scale_text(double v)
 std::wstring course_height_text(double v) { return trf(L"%s (height)", percent_text(v).c_str()); }
 std::wstring ms_text(double v) { return fmt(L"%.1f ms", v); }
 std::wstring raw_text(double v) { return fmt(L"%.2f", v); }
+/* PC (2026-12-10, ROADMAP 152): the downforce offsets, "+0.25" / "-0.25" / "0.00" */
+std::wstring offset_text(double v) { return v > -0.005 && v < 0.005 ? std::wstring(L"0.00") : fmt(L"%+.2f", v); }
 std::wstring count_text(double v) { return fmt(L"%.0f", v); }
 std::wstring angle_text(double v) { return trf(L"%.0f degrees", v); }
 /* PC (2026-11-12): MenuWheelsSpeed (0: the menu wheels at every speed) */
@@ -1881,6 +1923,10 @@ void build_options()
     /* (PC 2026-11-15: the rear view's two rows moved to the Graphics tab) */
     add(TAB_GAME, tr(L"Replay cameras"), L"Graphics", L"ExtraCameras", L"off", {{tr(L"Off"), L"off"}, {tr(L"On"), L"on"}});
     add_slider(TAB_GAME, tr(L"Chase cam angle"), L"Graphics", L"ChaseAngle", L"0", -45, 45, 1, 0, angle_text);
+    /* PC (2026-12-10, user: "a new look-around camera setting in the CAMERAS category and launcher's Cameras
+     * sub-tab"): settings.h's LookAround (game/app/pc_freecam.h) */
+    add(TAB_GAME, tr(L"Look around"), L"Graphics", L"LookAround", L"cinematic",
+        {{tr(L"Cinematic"), L"cinematic"}, {tr(L"Quick"), L"quick"}});
     add(TAB_GAME, tr(L"Cockpit camera"), L"Graphics", L"CockpitCamera", L"off", {{tr(L"Off"), L"off"}, {tr(L"On"), L"on"}});
     add_slider(TAB_GAME, tr(L"Cockpit field of view"), L"Graphics", L"CockpitFov", L"90", 30, 120, 1, 0, angle_text);
     /* (PC 2026-11-15: Cockpit menu model is per car now, the in-game
@@ -1897,6 +1943,12 @@ void build_options()
         g.options[i].noZero = true;
     add(TAB_GAME, tr(L"Prize car randomizer"), L"Game", L"PrizeCarRandomizer", L"off",
         {{tr(L"Off"), L"off"}, {tr(L"On"), L"on"}});
+    /* PC (2026-12-10, user: "add a sub-option to exclude sample cars from the prize car randomizer"): settings.h's
+     * PrizeCarExcludeSamples, shown while the randomizer is on */
+    add(TAB_GAME, tr(L"Exclude sample cars"), L"Game", L"PrizeCarExcludeSamples", L"off",
+        {{tr(L"Off"), L"off"}, {tr(L"On"), L"on"}});
+    g.options.back().whenKey = L"PrizeCarRandomizer";
+    g.options.back().whenValue = L"on|1";                   /* (1: on, as the game reads it) */
     add(TAB_GAME, tr(L"Course randomizer"), L"Game", L"CourseRandomizer", L"off",
         {{tr(L"Off"), L"off"}, {tr(L"On"), L"on"}, {tr(L"Extended"), L"extended"}});
     /* PC (2026-11-13): settings.h's unrestricted_wheels (game/app/pc_wheel_shop.h) */
@@ -1908,10 +1960,44 @@ void build_options()
     /* PC (2026-11-23): settings.h's new_car_assists_off (GameStatus::addCar) */
     add(TAB_GAME, tr(L"New cars without assists"), L"Game", L"NewCarAssistsOff", L"off",
         {{tr(L"Off"), L"off"}, {tr(L"On"), L"on"}});
-    /* (settings.h's kRaceCarsMin .. kRaceCarsMax) */
-    add_slider(TAB_GAME, tr(L"Cars in a race"), L"Game", L"RaceCars", L"6", 6, 32, 1, 0, count_text);
+    /* PC (2026-11-29, user: "Cars in a race: Need Original > Custom, and
+     * anywhere from 2 - 32.  Custom opens up the # option and the override
+     * limit now as a sub-option of it"): settings.h's RaceCarsMode; its two
+     * rows (kRaceCarsMin .. kRaceCarsMax; this row was the number, 6 .. 32)
+     * shown with Custom.  A file from before the key that asks for other
+     * than 6 cars or for the override: custom, written - what it set goes on
+     * (as the game reads it, settings.cpp) */
+    {
+        wchar_t mode[16] = L"", over[16] = L"";
+        GetPrivateProfileStringW(L"Game", L"RaceCarsMode", L"", mode, 16, ini_path().c_str());
+        GetPrivateProfileStringW(L"Game", L"RaceCarsOverride", L"off", over, 16, ini_path().c_str());
+        if (mode[0] == 0 && (GetPrivateProfileIntW(L"Game", L"RaceCars", 6, ini_path().c_str()) != 6 ||
+                             _wcsicmp(over, L"on") == 0 || wcscmp(over, L"1") == 0))
+            WritePrivateProfileStringW(L"Game", L"RaceCarsMode", L"custom", ini_path().c_str());
+    }
+    /* PC (2026-12-03, user: "option should have a new level: Original,
+     * Custom, Custom (Extended) Under extended, it raises the cap from 32 to
+     * 99"): Custom (Extended) - the two rows as with Custom, the number up to
+     * 99 (fill_option: race_cars_slider_max) */
+    add(TAB_GAME, tr(L"Cars in a race"), L"Game", L"RaceCarsMode", L"original",
+        {{tr(L"Original"), L"original"}, {tr(L"Custom"), L"custom"}, {tr(L"Custom (Extended)"), L"extended"}});
+    add_slider(TAB_GAME, tr(L"Number of cars"), L"Game", L"RaceCars", L"6", 2, 32, 1, 0, count_text);
+    g.options.back().whenKey = L"RaceCarsMode";
+    g.options.back().whenValue = L"custom|extended";
     add(TAB_GAME, tr(L"Override race limits"), L"Game", L"RaceCarsOverride", L"off",
         {{tr(L"Off"), L"off"}, {tr(L"On"), L"on"}});
+    g.options.back().whenKey = L"RaceCarsMode";
+    g.options.back().whenValue = L"custom|extended";
+    /* PC (2026-12-03, ROADMAP 117, user: "an option to prioritize car variety in races"): settings.h's CarVariety
+     * (game/app/pc_car_variety.h) */
+    add(TAB_GAME, tr(L"Prioritize car variety"), L"Game", L"CarVariety", L"off",
+        {{tr(L"Off"), L"off"}, {tr(L"On"), L"on"}});
+    /* PC (2026-11-30, user: 'Launcher and F2: Game > Extras > "Bots in 2-Player Battle"'): settings.h's SplitBots
+     * (game/app/pc_split_battle.h) */
+    add(TAB_GAME, tr(L"Bots in 2-player battle"), L"Game", L"SplitBots", L"off", {{tr(L"Off"), L"off"}, {tr(L"On"), L"on"}});
+    /* PC (2026-11-29): settings.h's AllowQualify (game/app/T053: the free session on every course) */
+    add(TAB_GAME, tr(L"Allow qualify"), L"Game", L"AllowQualify", L"original",
+        {{tr(L"Original"), L"original"}, {tr(L"Always"), L"always"}});
     /* PC (2026-11-08): settings.h's RevCut (game/app/pc_rev_cut.h) */
     add(TAB_GAME, tr(L"Rev cut behavior"), L"Game", L"RevCut", L"original",
         {{tr(L"Original"), L"original"}, {tr(L"Realistic"), L"realistic"}});
@@ -1930,6 +2016,36 @@ void build_options()
     add_slider(TAB_GAME, tr(L"Power (enemies)"), L"Game", L"PowerEnemies", L"100", 10, 1000, 5, 0, percent_text);
     add_slider(TAB_GAME, tr(L"Grip (player)"), L"Game", L"GripPlayer", L"100", 10, 1000, 5, 0, percent_text);
     add_slider(TAB_GAME, tr(L"Grip (enemies)"), L"Game", L"GripEnemies", L"100", 10, 1000, 5, 0, percent_text);
+    /* PC (2026-12-10, ROADMAP 152, user: "add rubberbanding modifiers in the
+     * Game > Car Modifiers category ... downforce modifiers for the player and
+     * enemies"): the F2 menu's CAR MODIFIERS after the multipliers - settings.h
+     * downforce_offset (-2.00 .. 2.00), rubberband (the percents shown while
+     * it is on); here in Extras (no room for a seventh Game sub-tab) */
+    add_slider(TAB_GAME, tr(L"Downforce (player)"), L"Game", L"DownforcePlayer", L"0.00", -2.0, 2.0, 0.01, 2,
+               offset_text);
+    add_slider(TAB_GAME, tr(L"Downforce (enemies)"), L"Game", L"DownforceEnemies", L"0.00", -2.0, 2.0, 0.01, 2,
+               offset_text);
+    /* PC (2026-12-12, ROADMAP 157, user: "change the rubberbanding settings
+     * from % modifiers to direct value overrides. Main Rubberbanding setting
+     * should also be changed to: Off, Default, Custom"): Off / Default (an
+     * older build's "on" / "1") / Custom, and with Custom the EVENT
+     * database's values (settings.h rubberband_min .. rubberband_max,
+     * rubberband_default) in place of 152's percents */
+    add(TAB_GAME, tr(L"Rubberbanding"), L"Game", L"Rubberbanding", L"default",
+        {{tr(L"Off"), L"off"}, {tr(L"Default"), L"default", L"on|1"}, {tr(L"Custom"), L"custom"}});
+    {
+        static const wchar_t *const labels[] = {N_(L"Rubberband boost"), N_(L"Rubberband slow"),
+                                                N_(L"Rubberband time scale")};
+        static const wchar_t *const keys[] = {L"RubberbandCustomBoost", L"RubberbandCustomSlow",
+                                              L"RubberbandCustomTimeScale"};
+        static const wchar_t *const defs[] = {L"10", L"20", L"100"};
+        static const double lo[] = {0, 0, 10}, hi[] = {100, 90, 200};
+        for (int r = 0; r < 3; r++) {
+            add_slider(TAB_GAME, tr(labels[r]), L"Game", keys[r], defs[r], lo[r], hi[r], 1, 0, count_text);
+            g.options.back().whenKey = L"Rubberbanding";
+            g.options.back().whenValue = L"custom";
+        }
+    }
     for (size_t i = extras; i < g.options.size(); i++)
         g.options[i].sub = GAME_EXTRAS;
     /* Game > Surfaces: each surface type's grip (0.01 .. 10.00) and rolling
@@ -2083,6 +2199,13 @@ void fill_option(Option &o)
         double v = 0.0;
         if (!parse_number(cur, &v) && !parse_number(o.def, &v))
             v = o.min;
+        /* PC (2026-12-03): the number of cars up to the mode's most (32, 99
+         * with Custom (Extended)); a larger number in the file shown as that
+         * most, as the game takes it (settings.cpp race_cars) */
+        if (_wcsicmp(o.section, L"Game") == 0 && _wcsicmp(o.key, L"RaceCars") == 0) {
+            o.max = race_cars_slider_max();
+            v = std::min(v, o.max);
+        }
         o.cur = v;
         SendMessageW(o.combo, TBM_SETRANGEMIN, FALSE, 0);
         SendMessageW(o.combo, TBM_SETRANGEMAX, FALSE, slider_count(o));
@@ -2097,8 +2220,9 @@ void fill_option(Option &o)
     int sel = -1;
     for (size_t i = 0; i < o.choices.size(); i++) {
         combo_add(o.combo, o.choices[i].text);
-        if (sel < 0 && same_value(cur, o.choices[i].value))
-            sel = (int)i;
+        if (sel < 0 && (same_value(cur, o.choices[i].value) ||
+                        (!o.choices[i].also.empty() && value_in(cur, o.choices[i].also.c_str()))))
+            sel = (int)i;                   /* (PC 2026-12-12: also) */
     }
     /* a value none of the entries stands for, kept */
     if (sel < 0) {
@@ -2296,6 +2420,16 @@ void restart_in_language()
     PostMessageW(g.wnd, WM_CLOSE, 0, 0);
 }
 
+/* PC (2026-12-10, ROADMAP 152): some option is shown by o's value (its
+ * whenKey is o's key, in o's section). */
+bool rows_depend_on(const Option &o)
+{
+    for (const Option &n : g.options)
+        if (n.whenKey != nullptr && _wcsicmp(n.whenKey, o.key) == 0 && _wcsicmp(n.section, o.section) == 0)
+            return true;
+    return false;
+}
+
 /* A list's choice, written to gt3pc.ini at once. */
 void setting_changed(int id)
 {
@@ -2312,8 +2446,24 @@ void setting_changed(int id)
                 if (o.choices[i].value == L"clutch")
                     clutch_popup();
             }
-            /* PC (2026-11-14): the custom amount's row with Custom */
-            if (_wcsicmp(o.key, L"StartingCredits") == 0) {
+            /* PC (2026-11-14): the custom amount's row with Custom; PC
+             * (2026-11-29): Cars in a race's two rows with its Custom */
+            if (_wcsicmp(o.key, L"StartingCredits") == 0 || _wcsicmp(o.key, L"RaceCarsMode") == 0) {
+                /* PC (2026-12-03): the number of cars' slider to the mode's most */
+                if (_wcsicmp(o.key, L"RaceCarsMode") == 0)
+                    for (Option &n : g.options)
+                        if (n.combo != nullptr && n.step > 0 && _wcsicmp(n.section, L"Game") == 0 &&
+                            _wcsicmp(n.key, L"RaceCars") == 0)
+                            fill_option(n);
+                show_game_rows();
+                layout();
+            }
+            /* PC (2026-12-10, ROADMAP 152): any other list that rows are
+             * shown by (Option::whenKey) - the rubberbanding's percents, and
+             * the prize car randomizer's Exclude sample cars (ROADMAP 150's,
+             * which until now stayed as they were until the page was shown
+             * again) */
+            else if (_wcsicmp(o.key, L"ShiftBehavior") != 0 && rows_depend_on(o)) {
                 show_game_rows();
                 layout();
             }
@@ -2371,6 +2521,99 @@ void add_new_songs(int v);                  /* (below) */
 void add_new_songs_in(const std::wstring &data, const std::wstring &name);
 std::wstring disc_song_name(const std::wstring &release);
 
+/* PC (2026-11-30, ROADMAP 112, user: "when the user selects Play to start
+ * the game, it should ask the user if they want to load the quick save if
+ * there is one. "There is a Quick Save available. Do you want to resume from
+ * it? <Save info>""): Play, with a quick save (saves\<engine>\
+ * quicksave.gt3qs, platform/quick_save_file.h) made with the data folder
+ * `data` starts ("data_US", a disc's folder in discs\; a file of the first
+ * version, which does not name it: any), asks - the save's description and
+ * when it was made under the question.  Quick Resume: " --resume", the game
+ * goes straight into the saved race (platform/game_state.h); Start: "", as
+ * usual.  A
+ * file of another data folder, or one this launcher cannot read, is not
+ * asked about (the game's F2 RESUME shows it: FROM ANOTHER VERSION). */
+std::wstring resume_arg(const std::wstring &data)
+{
+    const std::wstring path = saves_dir() + quick_save_file::kNameW;
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE)
+        return std::wstring();
+    uint8_t head[sizeof(quick_save_file::Header)];
+    DWORD got = 0;
+    const BOOL read = ReadFile(f, head, (DWORD)sizeof(head), &got, nullptr);
+    CloseHandle(f);
+    quick_save_file::Header h;
+    if (!read || !quick_save_file::parse(head, got, &h, nullptr) ||
+        !quick_save_file::same_data(h.data, save_folders::to_ansi(data).c_str()))
+        return std::wstring();
+    /* (a sentence a line: the box's own wrapping left "it?" alone) */
+    std::wstring q = tr(L"There is a Quick Save available.\nDo you want to resume from it?");
+    q += L"\n";
+    if (h.description[0] != '\0')
+        q += L"\n" + util::widen(h.description);
+    if (h.savedAt > 0) {
+        const ULONGLONG t = (ULONGLONG)h.savedAt * 10000000ULL + 116444736000000000ULL;   /* time_t -> FILETIME */
+        FILETIME ft;
+        ft.dwLowDateTime = (DWORD)t;
+        ft.dwHighDateTime = (DWORD)(t >> 32);
+        q += L"\n" + trf(L"Saved: %s", save_card::date_text(ft).c_str());
+    }
+    /* PC (2026-11-30, user: "The two buttons should say: "Quick Resume"
+     * "Start""): a task dialog (a message box's buttons cannot be named; its
+     * buttons fit their text in every language) - Quick Resume the default,
+     * Start (or closing it) as usual */
+    enum { kQuickResume = 100, kStart = 101 };
+    const TASKDIALOG_BUTTON buttons[] = {{kQuickResume, tr(L"&Quick Resume")}, {kStart, tr(L"&Start")}};
+    TASKDIALOGCONFIG tc = {};
+    tc.cbSize = sizeof(tc);
+    tc.hwndParent = g.wnd;
+    tc.hInstance = g.inst;
+    tc.dwFlags = TDF_USE_HICON_MAIN | TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW;
+    tc.pszWindowTitle = kAppName;
+    tc.hMainIcon = LoadIconW(nullptr, IDI_QUESTION);
+    tc.pszContent = q.c_str();
+    tc.cButtons = (UINT)(sizeof(buttons) / sizeof(buttons[0]));
+    tc.pButtons = buttons;
+    tc.nDefaultButton = kQuickResume;
+    /* its width: the longest line unwrapped (a task dialog picks a narrow
+     * one; a long championship's name broke) - in dialog units of the
+     * message font, the icon and margins added */
+    {
+        NONCLIENTMETRICSW ncm = {sizeof(ncm)};
+        HDC dc = GetDC(g.wnd);
+        HFONT font = SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0, g.dpi)
+                         ? CreateFontIndirectW(&ncm.lfMessageFont)
+                         : nullptr;
+        HGDIOBJ old = SelectObject(dc, font != nullptr ? (HGDIOBJ)font : GetStockObject(DEFAULT_GUI_FONT));
+        TEXTMETRICW tm = {};
+        GetTextMetricsW(dc, &tm);
+        SIZE az = {};
+        GetTextExtentPoint32W(dc, L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", 52, &az);
+        const int baseX = std::max(1, (int)((az.cx / 26 + 1) / 2));
+        int widest = 0;
+        for (size_t at = 0; at <= q.size();) {
+            size_t e = q.find(L'\n', at);
+            if (e == std::wstring::npos)
+                e = q.size();
+            SIZE sz = {};
+            GetTextExtentPoint32W(dc, q.c_str() + at, (int)(e - at), &sz);
+            widest = std::max(widest, (int)sz.cx);
+            at = e + 1;
+        }
+        SelectObject(dc, old);
+        if (font != nullptr)
+            DeleteObject(font);
+        ReleaseDC(g.wnd, dc);
+        tc.cxWidth = (UINT)std::min(400, std::max(180, widest * 4 / baseX + 40));
+    }
+    int pressed = 0;
+    if (FAILED(TaskDialogIndirect(&tc, &pressed, nullptr, nullptr)))
+        return std::wstring();
+    return pressed == kQuickResume ? L" --resume" : L"";
+}
+
 void play(int v)
 {
     if (v < 0 || v >= install::kVersions || version_state(v) != install::InstallState::ok) {
@@ -2389,9 +2632,12 @@ void play(int v)
                                engine_ini_path().c_str());
     WritePrivateProfileStringW(L"Game", L"Disc", nullptr, engine_ini_path().c_str());
     ensure_save_folders();                  /* PC (2026-11-15): the game never without its two cards */
+    /* PC (2026-11-30): the quick save resumed? (asked before the controls
+     * let go of their devices) */
+    const std::wstring resume = resume_arg(install::version_folder((install::Version)v));
     controls::show(false);                  /* (SDL lets go of the devices before the game opens them) */
     std::wstring cmd = L"\"" + exe + L"\" --data \"" + g.folder + install::version_folder((install::Version)v) + L"\"" +
-                       shared_arg();
+                       shared_arg() + resume;
     STARTUPINFOW si = {};
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi = {};
@@ -2924,9 +3170,10 @@ void play_disc(const std::wstring &path)
     /* (PC 2026-11-15: songs put into its folder's bgm\ since the launcher started, as an installed version's) */
     add_new_songs_in(g.folder + install::kDiscsFolder + L"\\" + disc.name, disc_song_name(disc.release));
     ensure_save_folders();                  /* PC (2026-11-15) */
+    const std::wstring resume = resume_arg(disc.name);   /* PC (2026-11-30): the quick save resumed? */
     controls::show(false);                  /* (SDL lets go of the devices before the game opens them) */
     std::wstring cmd = L"\"" + exe + L"\" --data \"" + g.folder + install::kDiscsFolder + L"\\" + disc.name + L"\"" +
-                       shared_arg();
+                       shared_arg() + resume;
     STARTUPINFOW si = {};
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi = {};
@@ -3263,6 +3510,7 @@ void add_options(int tab, size_t &next, int count = 1000)
         Row r;
         r.tab = tab;
         r.sub = o.sub;
+        r.option = (int)next;               /* PC (2026-11-29): row_shown - a slider's row too (Number of cars) */
         r.label = make_label(g.pages[tab], o.label, IDC_LABEL0 + (int)g.rows.size());
         r.combo = make_slider(g.pages[tab], IDC_OPTION0 + (int)next);
         r.value = make_label(g.pages[tab], L"", IDC_VALUE0 + (int)next);
@@ -3776,7 +4024,9 @@ int run(int show_command, const std::wstring &shared)
         /* the song manager's window: its own keyboard navigation */
         if (song_manager::filter(m))
             continue;
-        if (mod_manager::filter(m))
+        /* (PC 2026-12-08, ROADMAP 135: mod_manager::filter went - the mod
+         * manager a page of the Mods window, whose filter this is) */
+        if (tools_window::filter(m))        /* PC (2026-12-02, ROADMAP 114): the Mods window's Tools...; PC (2026-12-08): the Mods window */
             continue;
         if (texture_manager::filter(m))     /* PC (2026-11-13) */
             continue;

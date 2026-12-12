@@ -5,6 +5,7 @@
 #include "game/race/core/T129_race_base.h"              /* RaceInfoBlock */
 #include "game/race/core/T149_race_replay_information.h"    /* RaceReplayInformation */
 #include "game/race/modes/T135_race_arcade_demo.h"      /* RaceArcadeDemoInformation */
+#include "game/race/core/T413_race_input.h"             /* PC (2026-12-09): RaceInput::port (player 2's car) */
 #include "platform/settings.h"
 
 #include <math.h>                                       /* powf */
@@ -36,9 +37,16 @@ std::unordered_map<const RaceOrganization *, int> g_races;
  * original) in place of g_races' until a race not a replay starts
  * (pc_shift_demo_end) */
 std::unordered_map<const RaceOrganization *, int> g_demos;
+/* PC (2026-12-09, ROADMAP 140): the co-op races' player 2 flags, where they
+ * are player 2's own (CO-OP > PLAYER 2'S SHIFT BEHAVIOR not SAME:
+ * pc_shift_bind_player2; a saved race's: its slot 1 mark) - player 2's car
+ * runs them in place of g_races' */
+std::unordered_map<const RaceOrganization *, int> g_p2;
 /* PC (2026-11-09): the flags of the race last bound from the settings (a
- * live race: RaceInput::read's frames, pc_clutch_live_input) */
-std::atomic<int> g_liveFlags{0};
+ * live race: RaceInput::read's frames, pc_clutch_live_input) - PC
+ * (2026-12-09): each player's (player 2's own in a co-op race) */
+std::atomic<int> g_liveFlags[2];
+std::atomic<int> g_liveOwn2{0};             /* PC (2026-12-09): g_liveFlags[1] player 2's own setting's */
 
 /* A car's shift: none, the clutch out (its seconds left), the clutch
  * snapping in (its seconds left); the shift's time, for the log; a
@@ -74,6 +82,14 @@ std::atomic<int> g_logLeft{-1};
 constexpr int kMarkAt = 0x1E;
 constexpr u8 kMark = 'S', kVersion = 5;
 constexpr u8 kMarkClutch = 0x40, kMarkHShifter = 0x80, kVersionMask = 0x3F;
+/* PC (2026-12-09, ROADMAP 140): player 2's own shifts (a co-op race: g_p2) in
+ * the second car slot's spare bytes (RaceInfoSlot.unk_1FD, cleared with the
+ * slots by RaceBase::virtual_7; the first slot's are the tyre wear's and the
+ * 2-player battle's) from kP2MarkAt - 'S', then the byte as above (0: the
+ * original).  A block without it: player 2's car the race's own. */
+constexpr int kP2MarkAt = 0x10;
+constexpr int kP2Slot = 1;
+static_assert(kP2MarkAt + 2 <= 0x83, "RaceInfoSlot.unk_1FD's size");
 
 constexpr f32 kRpmToRad = 0.10471976f;
 constexpr f32 kRadToRpm = 9.5492966f;
@@ -83,6 +99,7 @@ void forget(const RaceOrganization *org)
 {
     g_races.erase(org);
     g_demos.erase(org);                     /* PC (2026-11-20) */
+    g_p2.erase(org);                        /* PC (2026-12-09) */
 }
 
 /* The race's own flags (the settings', or a saved race's) */
@@ -107,9 +124,41 @@ bool realistic(const RaceOrganization *org)
     return (race_flags(org) & PC_SHIFT_RACE_REALISTIC) != 0;
 }
 
+/* PC (2026-12-09, ROADMAP 140): the flags car runs - a demo file's while one
+ * plays, player 2's own for player 2's car (its input's port 1) where the
+ * race has them, else the race's own (player 1's, the computer's cars) */
+int car_flags(const RaceCarState *car)
+{
+    const RaceOrganization *org = car->org;
+    if (g_demos.find(org) == g_demos.end() && car->input != NULL && car->input->port == 1) {
+        auto it = g_p2.find(org);
+        if (it != g_p2.end())
+            return it->second;
+    }
+    return race_flags(org);
+}
+
 int block_version(const RaceInfoBlock *blk)
 {
     return blk->unk_080[kMarkAt] == kMark ? blk->unk_080[kMarkAt + 1] & kVersionMask : 0;
+}
+
+/* PC (2026-12-09): a mark's byte's flags (its version 0: the original), and
+ * the byte of flags */
+int byte_flags(u8 b)
+{
+    if ((b & kVersionMask) == 0)
+        return 0;
+    return PC_SHIFT_RACE_REALISTIC | ((b & kMarkClutch) ? PC_SHIFT_RACE_CLUTCH : 0) |
+           ((b & kMarkHShifter) ? PC_SHIFT_RACE_HSHIFTER : 0);
+}
+
+u8 flags_byte(int flags)
+{
+    if (!(flags & PC_SHIFT_RACE_REALISTIC))
+        return 0;
+    return (u8)(kVersion | ((flags & PC_SHIFT_RACE_CLUTCH) ? kMarkClutch : 0) |
+                ((flags & PC_SHIFT_RACE_HSHIFTER) ? kMarkHShifter : 0));
 }
 
 /* PC (2026-11-09): the block's flags (PC_SHIFT_RACE_*; 0: the original) */
@@ -117,14 +166,33 @@ int block_flags(const RaceInfoBlock *blk)
 {
     if (block_version(blk) == 0)
         return 0;
-    const u8 b = blk->unk_080[kMarkAt + 1];
-    return PC_SHIFT_RACE_REALISTIC | ((b & kMarkClutch) ? PC_SHIFT_RACE_CLUTCH : 0) |
-           ((b & kMarkHShifter) ? PC_SHIFT_RACE_HSHIFTER : 0);
+    return byte_flags(blk->unk_080[kMarkAt + 1]);
+}
+
+/* PC (2026-12-09): a setting's flags (the clutch mode's H-shifters: hShifter) */
+int setting_flags(settings::ShiftBehavior b, bool hShifter)
+{
+    if (b == settings::ShiftBehavior::original)
+        return 0;
+    int flags = PC_SHIFT_RACE_REALISTIC;
+    if (b == settings::ShiftBehavior::clutch)
+        flags |= PC_SHIFT_RACE_CLUTCH | (hShifter ? PC_SHIFT_RACE_HSHIFTER : 0);
+    return flags;
 }
 
 bool block_realistic(const RaceInfoBlock *blk)
 {
     return block_version(blk) != 0;
+}
+
+/* (the flags' name for the log lines; PC 2026-12-09: up here, the loads' too) */
+const char *flags_name(int flags)
+{
+    if (!(flags & PC_SHIFT_RACE_REALISTIC))
+        return "original";
+    if (!(flags & PC_SHIFT_RACE_CLUTCH))
+        return "realistic";
+    return (flags & PC_SHIFT_RACE_HSHIFTER) ? "realistic + clutch, H-shifters" : "realistic + clutch";
 }
 
 /* The shift behaviors by the gearbox type.  User (2026-11-08): "Keep stubs
@@ -212,7 +280,7 @@ Shift *active(RaceCarState *car)
     if (car->st.clutchState != CLUTCH_SHIFT)
         return NULL;
     std::lock_guard<std::mutex> lock(g_lock);
-    if (!realistic(car->org))
+    if (!(car_flags(car) & PC_SHIFT_RACE_REALISTIC))   /* PC (2026-12-09): the car's (player 2's own) */
         return NULL;
     auto it = g_shifts.find(car);
     if (it == g_shifts.end() || it->second.phase == PHASE_NONE)
@@ -230,16 +298,16 @@ void pc_shift_bind(RaceOrganization *org, RaceInformation *info)
         return;
     if (dynamic_cast<RaceReplayInformation *>(info) != NULL || dynamic_cast<RaceArcadeDemoInformation *>(info) != NULL)
         return;                                         /* (a saved race's: pc_shift_load) */
-    g_liveFlags = 0;
-    const settings::ShiftBehavior b = settings::shift_behavior();
-    if (b == settings::ShiftBehavior::original)
-        return;
+    g_liveFlags[0] = 0;
+    g_liveFlags[1] = 0;
+    g_liveOwn2 = 0;
     /* PC (2026-11-09): realistic + clutch, the H-shifters with it */
-    int flags = PC_SHIFT_RACE_REALISTIC;
-    if (b == settings::ShiftBehavior::clutch)
-        flags |= PC_SHIFT_RACE_CLUTCH | (settings::h_shifter() ? PC_SHIFT_RACE_HSHIFTER : 0);
+    const int flags = setting_flags(settings::shift_behavior(), settings::h_shifter());
+    if (flags == 0)
+        return;
     g_races[org] = flags;
-    g_liveFlags = flags;
+    g_liveFlags[0] = flags;
+    g_liveFlags[1] = flags;                             /* (PC 2026-12-09: player 2's own: pc_shift_bind_player2) */
     log_on("the settings'");
     if (flags & PC_SHIFT_RACE_CLUTCH)
         printf("PC: gear shift: the clutch mode - the players' manual gearboxes worked by their clutch%s\n",
@@ -250,18 +318,33 @@ void pc_shift_store(RaceInfoBlock *blk, const RaceOrganization *org)
 {
     std::lock_guard<std::mutex> lock(g_lock);
     const int flags = race_flags(org);
-    if (!(flags & PC_SHIFT_RACE_REALISTIC))
-        return;
-    blk->unk_080[kMarkAt] = kMark;
-    blk->unk_080[kMarkAt + 1] = (u8)(kVersion | ((flags & PC_SHIFT_RACE_CLUTCH) ? kMarkClutch : 0) |
-                                     ((flags & PC_SHIFT_RACE_HSHIFTER) ? kMarkHShifter : 0));
+    if (flags & PC_SHIFT_RACE_REALISTIC) {
+        blk->unk_080[kMarkAt] = kMark;
+        blk->unk_080[kMarkAt + 1] = flags_byte(flags);
+    }
+    /* PC (2026-12-09, ROADMAP 140): player 2's own (a co-op race's), the
+     * original too (its byte 0) */
+    auto p2 = g_p2.find(org);
+    if (p2 != g_p2.end() && g_demos.find(org) == g_demos.end()) {
+        u8 *m = &blk->slots[kP2Slot].unk_1FD[kP2MarkAt];
+        m[0] = kMark;
+        m[1] = flags_byte(p2->second);
+    }
 }
 
 void pc_shift_load(RaceOrganization *org, const RaceInfoBlock *blk)
 {
     std::lock_guard<std::mutex> lock(g_lock);
     forget(org);
-    if (org == NULL || blk == NULL || !block_realistic(blk))
+    if (org == NULL || blk == NULL)
+        return;
+    /* PC (2026-12-09, ROADMAP 140): player 2's own shifts, when it has them */
+    const u8 *m = &blk->slots[kP2Slot].unk_1FD[kP2MarkAt];
+    if (m[0] == kMark) {
+        g_p2[org] = byte_flags(m[1]);
+        printf("PC: gear shift: the saved race's player 2 had their own shifts: %s\n", flags_name(g_p2[org]));
+    }
+    if (!block_realistic(blk))
         return;
     g_races[org] = block_flags(blk);
     log_on("the saved race's");
@@ -271,16 +354,6 @@ void pc_shift_load(RaceOrganization *org, const RaceInfoBlock *blk)
     if (block_version(blk) != kVersion)
         printf("PC: gear shift: the race was saved with version %d of the realistic shifts, it replays with %d: it"
                " may drive otherwise\n", block_version(blk), kVersion);
-}
-
-/* (the flags' name for the log lines) */
-static const char *flags_name(int flags)
-{
-    if (!(flags & PC_SHIFT_RACE_REALISTIC))
-        return "original";
-    if (!(flags & PC_SHIFT_RACE_CLUTCH))
-        return "realistic";
-    return (flags & PC_SHIFT_RACE_HSHIFTER) ? "realistic + clutch, H-shifters" : "realistic + clutch";
 }
 
 void pc_shift_demo(const RaceOrganization *org, const RaceInfoBlock *blk)
@@ -321,15 +394,79 @@ void pc_shift_reset(RaceCarState *car)
     g_shifts.erase(car);
 }
 
+/* PC (2026-11-30, ROADMAP 112): the race state's (the padding zero: the
+ * bytes of a shift are the same each time) */
+int pc_shift_state_size(void)
+{
+    return (int)sizeof(Shift);
+}
+
+void pc_shift_state_save(const RaceCarState *car, void *out)
+{
+    Shift s;
+    memset(&s, 0, sizeof(s));
+    {
+        std::lock_guard<std::mutex> lock(g_lock);
+        auto it = g_shifts.find(car);
+        s = it != g_shifts.end() ? it->second : Shift();
+    }
+    memcpy(out, &s, sizeof(s));
+}
+
+void pc_shift_state_load(const RaceCarState *car, const void *in)
+{
+    Shift s;
+    memcpy(&s, in, sizeof(s));
+    std::lock_guard<std::mutex> lock(g_lock);
+    g_shifts[car] = s;
+}
+
 int pc_shift_race_flags(const RaceOrganization *org)
 {
     std::lock_guard<std::mutex> lock(g_lock);
     return race_flags(org);
 }
 
-int pc_shift_live_flags(void)
+/* PC (2026-12-09, ROADMAP 140): each player's; a car's */
+int pc_shift_live_flags(int player)
 {
-    return g_liveFlags.load(std::memory_order_relaxed);
+    return g_liveFlags[player == 1 ? 1 : 0].load(std::memory_order_relaxed);
+}
+
+int pc_shift_live_own(int player)
+{
+    return player == 1 ? g_liveOwn2.load(std::memory_order_relaxed) : 0;
+}
+
+int pc_shift_car_flags(const RaceCarState *car)
+{
+    std::lock_guard<std::mutex> lock(g_lock);
+    return car_flags(car);
+}
+
+void pc_shift_bind_player2(RaceOrganization *org)
+{
+    if (org == NULL)
+        return;
+    const int v = settings::coop_p2_shift();
+    std::lock_guard<std::mutex> lock(g_lock);
+    if (v <= 0 || v >= settings::kCoopP2ShiftCount) {
+        g_p2.erase(org);                    /* (the same as player 1: the race's own) */
+        g_liveFlags[1] = own_flags(org);
+        g_liveOwn2 = 0;
+        return;
+    }
+    const int flags = setting_flags((settings::ShiftBehavior)(v - 1), settings::coop_p2_h_shifter());
+    const bool was = g_p2.find(org) != g_p2.end() && g_p2[org] == flags;
+    g_p2[org] = flags;
+    g_liveFlags[1] = flags;
+    g_liveOwn2 = 1;
+    if (!was) {                             /* (each start of the race: once for the setting) */
+        if ((flags & PC_SHIFT_RACE_REALISTIC) && !(own_flags(org) & PC_SHIFT_RACE_REALISTIC))
+            log_on("player 2's setting");
+        printf("PC: gear shift: co-op - player 2's car its own shifts, %s (CO-OP > PLAYER 2'S SHIFT BEHAVIOR); player"
+               " 1's and the computer's cars %s\n", flags_name(flags), flags_name(own_flags(org)));
+    }
 }
 
 void pc_shift_begin(RaceCarState *car, int from, int to, bool wasShift)
@@ -338,7 +475,7 @@ void pc_shift_begin(RaceCarState *car, int from, int to, bool wasShift)
     {
         /* PC (2026-11-08): on any physics thread (g_lock above) */
         std::lock_guard<std::mutex> lock(g_lock);
-        if (!realistic(car->org))
+        if (!(car_flags(car) & PC_SHIFT_RACE_REALISTIC))   /* PC (2026-12-09): the car's (player 2's own) */
             return;
         found = &g_shifts[car];
     }

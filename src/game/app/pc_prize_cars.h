@@ -21,7 +21,14 @@
  *   2. (fallback) any entry of a car not drawn on this screen: a car the
  *      garage has, or a duplicate entry;
  *   3. any entry not drawn on this screen, then any entry.
- * The log: "PC: prize car randomizer: ..." (the cars once, then each draw). */
+ * The log: "PC: prize car randomizer: ..." (the cars once, then each draw).
+ *
+ * PC (2026-12-10, user: "add a sub-option to exclude sample cars from the
+ * prize car randomizer.  "Exclude sample cars"  Should be sample001 through
+ * sample010 in the database"): [Game] PrizeCarExcludeSamples
+ * (settings::prize_car_exclude_samples, read at each screen's start) - the
+ * draws above take no entry labelled sample001 .. sample010; a car whose
+ * unique entry is one gives its first other entry, if any. */
 #ifndef GAME_APP_PC_PRIZE_CARS_H
 #define GAME_APP_PC_PRIZE_CARS_H
 
@@ -39,5 +46,22 @@ void pc_prize_draw_set(int i, const char *set, int count);
 /* Car j of the screen's set i drawn: its label; NULL when it was not drawn
  * (the set's own car is used). */
 const char *pc_prize_car(int i, int j);
+/* PC (2026-12-01, ROADMAP 113 phase 4): on (1), the next screens draw apart
+ * from the cars the screen before drew (a co-op player 2's roulette after
+ * player 1's; user: "Prize car randomizer being on should also give a
+ * different roulette lineup than the other player too"): they count as drawn
+ * on this screen.  Off (0): every screen on its own, as before. */
+void pc_prize_draw_apart(int on);
+
+/* PC (2026-12-07, ROADMAP 129; user: "append an addon car to an event's
+ * prize car roster including events that only have 1"): the cars prize set
+ * `set' shows on a prize screen (car_get_prizes, T061), as their places in
+ * the set (0 ..) in places[0 .. 3]; their number, 0 for none.  The set's
+ * cars the car database has (one it lacks - an add-on switched off - is
+ * left out, logged; retail gave the whole set up), every one when they are
+ * 4 or fewer, else 4 drawn by their weights (each draw one of those left,
+ * its chance its weight against theirs; the 4 kept in the set's order).
+ * A modscript's EVENT_PRIZES lines put cars in a set (platform/modscript.h). */
+int pc_prize_lineup(const char *set, int *places);
 
 #endif /* GAME_APP_PC_PRIZE_CARS_H */

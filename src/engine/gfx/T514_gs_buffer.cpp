@@ -97,6 +97,44 @@ GSBuffer *GSBuffer::blit(GSBuffer *src, int magFilter, int minFilter)
     return this;
 }
 
+/* PC (2026-12-01, ROADMAP 113 phase 5, no original): blit, with src read
+ * from the draw area's origin.  setDrawBuffer makes this buffer's rectangle
+ * the draw area, and the 2D primitives are placed relative to its origin
+ * (gs_draw_textured_sprite_strips_f), so blit's sprite, which reads src from
+ * its corner, put src's first part into the rectangle: right only for a
+ * rectangle at the frame's corner.  The origin in the buffer's rows (the
+ * frame is one field of 224 rows shown as 448 lines: gfx_set_draw_area
+ * halves a one-field buffer's y), the sprite as blit's (clipped to the
+ * rectangle).  The co-op licence test's second screen: its trophy's copy of
+ * the screen (MiniPrize::drawAntialiased) had the first screen's picture -
+ * player 1's time and medal name - under player 2's (user, 2026-12-01:
+ * "Player 2's license time shows player 1's underneath it"). */
+void GSBuffer::pcBlitRect(GSBuffer *src)
+{
+    const f32 u0 = (f32)rectX;
+    const f32 v0 = (f32)(halfHeight != 0 ? rectY >> 1 : rectY);
+    static int logged;
+
+    if (logged < 2) {
+        logged++;
+        printf("PC: GSBuffer::pcBlitRect: %d x %d (one field %d), its rectangle %d %d %d %d: src read from %d, %d\n",
+               width, height, halfHeight, rectX, rectY, rectW, rectH, (int)u0, (int)v0);
+    }
+    pgl_push_attrib(PGL_ATTRIB_BLIT);
+    src->setTexture();
+    setDrawBuffer();
+    gfx_set_field_mode(PGL_FIELD_FRAME);
+    gfx_tex_param(PGL_TEXPARAM_MMAG, PGL_FILTER_NEAREST);
+    gfx_tex_param(PGL_TEXPARAM_MMIN, PGL_FILTER_NEAREST);
+    gfx_disable(PGL_CAP_ALPHA_TEST);
+    gfx_disable(PGL_CAP_BLEND);
+    gfx_disable(PGL_CAP_DEPTH_TEST);
+    pgl_color4f(1.0f, 1.0f, 1.0f, 1.0f);
+    gs_draw_textured_sprite_strips_f(0.0f, 0.0f, (f32)width, (f32)height,
+                                     u0, v0, u0 + (f32)src->width, v0 + (f32)src->height);
+    pgl_pop_attrib();
+}
+
 // FUNC 0x00244680 GSBuffer::blitField
 //   Draws src over the buffer (its rectangle, halved in height for a
 //   one-field buffer) in frame mode, no scan mask, linear filtering, no

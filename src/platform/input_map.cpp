@@ -333,7 +333,7 @@ constexpr size_t kDeviceIds = 255;          /* (Binding::device) */
 
 Profile g_profiles[kProfileCount];
 std::atomic<int> g_deadzones[kProfileCount][kDeadzones];
-std::atomic<bool> g_controller[2];          /* the wheels' Input=controller */
+std::atomic<int> g_input[2];                /* the wheels' Input (PlayerInput; PC 2026-11-29: three values) */
 std::atomic<int> g_ffb[2][kFfbSettings];    /* PC (2026-11-20): the wheels' force feedback */
 std::atomic<bool> g_steerFilter[2] = {{true}, {true}};     /* PC (2026-11-20): the wheels' steering */
 std::atomic<int> g_steerCurve[2];
@@ -373,8 +373,12 @@ const HotkeyInfo kHotkeys[kHotkeyCount] = {
     {"Fullscreen", N_("Windowed / full screen"), {VK_RETURN, false, true, false}, {}},
     {"Pause", N_("Pause / next tick"), {VK_F5}, {}},
     {"Resume", N_("Resume"), {VK_F6}, {}},
-    {"FlickerCapture", N_("Flicker capture (debug)"), {VK_F8}, {}},
-    {"Trace", N_("Draw trace (debug)"), {VK_F9}, {}},
+    /* PC (2026-11-30, user: "Lose the Draw Trace and Flicker Capture hotkey
+     * defaults (F8 and F9 i think), and use those hotkeys for the Race rewind
+     * save and load"): no key unless given one (RewindSave / RewindLoad
+     * below have F8 / F9) */
+    {"FlickerCapture", N_("Flicker capture (debug)"), {}, {}},
+    {"Trace", N_("Draw trace (debug)"), {}, {}},
     {"DebugCamera", N_("Debug camera (in a race)"), {VK_F7}, {}},
     {"SongMenu", N_("Song changer (in a race)"), {'M'}, pad_button(kPadBack)},
     {"PreviousSong", N_("Previous song (song changer)"), {VK_OEM_COMMA}, pad_button(kPadUp)},
@@ -395,6 +399,11 @@ const HotkeyInfo kHotkeys[kHotkeyCount] = {
     {"TextureRefresh", N_("Refresh replacement textures"), {VK_F10, true, false, false}, {}},
     {"TextureToggle", N_("Replacement textures on / off"), {VK_F12}, {}},
     {"Screenshot", N_("Screenshot"), {VK_F1}, {}},                      /* PC (2026-11-15): screenshot.h */
+    /* PC (2026-11-30, ROADMAP 109): param_editor.h (Ctrl+F2: beside the settings menu's F2) */
+    {"ParamEditor", N_("Live ParamDB editor"), {VK_F2, true, false, false}, {}},
+    /* PC (2026-11-30, ROADMAP 112): Race Rewind (game_state.h) */
+    {"RewindSave", N_("Race rewind: save point"), {VK_F8}, {}},
+    {"RewindLoad", N_("Race rewind: back to save point"), {VK_F9}, {}},
 };
 KeyCombo g_hotkeys[kHotkeyCount];
 Binding g_hotDevices[kHotkeyCount];         /* PC: the hotkeys' devices */
@@ -930,7 +939,10 @@ void load(const char *ini, int profile, Profile *out)
         char input[16];
         GetPrivateProfileStringA(sec, "Input", "wheel", input, sizeof(input), ini);
         trim(input);
-        out->controller = _stricmp(input, "controller") == 0;
+        out->input = kInputWheel;           /* (PC 2026-11-29: `both' too; anything else the wheel) */
+        for (int i = 0; i < kPlayerInputs; i++)
+            if (_stricmp(input, player_input_key(i)) == 0)
+                out->input = i;
         /* PC (2026-11-20): the force feedback's (FfbInvert on / off, the
          * others a number; 11-22 FfbLossWorkaround on / off too) */
         for (int i = 0; i < kFfbSettings; i++) {
@@ -970,7 +982,7 @@ void save(const char *ini, int profile, const Profile &p)
     }
     if (is_wheel(profile)) {
         WritePrivateProfileStringA(sec, "Device", p.device[0] != '\0' ? p.device : "auto", ini);
-        WritePrivateProfileStringA(sec, "Input", p.controller ? "controller" : "wheel", ini);
+        WritePrivateProfileStringA(sec, "Input", player_input_key(p.input), ini);
         for (int i = 0; i < kFfbSettings; i++) {     /* PC (2026-11-20) */
             char v[16];
             if (ffb_is_switch(i))                   /* (PC 2026-11-22: the workaround too) */
@@ -1063,7 +1075,7 @@ void init(const char *ini)
             g_deadzones[p][i] = g_profiles[p].deadzone[i];
     }
     for (int w = 0; w < 2; w++) {
-        g_controller[w] = g_profiles[kWheel1 + w].controller;
+        g_input[w] = g_profiles[kWheel1 + w].input;
         for (int i = 0; i < kFfbSettings; i++)  /* PC (2026-11-20) */
             g_ffb[w][i] = g_profiles[kWheel1 + w].ffb[i];
         g_steerFilter[w] = g_profiles[kWheel1 + w].steerFilter;
@@ -1137,16 +1149,24 @@ void set_steer_curve(int player, int c)
     WritePrivateProfileStringA(profile_section(kWheel1 + player), "SteeringCurve", t, g_ini.c_str());
 }
 
-bool plays_with_controller(int player)
+/* PC (2026-11-29): three values (PlayerInput) */
+const char *player_input_key(int input)
 {
-    return player >= 0 && player < 2 && g_controller[player].load(std::memory_order_relaxed);
+    static const char *const kKeys[kPlayerInputs] = {"wheel", "controller", "both"};
+    return kKeys[input < 0 || input >= kPlayerInputs ? kInputWheel : input];
 }
 
-void set_plays_with_controller(int player, bool on)
+int player_input(int player)
 {
-    if (player < 0 || player >= 2 || g_controller[player].exchange(on) == on || g_ini.empty())
+    return player >= 0 && player < 2 ? g_input[player].load(std::memory_order_relaxed) : kInputWheel;
+}
+
+void set_player_input(int player, int input)
+{
+    if (player < 0 || player >= 2 || input < 0 || input >= kPlayerInputs ||
+        g_input[player].exchange(input) == input || g_ini.empty())
         return;
-    WritePrivateProfileStringA(profile_section(kWheel1 + player), "Input", on ? "controller" : "wheel", g_ini.c_str());
+    WritePrivateProfileStringA(profile_section(kWheel1 + player), "Input", player_input_key(input), g_ini.c_str());
 }
 
 const Profile &profile(int p)

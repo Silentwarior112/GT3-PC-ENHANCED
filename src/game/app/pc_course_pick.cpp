@@ -307,14 +307,32 @@ void pc_course_pick_init(void)
            (int)g_pool[kPoolExtended].size());
 }
 
+/* PC (2026-11-30): the information of the GT mode's race preview running
+ * (pc_race_preview; NULL: none) */
+static const RaceInformation *g_preview;
+
+void pc_race_preview(RaceInformation *info)
+{
+    g_preview = info;
+}
+
+int pc_race_is_preview(const RaceInformation *info)
+{
+    return info != NULL && info == g_preview;
+}
+
 int pc_course_force(RaceInformation *info)
 {
     course_read_file_of(0, 0);                          /* (a race's own, each) */
     g_forcedFile = 0;
     if (!settings::course_forcer() || info == NULL)
         return 0;
-    if (dynamic_cast<RaceReplayInformation *>(info) != NULL || dynamic_cast<RaceArcadeDemoInformation *>(info) != NULL)
-        return 0;                                       /* a saved race plays where it was driven */
+    /* a saved race plays where it was driven, a demo where the disc has it -
+     * PC (2026-11-30) but the GT mode's preview of a race, which is shown
+     * where entering it would put it */
+    if (dynamic_cast<RaceReplayInformation *>(info) != NULL ||
+        (dynamic_cast<RaceArcadeDemoInformation *>(info) != NULL && !pc_race_is_preview(info)))
+        return 0;
     char label[64];
     settings::forced_course(label, sizeof(label));
     if (label[0] == '\0')

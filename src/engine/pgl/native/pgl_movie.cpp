@@ -88,6 +88,17 @@ void movie_frame()
     }
 }
 
+/* PC (2026-11-28): the device removed (pgl_render.h): the movie's textures as
+ * this device opened them let go, and opened again at the next list
+ * (movie_frame) - if the decoder's own device still stands: a movie playing
+ * through a real removal has lost it too and shows nothing more */
+void movie_device_lost()
+{
+    std::lock_guard<std::mutex> hold(g_lock);
+    movie_close();
+    g_openGeneration = g_generation.load(std::memory_order_relaxed) - 1;
+}
+
 bool movie_bind(TexBinding &out)
 {
     movie_frame();

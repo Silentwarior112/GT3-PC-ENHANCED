@@ -220,7 +220,16 @@ void MiniPrize::drawAntialiased(GSBuffer &buf, PrizeModelSetContext *ctx, f32 al
      * trophy; as CarRender::draw, T245) */
     const int passes = 1;
     for (int pass = 0; pass < passes; pass++) {
-        work.blit(&buf, PGL_FILTER_NEAREST, PGL_FILTER_NEAREST);
+        /* PC (2026-12-01, ROADMAP 113 phase 5): a buffer that is a part of
+         * the frame away from its corner (a split screen's second screen:
+         * the co-op licence test's player 2) copied from its own part - blit
+         * starts at the frame's corner, which put player 1's screen (their
+         * time, their medal's name) under player 2's (GSBuffer::pcBlitRect,
+         * T514) */
+        if (buf.hasRect != 0 && (buf.rectX != 0 || buf.rectY != 0))
+            work.pcBlitRect(&buf);
+        else
+            work.blit(&buf, PGL_FILTER_NEAREST, PGL_FILTER_NEAREST);
         work.setDrawBuffer();
         zbuf->setZBuffer();
         pgl_matrix_mode(PGL_MTX_MODELVIEW);

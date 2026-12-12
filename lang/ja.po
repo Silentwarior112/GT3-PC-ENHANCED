@@ -109,11 +109,11 @@ msgstr "ライセンスによる停止：残り%d日"
 msgid "LICENSE PAUSE: %d DAYS LEFT"
 msgstr "ライセンスによる停止：残り%d日"
 
-#: src/game/app/pc_challenge.cpp
+#: src/game/app/pc_challenge.cpp src/platform/settings_menu.cpp
 msgid "YEN"
 msgstr "円"
 
-#: src/game/app/pc_challenge.cpp
+#: src/game/app/pc_challenge.cpp src/platform/settings_menu.cpp
 msgid "CR."
 msgstr "CR."
 
@@ -163,6 +163,16 @@ msgstr ""
 
 #: src/game/app/pc_clutch.cpp
 msgid ""
+"ITS GEARS ARE NOT READ IN THIS RACE. TO USE IT, SET PLAYER 2'S\n"
+"SHIFT BEHAVIOR TO REALISTIC + CLUTCH AND PLAYER 2'S H-SHIFTER\n"
+"TO ON (CO-OP). THE NEXT RACE ENTERED TAKES IT."
+msgstr ""
+"このレースではギアは読み取られません。使うには「協力プレイ」で\n"
+"プレイヤー2のシフトチェンジの挙動をリアル + クラッチ、プレイヤー2の\n"
+"Hシフターをオンにしてください。次に出場するレースから有効です。"
+
+#: src/game/app/pc_clutch.cpp
+msgid ""
 "ITS GEARS ARE NOT READ IN THIS RACE. TO USE IT, SET GEAR SHIFT\n"
 "BEHAVIOR TO REALISTIC + CLUTCH AND H-SHIFTER TO ON (GAME > EXTRAS).\n"
 "THE NEXT RACE ENTERED TAKES IT."
@@ -170,6 +180,138 @@ msgstr ""
 "このレースではギアは読み取られません。\n"
 "「シフトチェンジの挙動」をリアル + クラッチ、Hシフターをオンに\n"
 "してください（ゲーム > エクストラ）。次のレースから有効です。"
+
+#: src/game/app/pc_coop_race.cpp
+msgid "PLAYER %d'S PRIZE"
+msgstr "プレイヤー%dの賞金"
+
+#: src/game/app/pc_coop_race.cpp
+msgid "PLAYER %d'S PRIZE CAR"
+msgstr "プレイヤー%dの賞品カー"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "LICENSE %s"
+msgstr "ライセンス %s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "MACHINE TEST: %s"
+msgstr "マシンテスト：%s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "TOP SPEED"
+msgstr "最高速"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "RACE"
+msgstr "レース"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "QUALIFY"
+msgstr "予選"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "RECORDS"
+msgstr "記録"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "REPLAY"
+msgstr "リプレイ"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "OPTIONS"
+msgstr "オプション"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "NEXT RACE"
+msgstr "次のレース"
+
+#: src/game/app/pc_coop_session.cpp src/platform/cockpit_osd.cpp
+msgid "SAVE"
+msgstr "保存"
+
+#: src/game/app/pc_coop_session.cpp src/platform/system_menu.cpp
+msgid "EXIT"
+msgstr "終了"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "%s CHAMPIONSHIP"
+msgstr "%s チャンピオンシップ"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "%s DEMO"
+msgstr "%s デモ"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "FREE RUN: %s"
+msgstr "フリー走行：%s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "TRADE"
+msgstr "トレード"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d WANTS TO EXIT."
+msgstr "プレイヤー%dが終了を希望しています。"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d WANTS TO ENTER: %s"
+msgstr "プレイヤー%dの希望：%s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "YOU ARE WAITING TO EXIT."
+msgstr "相手を待っています：終了"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "YOU ARE WAITING TO ENTER: %s"
+msgstr "相手を待っています：%s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "YOU ARE REQUESTING TO SELL %s."
+msgstr "%sの売却を依頼中です。"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d WANTS TO SELL %s."
+msgstr "プレイヤー%dが%sの売却を希望しています。"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d IS NOT READY: %s"
+msgstr "プレイヤー%dは準備ができていません：%s"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "NOT IN A CAR"
+msgstr "車に乗っていない"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d IS IN THIS CAR."
+msgstr "プレイヤー%dがこの車に乗っています。"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "NOT AVAILABLE IN CO-OP RACES."
+msgstr "協力プレイのレースでは使えません。"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d IS BUSY."
+msgstr "プレイヤー%dは取り込み中です。"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "MAIN MENU"
+msgstr "メインメニュー"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d DECLINED."
+msgstr "プレイヤー%dが断りました。"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d SOLD %s."
+msgstr "プレイヤー%dが%sを売却しました。"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d BOUGHT WHEELS."
+msgstr "プレイヤー%dがホイールを購入しました。"
+
+#: src/game/app/pc_coop_session.cpp
+msgid "PLAYER %d BOUGHT A CAR."
+msgstr "プレイヤー%dが車を購入しました。"
 
 #: src/game/app/pc_customcam.cpp
 msgid "CUSTOM CAMERA"
@@ -192,20 +334,36 @@ msgid "COCKPIT CAM"
 msgstr "コックピットカメラ"
 
 #: src/game/app/pc_customcam.cpp
-msgid "CHASE"
-msgstr "チェイス"
+msgid "ORBIT"
+msgstr "オービット"
+
+#: src/game/app/pc_customcam.cpp
+msgid "ROTATE"
+msgstr "回転"
 
 #: src/game/app/pc_customcam.cpp
 msgid "ONBOARD"
 msgstr "オンボード"
 
 #: src/game/app/pc_customcam.cpp
+msgid "CHASE"
+msgstr "チェイス"
+
+#: src/game/app/pc_customcam.cpp src/platform/settings_menu.cpp
+msgid "DIGITAL"
+msgstr "デジタル"
+
+#: src/game/app/pc_customcam.cpp
 msgid "FROM"
 msgstr "基準"
 
 #: src/game/app/pc_customcam.cpp
-msgid "TYPE"
-msgstr "タイプ"
+msgid "LOOK MODE"
+msgstr "視点モード"
+
+#: src/game/app/pc_customcam.cpp src/launcher/ui.cpp src/platform/settings_menu.cpp
+msgid "HUD"
+msgstr "HUD"
 
 #: src/game/app/pc_customcam.cpp src/game/app/pc_headcam.cpp
 msgid "SIDE"
@@ -366,6 +524,58 @@ msgstr "オン（未検出）"
 #: src/game/app/pc_headcam.cpp src/platform/settings_menu.cpp src/platform/texture_menu.cpp
 msgid "ON"
 msgstr "オン"
+
+#: src/game/app/pc_race_state.cpp
+msgid "LAP %d  %s"
+msgstr "%d 周目  %s"
+
+#: src/game/app/pc_race_state.cpp
+msgid "%s, LAP %d / %d"
+msgstr "%s、%d / %d 周"
+
+#: src/game/app/pc_race_state.cpp
+msgid "RESUMED: %s"
+msgstr "再開: %s"
+
+#: src/game/app/pc_race_state.cpp
+msgid "THE QUICK SAVE COULD NOT BE RESUMED"
+msgstr "クイックセーブを再開できませんでした"
+
+#: src/game/app/pc_race_state.cpp
+msgid "THE RACE IS OVER"
+msgstr "レースは終了しました"
+
+#: src/game/app/pc_race_state.cpp
+msgid "GT MODE RACES ONLY"
+msgstr "GTモードのレースのみ"
+
+#: src/game/app/pc_race_state.cpp
+msgid "NOT IN THIS MODE"
+msgstr "このモードでは不可"
+
+#: src/game/app/pc_race_state.cpp src/platform/game_state.cpp src/platform/settings_menu.cpp
+msgid "NOT IN A RACE"
+msgstr "レース中ではありません"
+
+#: src/game/app/pc_race_state.cpp
+msgid "NOTHING TO REWIND"
+msgstr "巻き戻せるものがありません"
+
+#: src/game/app/pc_race_state.cpp src/platform/settings_menu.cpp
+msgid "NO SAVE POINT"
+msgstr "セーブポイントなし"
+
+#: src/game/app/pc_race_state.cpp
+msgid "COULD NOT BE SAVED"
+msgstr "保存できませんでした"
+
+#: src/game/app/pc_race_state.cpp
+msgid "SAVE POINT: %s"
+msgstr "セーブポイント: %s"
+
+#: src/game/app/pc_race_state.cpp
+msgid "BACK TO SAVE POINT: %s"
+msgstr "セーブポイントへ戻りました: %s"
 
 #: src/game/camera/T378_onboard_camera.cpp
 msgid "Driver"
@@ -687,8 +897,8 @@ msgstr "ハンドル入力"
 msgid "Steering curve - %s"
 msgstr "ステアリングカーブ - %s"
 
-#: src/launcher/controls.cpp src/launcher/mod_manager.cpp src/launcher/save_manager.cpp
-#: src/launcher/song_manager.cpp src/launcher/texture_manager.cpp
+#: src/launcher/controls.cpp src/launcher/save_manager.cpp src/launcher/song_manager.cpp
+#: src/launcher/texture_manager.cpp src/modtools/tools_window.cpp
 msgid "Close"
 msgstr "閉じる"
 
@@ -793,6 +1003,10 @@ msgid "The controller (while both are connected)"
 msgstr "コントローラー（両方の接続時）"
 
 #: src/launcher/controls.cpp
+msgid "Both: the one last touched"
+msgstr "両方：最後に触れたほう"
+
+#: src/launcher/controls.cpp
 msgid "Device"
 msgstr "デバイス"
 
@@ -894,7 +1108,7 @@ msgstr ""
 msgid "Choose the engine to start:"
 msgstr "起動するエンジンを選択してください："
 
-#: src/launcher/engines.cpp
+#: src/launcher/engines.cpp src/launcher/ui.cpp
 msgid "&Start"
 msgstr "起動(&S)"
 
@@ -1200,24 +1414,44 @@ msgid "%d demo replays (the licence tests', the arcade time trials') written ove
 msgstr "デモリプレイ %d 個（ライセンステストとアーケードのタイムトライアル）をディスクのものに上書きしました。"
 
 #: src/launcher/install.cpp
+msgid "it is not a RoFS volume"
+msgstr "RoFS ボリュームではありません"
+
+#: src/launcher/install.cpp
+msgid "its RoFS version is %08X, retail's %08X"
+msgstr "RoFS のバージョンが %08X です（製品版は %08X）"
+
+#: src/launcher/install.cpp
+msgid "its table of contents is not in GT3.VOL's format"
+msgstr "目次が GT3.VOL の形式ではありません"
+
+#: src/launcher/install.cpp
+msgid "it has no Gran Turismo 3 car database (database/paramdb.db)"
+msgstr "Gran Turismo 3 の車データベース（database/paramdb.db）がありません"
+
+#: src/launcher/install.cpp
 msgid "The game files in data were moved to %s (a data folder per version)."
 msgstr "data 内のゲームファイルを %s に移動しました（バージョンごとの data フォルダー）。"
+
+#: src/launcher/install.cpp
+msgid "The disc image is incomplete: it ends before %s does. Make a new image of the disc."
+msgstr "ディスクイメージが不完全です：%s の途中で終わっています。ディスクのイメージを作り直してください。"
+
+#: src/launcher/install.cpp
+msgid "This disc image is not a Gran Turismo 3 engine disc: it has no CORE.GT3 (the engine's main program) and no game volume (GT3.VOL)."
+msgstr "このディスクイメージは Gran Turismo 3 エンジンのディスクではありません：CORE.GT3（エンジンのメインプログラム）もゲームボリューム（GT3.VOL）もありません。"
+
+#: src/launcher/install.cpp
+msgid "This disc image is not a Gran Turismo 3 engine disc: it has no CORE.GT3 (the engine's main program), and its %s is not the version of retail Gran Turismo 3's GT3.VOL: %s."
+msgstr "このディスクイメージは Gran Turismo 3 エンジンのディスクではありません：CORE.GT3（エンジンのメインプログラム）がなく、%s は製品版 Gran Turismo 3 の GT3.VOL と同じバージョンではありません：%s。"
 
 #: src/launcher/install.cpp
 msgid "The disc image could not be read: %s."
 msgstr "ディスクイメージを読み込めませんでした：%s。"
 
 #: src/launcher/install.cpp
-msgid "This disc image is not a Gran Turismo 3 engine disc: it has no CORE.GT3 (the engine's main program)."
-msgstr "このディスクイメージは Gran Turismo 3 エンジンのディスクではありません：CORE.GT3（エンジンのメインプログラム）がありません。"
-
-#: src/launcher/install.cpp
 msgid "The disc image has CORE.GT3 but no game volume (GT3.VOL) beside it: the image is damaged. Make a new image of the disc."
 msgstr "ディスクイメージに CORE.GT3 はありますが、その隣にゲームボリューム（GT3.VOL）がありません：イメージが破損しています。ディスクのイメージを作り直してください。"
-
-#: src/launcher/install.cpp
-msgid "The disc image is incomplete: it ends before %s does. Make a new image of the disc."
-msgstr "ディスクイメージが不完全です：%s の途中で終わっています。ディスクのイメージを作り直してください。"
 
 #: src/launcher/install.cpp
 msgid "%s on this disc image is damaged (it has no RoFS table of contents). Make a new image of the disc."
@@ -1327,7 +1561,7 @@ msgstr "作者：%s"
 msgid "not there"
 msgstr "見つかりません"
 
-#: src/launcher/mod_manager.cpp
+#: src/launcher/mod_manager.cpp src/modtools/modscript_list.cpp
 msgid "empty"
 msgstr "空"
 
@@ -1343,7 +1577,7 @@ msgstr "%d ファイル"
 msgid "The folder's path has characters gt3pc.ini cannot keep. Rename it, or move it to a folder with a plainer path."
 msgstr "フォルダーのパスに gt3pc.ini に保存できない文字が含まれています。名前を変更するか、より単純なパスのフォルダーに移動してください。"
 
-#: src/launcher/mod_manager.cpp
+#: src/launcher/mod_manager.cpp src/modtools/tools_window.cpp
 msgid "Mods"
 msgstr "MOD"
 
@@ -1431,7 +1665,9 @@ msgstr "上へ(&U)"
 msgid "Move &down"
 msgstr "下へ(&D)"
 
-#: src/launcher/mod_manager.cpp src/launcher/texture_manager.cpp
+#: src/launcher/mod_manager.cpp src/launcher/texture_manager.cpp src/modtools/addon_cars.cpp
+#: src/modtools/dealer_addons_page.cpp src/modtools/modscript_list.cpp
+#: src/modtools/wheel_addons_page.cpp
 msgid "&Open folder"
 msgstr "フォルダーを開く(&O)"
 
@@ -1523,15 +1759,15 @@ msgstr "レース曲に新しい曲を 1 曲追加しました。"
 msgid "%d new songs added to the race songs."
 msgstr "レース曲に新しい曲を %d 曲追加しました。"
 
-#: src/launcher/save_card.cpp
+#: src/launcher/save_card.cpp src/modtools/dealer_addons_page.cpp src/modtools/modscript_tool.cpp
 msgid "USA"
 msgstr "北米"
 
-#: src/launcher/save_card.cpp
+#: src/launcher/save_card.cpp src/modtools/modscript_tool.cpp
 msgid "Europe"
 msgstr "欧州"
 
-#: src/launcher/save_card.cpp
+#: src/launcher/save_card.cpp src/modtools/dealer_addons_page.cpp src/modtools/modscript_tool.cpp
 msgid "Japan"
 msgstr "日本"
 
@@ -1631,7 +1867,8 @@ msgstr "モード：%s"
 msgid "Comment: %s"
 msgstr "コメント：%s"
 
-#: src/launcher/save_card.cpp
+#: src/launcher/save_card.cpp src/modtools/db_source.cpp src/modtools/dealer_addons_page.cpp
+#: src/modtools/wheel_addons_page.cpp
 msgid "Folder: %s"
 msgstr "フォルダー：%s"
 
@@ -1976,6 +2213,7 @@ msgid "the disc's"
 msgstr "ディスク"
 
 #: src/launcher/song_manager.cpp src/launcher/texture_manager.cpp
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
 msgid "none"
 msgstr "なし"
 
@@ -1999,7 +2237,7 @@ msgstr "（無音）"
 msgid "%s (+%d more)"
 msgstr "%s（ほか %d 曲）"
 
-#: src/launcher/song_manager.cpp
+#: src/launcher/song_manager.cpp src/modtools/modscript_tool.cpp
 msgid "changed"
 msgstr "変更済み"
 
@@ -2329,10 +2567,6 @@ msgstr "設定"
 msgid "General"
 msgstr "一般"
 
-#: src/launcher/ui.cpp src/platform/settings_menu.cpp
-msgid "HUD"
-msgstr "HUD"
-
 #: src/launcher/ui.cpp
 msgid "Cameras"
 msgstr "カメラ"
@@ -2441,7 +2675,7 @@ msgstr "フォルダー %ld 個"
 msgid "Time played: %.1f hours"
 msgstr "プレイ時間：%.1f 時間"
 
-#: src/launcher/ui.cpp
+#: src/launcher/ui.cpp src/modtools/db_source.cpp
 msgid "Disc image: %s"
 msgstr "ディスクイメージ：%s"
 
@@ -2493,7 +2727,7 @@ msgstr "%s（ウィンドウのサイズ）"
 msgid "%s (not side by side)"
 msgstr "%s（横並びではありません）"
 
-#: src/launcher/ui.cpp
+#: src/launcher/ui.cpp src/modtools/dealer_cars.cpp
 msgid "Automatic"
 msgstr "自動"
 
@@ -2769,7 +3003,8 @@ msgstr "トルクの単位"
 msgid "Starting credits"
 msgstr "初期所持金"
 
-#: src/launcher/ui.cpp
+#: src/launcher/ui.cpp src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp
+#: src/modtools/wheel_addons_page.cpp
 msgid "Custom"
 msgstr "カスタム"
 
@@ -2838,6 +3073,18 @@ msgid "Chase cam angle"
 msgstr "チェイスカメラの角度"
 
 #: src/launcher/ui.cpp
+msgid "Look around"
+msgstr "見回し"
+
+#: src/launcher/ui.cpp
+msgid "Cinematic"
+msgstr "シネマティック"
+
+#: src/launcher/ui.cpp
+msgid "Quick"
+msgstr "クイック"
+
+#: src/launcher/ui.cpp
 msgid "Cockpit camera"
 msgstr "コックピットカメラ"
 
@@ -2860,6 +3107,10 @@ msgstr "コース縮尺 Z"
 #: src/launcher/ui.cpp
 msgid "Prize car randomizer"
 msgstr "プレゼントカーのランダム化"
+
+#: src/launcher/ui.cpp
+msgid "Exclude sample cars"
+msgstr "サンプルカーを除外"
 
 #: src/launcher/ui.cpp
 msgid "Course randomizer"
@@ -2886,8 +3137,32 @@ msgid "Cars in a race"
 msgstr "出走台数"
 
 #: src/launcher/ui.cpp
+msgid "Custom (Extended)"
+msgstr "カスタム（拡張）"
+
+#: src/launcher/ui.cpp
+msgid "Number of cars"
+msgstr "台数"
+
+#: src/launcher/ui.cpp
 msgid "Override race limits"
 msgstr "出走台数の制限を解除"
+
+#: src/launcher/ui.cpp
+msgid "Prioritize car variety"
+msgstr "車種の多様性を優先"
+
+#: src/launcher/ui.cpp
+msgid "Bots in 2-player battle"
+msgstr "2P対戦のCOMカー"
+
+#: src/launcher/ui.cpp
+msgid "Allow qualify"
+msgstr "予選を許可"
+
+#: src/launcher/ui.cpp
+msgid "Always"
+msgstr "常に"
 
 #: src/launcher/ui.cpp
 msgid "Rev cut behavior"
@@ -2932,6 +3207,30 @@ msgstr "グリップ（プレイヤー）"
 #: src/launcher/ui.cpp
 msgid "Grip (enemies)"
 msgstr "グリップ（ライバル）"
+
+#: src/launcher/ui.cpp
+msgid "Downforce (player)"
+msgstr "ダウンフォース（プレイヤー）"
+
+#: src/launcher/ui.cpp
+msgid "Downforce (enemies)"
+msgstr "ダウンフォース（ライバル）"
+
+#: src/launcher/ui.cpp
+msgid "Rubberbanding"
+msgstr "ラバーバンド"
+
+#: src/launcher/ui.cpp
+msgid "Rubberband boost"
+msgstr "ラバーバンド：ブースト"
+
+#: src/launcher/ui.cpp
+msgid "Rubberband slow"
+msgstr "ラバーバンド：スロー"
+
+#: src/launcher/ui.cpp
+msgid "Rubberband time scale"
+msgstr "ラバーバンド：タイムスケール"
 
 #: src/launcher/ui.cpp
 msgid "Tarmac grip"
@@ -3138,10 +3437,26 @@ msgid "The launcher shows the new language from its next start."
 msgstr "ランチャーは次回の起動から新しい言語で表示されます。"
 
 #: src/launcher/ui.cpp
+msgid ""
+"There is a Quick Save available.\n"
+"Do you want to resume from it?"
+msgstr ""
+"クイックセーブがあります。\n"
+"再開しますか？"
+
+#: src/launcher/ui.cpp
+msgid "Saved: %s"
+msgstr "保存日時：%s"
+
+#: src/launcher/ui.cpp
+msgid "&Quick Resume"
+msgstr "クイック再開(&Q)"
+
+#: src/launcher/ui.cpp
 msgid "The game (%s) was not found in %s."
 msgstr "ゲーム（%s）が %s に見つかりませんでした。"
 
-#: src/launcher/ui.cpp
+#: src/launcher/ui.cpp src/modtools/picture_maker.cpp
 msgid "The game could not be started: %s."
 msgstr "ゲームを起動できませんでした：%s。"
 
@@ -3437,6 +3752,1290 @@ msgstr "ボリュームの目次が破損しています"
 msgid "a file of the volume lies past its end"
 msgstr "ボリューム内のファイルが終端を越えた位置にあります"
 
+#: src/modtools/addon_cars.cpp
+msgid "No add-on cars yet: a car's folder in the car_addons folder is one."
+msgstr "アドオンカーはまだありません：car_addons フォルダー内の車のフォルダーがアドオンカーです。"
+
+#: src/modtools/addon_cars.cpp
+msgid "%d add-on cars, %d enabled."
+msgstr "アドオンカー %d 台、有効 %d 台。"
+
+#: src/modtools/addon_cars.cpp
+msgid "no modscript.txt: nothing adds its car"
+msgstr "modscript.txt なし：車を追加するものがありません"
+
+#: src/modtools/addon_cars.cpp
+msgid "its modscript adds no car"
+msgstr "モッドスクリプトが車を追加していません"
+
+#: src/modtools/addon_cars.cpp
+msgid "left out by the game: no %s"
+msgstr "ゲームで除外：%s がありません"
+
+#: src/modtools/addon_cars.cpp
+msgid "left out by the game: %s adds the same car"
+msgstr "ゲームで除外：%s が同じ車を追加しています"
+
+#: src/modtools/addon_cars.cpp
+msgid "Custom (X, Y)"
+msgstr "カスタム（X, Y）"
+
+#: src/modtools/addon_cars.cpp
+msgid "addon.txt could not be read: %s."
+msgstr "addon.txt を読み込めませんでした：%s。"
+
+#: src/modtools/addon_cars.cpp
+msgid "addon.txt could not be written: %s."
+msgstr "addon.txt を書き込めませんでした：%s。"
+
+#: src/modtools/addon_cars.cpp
+msgid "%s: the logo's place is %d, %d now (addon.txt's LogoPlace) - the game shows it there at its next start."
+msgstr "%s：ロゴの位置を %d, %d にしました（addon.txt の LogoPlace）。次回の起動からゲームはその位置に表示します。"
+
+#: src/modtools/addon_cars.cpp
+msgid "Type the logo's left and top (0 - 639, 0 - 447 of the game's 640 x 448 screen), or drag the logo in the dealer picture."
+msgstr "ロゴの左と上を入力してください（ゲーム画面 640 x 448 の 0 - 639、0 - 447）。ディーラー画像でロゴをドラッグしてもかまいません。"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/dealer_presets.cpp
+msgid "Wheels:"
+msgstr "ホイール："
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp
+msgid "Second car's wheels:"
+msgstr "2 台目のホイール："
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "Drawing..."
+msgstr "描画中..."
+
+#: src/modtools/addon_cars.cpp
+msgid "Select an add-on car."
+msgstr "アドオンカーを選択してください。"
+
+#: src/modtools/addon_cars.cpp
+msgid "This add-on adds no car: there is nothing to draw."
+msgstr "このアドオンは車を追加しません：描画するものがありません。"
+
+#: src/modtools/addon_cars.cpp
+msgid "The game leaves this add-on out: a folder before it adds the same car. A copied folder is a car of its own when its modscript writes the car's labels and model with {id}."
+msgstr "ゲームはこのアドオンを除外します：前のフォルダーが同じ車を追加しています。モッドスクリプトが車のラベルとモデルを {id} で書いていれば、コピーしたフォルダーは別の車になります。"
+
+#: src/modtools/addon_cars.cpp
+msgid "The game leaves this add-on out (a model file is missing): there is nothing to draw."
+msgstr "ゲームはこのアドオンを除外します（モデルファイルがありません）：描画するものがありません。"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "The picture the game wrote could not be read."
+msgstr "ゲームが書き出した画像を読み込めませんでした。"
+
+#: src/modtools/addon_cars.cpp
+msgid "%s has no dealer.png yet: Make dealer.png writes one (the Preview tab shows what it draws)."
+msgstr "%s にはまだ dealer.png がありません：「dealer.png を作成」で書き出します（プレビュータブに描かれる内容が表示されます）。"
+
+#: src/modtools/addon_cars.cpp
+msgid "Its dealer.png could not be read as a PNG picture."
+msgstr "dealer.png を PNG 画像として読み込めませんでした。"
+
+#: src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp src/modtools/wheel_addons_page.cpp
+msgid "A picture's width and height are %d to %d pixels."
+msgstr "画像の幅と高さは %d ～ %d ピクセルです。"
+
+#: src/modtools/addon_cars.cpp src/modtools/wheel_addons_page.cpp
+msgid ""
+"%s has a %s already (%d x %d).\n"
+"\n"
+"Replace it?"
+msgstr ""
+"%s にはすでに %s があります（%d x %d）。\n"
+"\n"
+"置き換えますか？"
+
+#: src/modtools/addon_cars.cpp src/modtools/wheel_addons_page.cpp
+msgid ""
+"%s has a %s already.\n"
+"\n"
+"Replace it?"
+msgstr ""
+"%s にはすでに %s があります。\n"
+"\n"
+"置き換えますか？"
+
+#: src/modtools/addon_cars.cpp src/modtools/modscript_tool.cpp src/modtools/wheel_addons_page.cpp
+msgid "Tools"
+msgstr "ツール"
+
+#: src/modtools/addon_cars.cpp src/modtools/wheel_addons_page.cpp
+msgid "Drawing %s (%d x %d)..."
+msgstr "%s を描画中（%d x %d）..."
+
+#: src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp src/modtools/wheel_addons_page.cpp
+msgid "%s could not be written: %s."
+msgstr "%s を書き込めませんでした：%s。"
+
+#: src/modtools/addon_cars.cpp src/modtools/wheel_addons_page.cpp
+msgid "%s written: %s, %d x %d."
+msgstr "%s：%s を書き込みました（%d x %d）。"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_addons_page.cpp
+#: src/modtools/wheel_addons_page.cpp
+msgid "Its name has characters gt3pc_engine.ini cannot keep: rename the folder to switch it."
+msgstr "名前に gt3pc_engine.ini が保持できない文字があります：切り替えるにはフォルダー名を変更してください。"
+
+#: src/modtools/addon_cars.cpp
+msgid "%s switched on: the game adds its car at its next start."
+msgstr "%s を有効にしました：次回起動時にゲームに車が追加されます。"
+
+#: src/modtools/addon_cars.cpp
+msgid "%s switched off: the game leaves its car out at its next start."
+msgstr "%s を無効にしました：次回起動時にゲームから車が外されます。"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_addons_page.cpp
+#: src/modtools/wheel_addons_page.cpp
+msgid "Add-on"
+msgstr "アドオン"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp
+msgid "Car"
+msgstr "車"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_addons_page.cpp src/modtools/modscript_list.cpp
+#: src/modtools/wheel_addons_page.cpp
+msgid "Note"
+msgstr "備考"
+
+#: src/modtools/addon_cars.cpp
+msgid "This engine's add-on cars (its car_addons folder). The game appends cars to the game externally and can be enabled or disabled freely. Here you can generate art assets for them. This tool renders the cars with the same camera angles as the original game to provide an official appearance."
+msgstr "このエンジンのアドオンカー（car_addons フォルダー）。ゲームはこれらの車を外部から追加し、自由に有効・無効にできます。ここでは車の画像素材を作成できます。このツールは元のゲームと同じカメラアングルで車をレンダリングし、公式と同じ見た目に仕上げます。"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "Car 1 color:"
+msgstr "車1の色："
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "Car 2 color:"
+msgstr "車2の色："
+
+#: src/modtools/addon_cars.cpp
+msgid "Dealer picture style:"
+msgstr "ディーラー画像のスタイル："
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp
+msgid "Custom (picture style window)"
+msgstr "カスタム（画像スタイル ウィンドウ）"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp
+msgid "Customize..."
+msgstr "カスタマイズ..."
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "Logo position:"
+msgstr "ロゴの位置："
+
+#: src/modtools/addon_cars.cpp
+msgid "Dealer picture (dealer.png)"
+msgstr "ディーラー画像（dealer.png）"
+
+#: src/modtools/addon_cars.cpp
+msgid "Small picture (mini.png)"
+msgstr "小さい画像（mini.png）"
+
+#: src/modtools/addon_cars.cpp
+msgid "Make &dealer.png"
+msgstr "dealer.png を作成(&D)"
+
+#: src/modtools/addon_cars.cpp
+msgid "Make &mini.png"
+msgstr "mini.png を作成(&M)"
+
+#: src/modtools/addon_cars.cpp
+msgid "Dealer picture"
+msgstr "ディーラー画像"
+
+#: src/modtools/addon_cars.cpp
+msgid "Selection thumbnail (car_mini)"
+msgstr "選択用サムネイル（car_mini）"
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "Background (R, G, B):"
+msgstr "背景（R, G, B）："
+
+#: src/modtools/addon_cars.cpp src/modtools/dealer_cars.cpp src/modtools/style_editor.cpp
+msgid "Choose..."
+msgstr "選択..."
+
+#: src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp src/modtools/wheel_addons_page.cpp
+msgid "Size (width x height):"
+msgstr "サイズ（幅 x 高さ）："
+
+#: src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp src/modtools/wheel_addons_page.cpp
+msgid "%d x %d (default)"
+msgstr "%d x %d（標準）"
+
+#: src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp src/modtools/wheel_addons_page.cpp
+msgid "%d x %d (%dx)"
+msgstr "%d x %d（%d倍）"
+
+#: src/modtools/addon_cars.cpp
+msgid "Current dealer.png"
+msgstr "現在の dealer.png"
+
+#: src/modtools/addon_cars.cpp
+msgid "Preview"
+msgstr "プレビュー"
+
+#: src/modtools/addon_cars.cpp
+msgid "Make dealer.png (%d x %d)"
+msgstr "dealer.png を作成（%d x %d）"
+
+#: src/modtools/addon_cars.cpp
+msgid "A change makes the add-on's style Custom (kept while the Mods window is open); Make dealer.png writes it."
+msgstr "変更するとアドオンのスタイルはカスタムになり（MOD ウィンドウが開いている間は保持）、「dealer.png を作成」で書き出します。"
+
+#: src/modtools/addon_cars.cpp
+msgid "%s: the picture's figures are the style's own again."
+msgstr "%s：画像の数値をスタイル本来のものに戻しました。"
+
+#: src/modtools/addon_cars.cpp src/modtools/picture_packs.cpp src/modtools/wheel_addons_page.cpp
+msgid "Starting the game to draw the pictures (a few seconds)..."
+msgstr "画像を描画するためにゲームを起動しています（数秒）..."
+
+#: src/modtools/addon_folder_row.cpp
+msgid "The folder with car_addons and dealer_addons"
+msgstr "car_addons と dealer_addons があるフォルダー"
+
+#: src/modtools/addon_folder_row.cpp
+msgid "Use this folder"
+msgstr "このフォルダーを使用"
+
+#: src/modtools/addon_folder_row.cpp
+msgid "Add-ons folder: this engine's folder."
+msgstr "アドオンフォルダー：このエンジンのフォルダー。"
+
+#: src/modtools/addon_folder_row.cpp src/modtools/dealer_cars.cpp
+msgid "gt3pc_engine.ini could not be written: %s."
+msgstr "gt3pc_engine.ini に書き込めませんでした：%s。"
+
+#: src/modtools/addon_folder_row.cpp
+msgid "Add-ons folder: %s (its car_addons and dealer_addons; the game reads them at its next start)."
+msgstr "アドオンフォルダー：%s（その car_addons と dealer_addons。次回の起動時にゲームが読み込みます）。"
+
+#: src/modtools/addon_folder_row.cpp
+msgid "(The folder that holds the one picked.)"
+msgstr "（選んだフォルダーを含むフォルダーです。）"
+
+#: src/modtools/addon_folder_row.cpp
+msgid "Add-ons folder:"
+msgstr "アドオンフォルダー："
+
+#: src/modtools/addon_folder_row.cpp
+msgid "This engine's folder"
+msgstr "このエンジンのフォルダー"
+
+#: src/modtools/addon_folder_row.cpp
+msgid "Another folder"
+msgstr "別のフォルダー"
+
+#: src/modtools/addon_folder_row.cpp
+msgid "&Browse..."
+msgstr "参照(&B)..."
+
+#: src/modtools/addon_folder_row.cpp
+msgid "(no such folder)"
+msgstr "（フォルダーがありません）"
+
+#: src/modtools/db_source.cpp
+msgid "Installed version: %s"
+msgstr "インストール済みバージョン：%s"
+
+#: src/modtools/db_source.cpp
+msgid "Mod folder: %s"
+msgstr "MODフォルダー：%s"
+
+#: src/modtools/db_source.cpp
+msgid "%s cannot be read"
+msgstr "%s を読み込めません"
+
+#: src/modtools/db_source.cpp
+msgid "the files of %s could not be read"
+msgstr "%s のファイルを読み込めませんでした"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Regions"
+msgstr "地域"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Dealers"
+msgstr "ディーラー"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Sub-tuners"
+msgstr "サブチューナー"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Germany"
+msgstr "ドイツ"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "France"
+msgstr "フランス"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Italy"
+msgstr "イタリア"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "United Kingdom"
+msgstr "イギリス"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Belgium"
+msgstr "ベルギー"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Australia"
+msgstr "オーストラリア"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "switched off"
+msgstr "無効"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "left out: %s has the name \"%s\" too"
+msgstr "除外：%s も名前「%s」を持っています"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "addon.txt names no Region: not shown"
+msgstr "addon.txt に Region がありません：表示されません"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "its Region \"%s\" is no region: not shown"
+msgstr "Region「%s」は地域ではありません：表示されません"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "its region is switched off: not shown"
+msgstr "その地域が無効です：表示されません"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "no add-on car names it (addon.txt's Dealer): not shown"
+msgstr "どのアドオンカーも指定していません（addon.txt の Dealer）：表示されません"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "none of its dealers is shown: not shown"
+msgstr "表示されるディーラーがありません：表示されません"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "missing: %s"
+msgstr "見つかりません：%s"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "No dealer add-ons yet: a folder in dealer_addons\\region, \\maker or \\subtuner is one."
+msgstr "ディーラーアドオンはまだありません：dealer_addons\\region、\\maker、\\subtuner の中のフォルダーがそれぞれ 1 つのアドオンです。"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "%d dealer add-ons, %d shown by the game."
+msgstr "ディーラーアドオン %d 件、ゲームでの表示 %d 件。"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Name: %s"
+msgstr "名前：%s"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Name: %s (the folder's: addon.txt has no Name)"
+msgstr "名前：%s（フォルダー名：addon.txt に Name がありません）"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Its page: %s"
+msgstr "ページ：%s"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Region: %s"
+msgstr "地域：%s"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Its pages: %s"
+msgstr "ページ：%s"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Brand number: %d (its cars' CAR.Brand)"
+msgstr "ブランド番号：%d（その車の CAR.Brand）"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Pictures:"
+msgstr "画像："
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "%s: missing - the game shows it %d x %d (the discs' picture: %d x %d)"
+msgstr "%s：見つかりません - ゲームでの表示 %d x %d（ディスクの画像：%d x %d）"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "%s: no PNG file the game can read"
+msgstr "%s：ゲームが読める PNG ファイルではありません"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "%s: %d x %d - the game shows it %d x %d (the discs' picture: %d x %d)"
+msgstr "%s：%d x %d - ゲームでの表示 %d x %d（ディスクの画像：%d x %d）"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Texts: none (description.txt: the line its region's page scrolls)"
+msgstr "テキスト：なし（description.txt：地域のページでスクロールする行）"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Texts: %s"
+msgstr "テキスト：%s"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Its dealers:"
+msgstr "ディーラー："
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "%s (add-on cars: %d)"
+msgstr "%s（アドオンカー：%d 台）"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "none (a dealer's addon.txt names its Region)"
+msgstr "なし（ディーラーの addon.txt の Region で地域を指定します）"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Add-on cars that name it (addon.txt's Dealer):"
+msgstr "これを指定するアドオンカー（addon.txt の Dealer）："
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Add-on cars that name it (addon.txt's Tuner):"
+msgstr "これを指定するアドオンカー（addon.txt の Tuner）："
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Note: %s"
+msgstr "備考：%s"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Its row on the dealers' first screen, its name tinted as the game's."
+msgstr "ディーラー最初の画面での行。名前はゲームの名前と同じ色合いになります。"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Its region's page while its button is focused. Grey: the game's own pictures; its frame and title are left out."
+msgstr "ボタンが選択されているときの地域のページ。灰色：ゲーム自身の画像。枠とタイトルは描かれていません。"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Its logo in the tune shop."
+msgstr "チューンショップでのロゴ。"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Region"
+msgstr "地域"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Brand"
+msgstr "ブランド"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "Cars"
+msgstr "車"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "Name"
+msgstr "名前"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/wheel_addons_page.cpp
+msgid "%s switched on: the game shows it at its next start."
+msgstr "%s を有効にしました：次回起動時にゲームに表示されます。"
+
+#: src/modtools/dealer_addons_page.cpp src/modtools/modscript_list.cpp
+#: src/modtools/wheel_addons_page.cpp
+msgid "%s switched off: the game leaves it out at its next start."
+msgstr "%s を無効にしました：次回起動時にゲームから外されます。"
+
+#: src/modtools/dealer_addons_page.cpp
+msgid "This engine's dealer add-ons (its dealer_addons folder): There are three types of addons: Regions, Dealers, and Sub-tuners. You can inspect each addon's art and manage them here."
+msgstr "このエンジンのディーラーアドオン（dealer_addons フォルダー）：アドオンには地域、ディーラー、サブチューナーの3種類があります。ここで各アドオンの画像を確認し、管理できます。"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Manual"
+msgstr "手動"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Model"
+msgstr "モデル"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Setting"
+msgstr "設定"
+
+#: src/modtools/dealer_cars.cpp
+msgid "No game version to read the cars of."
+msgstr "車を読み込むゲームバージョンがありません。"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Reading the game's cars (the game starts for it: a few seconds)..."
+msgstr "ゲームの車を読み込んでいます（そのためにゲームが起動します：数秒）..."
+
+#: src/modtools/dealer_cars.cpp
+msgid "Select a car."
+msgstr "車を選んでください。"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Manual: these settings are kept in gt3pc_engine.ini ([DealerPictures]) and Make pictures draws the car with them. Automatic again forgets them."
+msgstr "手動：これらの設定は gt3pc_engine.ini（[DealerPictures]）に保存され、「画像を作成」はこの設定で車を描きます。自動に戻すと設定は消えます。"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Automatic: the disc's own picture of this car - its style, its colors, its logo's place and its background."
+msgstr "自動：この車のディスク本来の画像 - そのスタイル、色、ロゴの位置、背景。"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Automatic: no disc has a picture of this car - a style and a logo place the discs' pictures have, picked by its model's name, its first color and a background from that color."
+msgstr "自動：この車の画像はどのディスクにもありません - ディスクの画像にあるスタイルとロゴの位置をモデル名から選び、最初の色とその色から作った背景を使います。"
+
+#: src/modtools/dealer_cars.cpp
+msgid "The small rear view has the front view's color: Manual can give it another."
+msgstr "小さなリアビューはフロントビューと同じ色です。手動で別の色にできます。"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Its style is Custom: the cars as the picture style window placed them (Customize...)."
+msgstr "スタイルはカスタムです：画像スタイル ウィンドウで配置したとおりの車です（カスタマイズ...）。"
+
+#: src/modtools/dealer_cars.cpp
+msgid "The game lists no car of its own."
+msgstr "ゲームには自身の車がありません。"
+
+#: src/modtools/dealer_cars.cpp
+msgid "Each car's dealer picture (car_dealerbg) - add-on cars have their own dealer.png:"
+msgstr "各車のディーラー画像（car_dealerbg） - アドオン車は自身の dealer.png を使います："
+
+#: src/modtools/dealer_cars.cpp
+msgid "Setting:"
+msgstr "設定："
+
+#: src/modtools/dealer_cars.cpp
+msgid "Dealer picture's style:"
+msgstr "ディーラー画像のスタイル："
+
+#: src/modtools/dealer_cars.cpp
+msgid "Background from the car's color"
+msgstr "車の色から背景を作る"
+
+#: src/modtools/dealer_cars.cpp
+msgid "The dealer picture, as the game shows it:"
+msgstr "ゲームでのディーラー画像の表示："
+
+#: src/modtools/dealer_cars.cpp
+msgid "A change makes the car Manual and its style Custom, kept in gt3pc_engine.ini ([DealerPictures]); Make pictures draws the pack with it."
+msgstr "変更すると車は手動、スタイルはカスタムになり、gt3pc_engine.ini（[DealerPictures]）に保存されます。「画像を作成」はこの設定でパックを描きます。"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Two side views"
+msgstr "サイドビュー 2 つ"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Car 1 wheels:"
+msgstr "車1のホイール："
+
+#: src/modtools/dealer_presets.cpp
+msgid "Car 2 wheels:"
+msgstr "車2のホイール："
+
+#: src/modtools/dealer_presets.cpp
+msgid "Close-up, front"
+msgstr "クローズアップ（フロント）"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Close-up, rear"
+msgstr "クローズアップ（リア）"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Front view with a small rear view"
+msgstr "フロントビューと小さなリアビュー"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Front view's wheels:"
+msgstr "フロントビューのホイール："
+
+#: src/modtools/dealer_presets.cpp
+msgid "Small rear view's wheels:"
+msgstr "小さなリアビューのホイール："
+
+#: src/modtools/dealer_presets.cpp
+msgid "Two cars: front and rear"
+msgstr "2 台：フロントとリア"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Rear view's wheels:"
+msgstr "リアビューのホイール："
+
+#: src/modtools/dealer_presets.cpp
+msgid "Side view"
+msgstr "サイドビュー"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Front view"
+msgstr "フロントビュー"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Front view with a rear view beside it"
+msgstr "フロントビューと横にリアビュー"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Left"
+msgstr "左"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Straight"
+msgstr "まっすぐ"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Right"
+msgstr "右"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Top left"
+msgstr "左上"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Top center"
+msgstr "上中央"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Top right"
+msgstr "右上"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Middle left"
+msgstr "左中央"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Lower left"
+msgstr "左下"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Lower center"
+msgstr "下中央"
+
+#: src/modtools/dealer_presets.cpp
+msgid "Lower right"
+msgstr "右下"
+
+#: src/modtools/modscript_list.cpp
+msgid "No modscripts yet: Compare databases saves one, or put one into the modscripts folder."
+msgstr "モッドスクリプトはまだありません：「データベースの比較」で保存するか、modscripts フォルダーに入れてください。"
+
+#: src/modtools/modscript_list.cpp
+msgid "%d modscripts, %d switched on."
+msgstr "モッドスクリプト %d 個、有効 %d 個。"
+
+#: src/modtools/modscript_list.cpp
+msgid "Tables: %s"
+msgstr "テーブル：%s"
+
+#: src/modtools/modscript_list.cpp
+msgid "Lines not understood:"
+msgstr "解釈できない行："
+
+#: src/modtools/modscript_list.cpp
+msgid "1 line not understood"
+msgstr "解釈できない行 1 行"
+
+#: src/modtools/modscript_list.cpp
+msgid "%d lines not understood"
+msgstr "解釈できない行 %d 行"
+
+#: src/modtools/modscript_list.cpp
+msgid "Its name has characters gt3pc_engine.ini cannot keep: rename the file to switch it."
+msgstr "名前に gt3pc_engine.ini が保持できない文字があります：切り替えるにはファイル名を変更してください。"
+
+#: src/modtools/modscript_list.cpp
+msgid "%s switched on: the game builds it in at its next start."
+msgstr "%s を有効にしました：次回起動時にゲームに組み込まれます。"
+
+#: src/modtools/modscript_list.cpp
+msgid "Modscript"
+msgstr "モッドスクリプト"
+
+#: src/modtools/modscript_list.cpp
+msgid "Rows added"
+msgstr "追加行"
+
+#: src/modtools/modscript_list.cpp
+msgid "Rows removed"
+msgstr "削除行"
+
+#: src/modtools/modscript_list.cpp src/modtools/modscript_tool.cpp
+msgid "Values"
+msgstr "値"
+
+#: src/modtools/modscript_list.cpp
+msgid "This engine's parameter database modscripts (its modscripts folder). Modscripts edit the database safely without affecting the database files on disk, so you can always turn these back off without issues."
+msgstr "このエンジンのパラメーターデータベース用モッドスクリプト（modscripts フォルダー）。モッドスクリプトはディスク上のデータベースファイルに触れずに安全にデータベースを編集するので、いつでも問題なくオフに戻せます。"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Choose a folder..."
+msgstr "フォルダーを選択..."
+
+#: src/modtools/modscript_tool.cpp
+msgid "Choose a folder laid out as the game's data folder"
+msgstr "ゲームのデータフォルダーと同じ構成のフォルダーを選択してください"
+
+#: src/modtools/modscript_tool.cpp src/modtools/picture_packs.cpp
+msgid "Choose"
+msgstr "選択"
+
+#: src/modtools/modscript_tool.cpp
+msgid "the modded data's %s: %s"
+msgstr "MODデータの %s：%s"
+
+#: src/modtools/modscript_tool.cpp
+msgid "the original has no %s: not compared"
+msgstr "オリジナルに %s がありません：比較しません"
+
+#: src/modtools/modscript_tool.cpp
+msgid "the original's %s: %s"
+msgstr "オリジナルの %s：%s"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Choose the original, the modded data and a region both have."
+msgstr "オリジナル、MODデータ、両方にある地域を選択してください。"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Comparing..."
+msgstr "比較中..."
+
+#: src/modtools/modscript_tool.cpp
+msgid "added"
+msgstr "追加"
+
+#: src/modtools/modscript_tool.cpp
+msgid "removed"
+msgstr "削除"
+
+#: src/modtools/modscript_tool.cpp
+msgid "first"
+msgstr "先頭"
+
+#: src/modtools/modscript_tool.cpp
+msgid "1 value"
+msgstr "1 個の値"
+
+#: src/modtools/modscript_tool.cpp
+msgid "%d values"
+msgstr "%d 個の値"
+
+#: src/modtools/modscript_tool.cpp
+msgid "after %s"
+msgstr "%s の後"
+
+#: src/modtools/modscript_tool.cpp
+msgid "%d of %d differences shown: %d rows added, %d removed, %d with values changed."
+msgstr "%d / %d 件の差分を表示：%d 行追加、%d 行削除、%d 行の値を変更。"
+
+#: src/modtools/modscript_tool.cpp
+msgid "the original: %s"
+msgstr "オリジナル：%s"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Nothing compared: the sources have none of the region's databases (see below)."
+msgstr "比較なし：どちらにもこの地域のデータベースがありません（下記参照）。"
+
+#: src/modtools/modscript_tool.cpp
+msgid "%s %s: still differs from the modded data"
+msgstr "%s %s：まだMODデータと異なります"
+
+#: src/modtools/modscript_tool.cpp
+msgid "%s: no such row in the original or the modscript"
+msgstr "%s：オリジナルにもモッドスクリプトにもその行がありません"
+
+#: src/modtools/modscript_tool.cpp src/modtools/tools_window.cpp
+msgid "Modscripts"
+msgstr "モッドスクリプト"
+
+#: src/modtools/modscript_tool.cpp
+msgid "%s could not be written."
+msgstr "%s を書き込めませんでした。"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Saved %s: %d rows added, %d removed, %d values."
+msgstr "%s を保存しました：%d 行追加、%d 行削除、%d 個の値。"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Checked: the original with this modscript has these rows as the modded data has them, and every row they name is there."
+msgstr "確認済み：このモッドスクリプトを適用したオリジナルはこれらの行をMODデータと同じに持ち、参照する行もすべて存在します。"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Checked: %d findings:"
+msgstr "確認済み：%d 件の指摘："
+
+#: src/modtools/modscript_tool.cpp
+msgid "and %d more."
+msgstr "ほか %d 件。"
+
+#: src/modtools/modscript_tool.cpp
+msgid "It is switched off: tick it on the Modscripts tab to switch it on."
+msgstr "無効になっています：有効にするには「モッドスクリプト」タブでチェックしてください。"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Saved %s."
+msgstr "%s を保存しました。"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Table"
+msgstr "テーブル"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Row"
+msgstr "行"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Change"
+msgstr "変更"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Original:"
+msgstr "オリジナル："
+
+#: src/modtools/modscript_tool.cpp
+msgid "Modded:"
+msgstr "MOD："
+
+#: src/modtools/modscript_tool.cpp
+msgid "Region:"
+msgstr "地域："
+
+#: src/modtools/modscript_tool.cpp
+msgid "&Compare"
+msgstr "比較(&C)"
+
+#: src/modtools/modscript_tool.cpp
+msgid "Show:"
+msgstr "表示："
+
+#: src/modtools/modscript_tool.cpp
+msgid "a table or row name (a car's label: its rows)"
+msgstr "テーブル名または行名（車のラベル：その車の行）"
+
+#: src/modtools/modscript_tool.cpp
+msgid "With the rows they &use"
+msgstr "参照する行も含める(&U)"
+
+#: src/modtools/modscript_tool.cpp
+msgid "&Save as modscript..."
+msgstr "モッドスクリプトとして保存(&S)..."
+
+#: src/modtools/modscript_tool.cpp
+msgid "Choose the original and the modded data, then Compare."
+msgstr "オリジナルとMODデータを選択して、比較を押してください。"
+
+#: src/modtools/picture_maker.cpp
+msgid "The game ended without an answer (its notes: %s beside %s)."
+msgstr "ゲームが応答せずに終了しました（記録：%s、%s と同じ場所）。"
+
+#: src/modtools/picture_maker.cpp
+msgid "The game did not answer (its notes: %s beside %s)."
+msgstr "ゲームが応答しませんでした（記録：%s、%s と同じ場所）。"
+
+#: src/modtools/picture_maker.cpp
+msgid "The game (%s) was not found in %s: it draws the pictures."
+msgstr "ゲーム（%s）が %s に見つかりません：画像はゲームが描画します。"
+
+#: src/modtools/picture_maker.cpp
+msgid "This engine's game (%s) is from before the picture maker: it needs a newer build."
+msgstr "このエンジンのゲーム（%s）は画像作成機能より前のものです：新しいビルドが必要です。"
+
+#: src/modtools/picture_maker.cpp
+msgid "No work folder could be made for the game (the temporary files' folder)."
+msgstr "ゲーム用の作業フォルダーを作成できませんでした（一時ファイルのフォルダー）。"
+
+#: src/modtools/picture_maker.cpp
+msgid "The game could not start as the picture maker: %s."
+msgstr "ゲームを画像作成用に起動できませんでした：%s。"
+
+#: src/modtools/picture_maker.cpp
+msgid "The game did not give its list of cars: %s."
+msgstr "ゲームが車のリストを返しませんでした：%s。"
+
+#: src/modtools/picture_maker.cpp
+msgid "The game did not give the dealers' logos: %s."
+msgstr "ゲームがディーラーのロゴを渡しませんでした：%s。"
+
+#: src/modtools/picture_maker.cpp
+msgid "This engine's game is older than the picture style window: build or update it."
+msgstr "このエンジンのゲームは画像スタイル ウィンドウより前のものです：ビルドするか更新してください。"
+
+#: src/modtools/picture_maker.cpp
+msgid "The game did not give the style's figures: %s."
+msgstr "ゲームがスタイルの数値を返しませんでした：%s。"
+
+#: src/modtools/picture_maker.cpp
+msgid "The game did not give the style's figures."
+msgstr "ゲームがスタイルの数値を返しませんでした。"
+
+#: src/modtools/picture_maker.cpp
+msgid "This engine's game is older than the wheel pictures: build or update it."
+msgstr "このエンジンのゲームはホイール画像より前のものです：ビルドするか更新してください。"
+
+#: src/modtools/picture_maker.cpp
+msgid "The game did not give its list of wheels: %s."
+msgstr "ゲームがホイールのリストを返しませんでした：%s。"
+
+#: src/modtools/picture_maker.cpp
+msgid "The game could not draw the picture: %s."
+msgstr "ゲームが画像を描画できませんでした：%s。"
+
+#: src/modtools/picture_maker.cpp
+msgid "The game has no picture of %s: %s."
+msgstr "ゲームに %s の画像がありません：%s。"
+
+#: src/modtools/picture_packs.cpp
+msgid "Licence center car pictures (car_thumbs)"
+msgstr "ライセンスセンターの車の画像（car_thumbs）"
+
+#: src/modtools/picture_packs.cpp
+msgid "Small car pictures of the dealers and the arcade mode (car_mini)"
+msgstr "ディーラーとアーケードモードの車の小さい画像（car_mini）"
+
+#: src/modtools/picture_packs.cpp
+msgid "Dealer pictures (car_dealerbg)"
+msgstr "ディーラー画像（car_dealerbg）"
+
+#: src/modtools/picture_packs.cpp
+msgid "Wheel pictures of the wheel shop and the garage (wheel_thumbs)"
+msgstr "ホイールショップとガレージのホイール画像（wheel_thumbs）"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s (data only)"
+msgstr "%s（データのみ）"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s (disc image)"
+msgstr "%s（ディスクイメージ）"
+
+#: src/modtools/picture_packs.cpp
+msgid "%d replacements"
+msgstr "置き換え %d 件"
+
+#: src/modtools/picture_packs.cpp
+msgid "Output folder"
+msgstr "出力フォルダー"
+
+#: src/modtools/picture_packs.cpp
+msgid "Stopped: %d made, %d there already, %d not made (%d s)."
+msgstr "停止しました：作成 %d、既存 %d、未作成 %d（%d 秒）。"
+
+#: src/modtools/picture_packs.cpp
+msgid "Done: %d made, %d there already, %d not made (%d s)."
+msgstr "完了：作成 %d、既存 %d、未作成 %d（%d 秒）。"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s, color %d (%s)"
+msgstr "%s、カラー %d（%s）"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s, a wheel add-on"
+msgstr "%s（ホイールアドオン）"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s: %d pictures of %d x %d - %d there already, %d to make."
+msgstr "%s：画像 %d 枚（%d x %d）- 既存 %d、作成 %d。"
+
+#: src/modtools/picture_packs.cpp
+msgid "Not made: the folder %s could not be made (%s)."
+msgstr "未作成：フォルダー %s を作成できませんでした（%s）。"
+
+#: src/modtools/picture_packs.cpp
+msgid "Not made: %s"
+msgstr "未作成：%s"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s: not made - %s"
+msgstr "%s：未作成 - %s"
+
+#: src/modtools/picture_packs.cpp
+msgid "The dealers' cars were not read: %s"
+msgstr "ディーラーの車を読み込めませんでした：%s"
+
+#: src/modtools/picture_packs.cpp
+msgid "The game has %d cars and %d licence tests."
+msgstr "ゲームには車 %d 台とライセンス試験 %d 件があります。"
+
+#: src/modtools/picture_packs.cpp
+msgid "The game has %d cars."
+msgstr "ゲームには車 %d 台があります。"
+
+#: src/modtools/picture_packs.cpp
+msgid "The game has %d wheels."
+msgstr "ゲームにはホイール %d 個があります。"
+
+#: src/modtools/picture_packs.cpp
+msgid "the game gave no such color of the car"
+msgstr "ゲームにその車の色がありませんでした"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s\\%s (%s): not made - %s"
+msgstr "%s\\%s（%s）：未作成 - %s"
+
+#: src/modtools/picture_packs.cpp
+msgid "%d of %d"
+msgstr "%d / %d"
+
+#: src/modtools/picture_packs.cpp
+msgid "Choose the output folder."
+msgstr "出力フォルダーを選んでください。"
+
+#: src/modtools/picture_packs.cpp
+msgid "%s, into %s:"
+msgstr "%s、出力先 %s："
+
+#: src/modtools/picture_packs.cpp
+msgid "Stopping..."
+msgstr "停止中..."
+
+#: src/modtools/picture_packs.cpp
+msgid "The game's pictures of its cars and wheels, drawn again by the game itself from their models at a resolution of your choice."
+msgstr "ゲームの車とホイールの画像を、ゲーム自身がそれぞれのモデルから好きな解像度で描き直します。"
+
+#: src/modtools/picture_packs.cpp
+msgid "Game version:"
+msgstr "ゲームのバージョン："
+
+#: src/modtools/picture_packs.cpp
+msgid "Output folder:"
+msgstr "出力フォルダー："
+
+#: src/modtools/picture_packs.cpp
+msgid "Browse..."
+msgstr "参照..."
+
+#: src/modtools/picture_packs.cpp
+msgid "Overwrite existing images"
+msgstr "既存の画像を上書き"
+
+#: src/modtools/picture_packs.cpp
+msgid "&Make pictures"
+msgstr "画像を作成(&M)"
+
+#: src/modtools/picture_packs.cpp
+msgid "&Stop"
+msgstr "停止(&S)"
+
+#: src/modtools/picture_packs.cpp
+msgid "No installed game version in %s: install one in the launcher's Play tab first."
+msgstr "%s にインストール済みのゲームのバージョンがありません：まずランチャーの「プレイ」タブでインストールしてください。"
+
+#: src/modtools/style_editor.cpp
+msgid "Angle around:"
+msgstr "周囲の角度："
+
+#: src/modtools/style_editor.cpp
+msgid "Camera height:"
+msgstr "カメラの高さ："
+
+#: src/modtools/style_editor.cpp
+msgid "Distance:"
+msgstr "距離："
+
+#: src/modtools/style_editor.cpp
+msgid "Sideways:"
+msgstr "横方向："
+
+#: src/modtools/style_editor.cpp
+msgid "Tilt:"
+msgstr "傾き："
+
+#: src/modtools/style_editor.cpp
+msgid "Front wheels:"
+msgstr "前輪："
+
+#: src/modtools/style_editor.cpp
+msgid "Size per metre:"
+msgstr "1 メートルあたりのサイズ："
+
+#: src/modtools/style_editor.cpp
+msgid "Width at most:"
+msgstr "最大の幅："
+
+#: src/modtools/style_editor.cpp
+msgid "Height at most:"
+msgstr "最大の高さ："
+
+#: src/modtools/style_editor.cpp
+msgid "Anchor X:"
+msgstr "アンカー X："
+
+#: src/modtools/style_editor.cpp
+msgid "Anchor Y:"
+msgstr "アンカー Y："
+
+#: src/modtools/style_editor.cpp
+msgid "Position X:"
+msgstr "位置 X："
+
+#: src/modtools/style_editor.cpp
+msgid "Position Y:"
+msgstr "位置 Y："
+
+#: src/modtools/style_editor.cpp
+msgid "Picture style - %s"
+msgstr "画像スタイル - %s"
+
+#: src/modtools/style_editor.cpp
+msgid "Picture style"
+msgstr "画像スタイル"
+
+#: src/modtools/style_editor.cpp
+msgid "Every figure of the dealer picture's cars, as the game draws them. Drag the logo or a car in the picture to move it; the mouse wheel over it sizes the car."
+msgstr "ディーラー画像の車の各数値です（ゲームが描くとおり）。画像内のロゴや車をドラッグすると移動し、画像の上でマウスホイールを回すと車のサイズが変わります。"
+
+#: src/modtools/style_editor.cpp
+msgid "Car %d"
+msgstr "車 %d"
+
+#: src/modtools/style_editor.cpp
+msgid "Start from:"
+msgstr "元のスタイル："
+
+#: src/modtools/style_editor.cpp
+msgid "&Reset"
+msgstr "リセット(&R)"
+
+#: src/modtools/style_editor.cpp
+msgid "&Two cars"
+msgstr "車 2 台(&T)"
+
+#: src/modtools/style_editor.cpp
+msgid "Camera"
+msgstr "カメラ"
+
+#: src/modtools/style_editor.cpp
+msgid "Size and place"
+msgstr "サイズと位置"
+
+#: src/modtools/tools_window.cpp
+msgid "Mod folders"
+msgstr "MODフォルダー"
+
+#: src/modtools/tools_window.cpp
+msgid "Compare databases"
+msgstr "データベースの比較"
+
+#: src/modtools/tools_window.cpp
+msgid "Add-on cars"
+msgstr "アドオンカー"
+
+#: src/modtools/tools_window.cpp
+msgid "Picture packs"
+msgstr "画像パック"
+
+#: src/modtools/tools_window.cpp
+msgid "Dealer add-ons"
+msgstr "ディーラーアドオン"
+
+#: src/modtools/tools_window.cpp
+msgid "Wheel add-ons"
+msgstr "ホイールアドオン"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "no wheel_race\\{id} and wheel_menu\\{id} files: left out"
+msgstr "wheel_race\\{id} と wheel_menu\\{id} ファイルがありません：除外"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "no wheel_race\\{id} file: left out"
+msgstr "wheel_race\\{id} ファイルがありません：除外"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "no wheel_menu\\{id} file: left out"
+msgstr "wheel_menu\\{id} ファイルがありません：除外"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "addon.txt names no Dealer: not sold"
+msgstr "addon.txt に Dealer がありません：販売されません"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "its dealer is switched off: not sold"
+msgstr "ディーラーが無効です：販売されません"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "its Dealer \"%s\" is no wheel maker: not sold"
+msgstr "Dealer「%s」はホイールメーカーではありません：販売されません"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "no wheel add-on names it (addon.txt's Dealer): not shown"
+msgstr "これを指定するホイールアドオンがありません（addon.txt の Dealer）：表示されません"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "none of its wheels is in the game: not shown"
+msgstr "ゲームに入っているホイールがありません：表示されません"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "No wheel add-ons yet: a folder in wheel_addons\\wheel or \\dealer is one."
+msgstr "ホイールアドオンはまだありません：wheel_addons\\wheel または \\dealer 内のフォルダーが1つのアドオンです。"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "%d wheels (%d sold in the shop), %d dealers (%d shown)."
+msgstr "ホイール %d 個（ショップで販売 %d 個）、ディーラー %d 件（表示 %d 件）。"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Wheel id: %s (its WHEEL row, its model files and its name in a garage)"
+msgstr "ホイールID：%s（WHEEL 行、モデルファイル、ガレージでの名前）"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Dealer: %s - the dealer add-on %s (its page %s)"
+msgstr "ディーラー：%s - ディーラーアドオン %s（ページ %s）"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Dealer: %s - the shop's maker %s (its page %s)"
+msgstr "ディーラー：%s - ショップのメーカー %s（ページ %s）"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Dealer: %s"
+msgstr "ディーラー：%s"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Model files:"
+msgstr "モデルファイル："
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "%s\\{id}: missing (the game reads it as %s)"
+msgstr "%s\\{id}：見つかりません（ゲームは %s として読み込みます）"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "%s\\%s: %d bytes, read as %s"
+msgstr "%s\\%s：%d バイト、%s として読み込み"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "%s: not read (a model file is named {id} or %s)"
+msgstr "%s：読み込まれません（モデルファイル名は {id} または %s）"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Wheel add-ons that name it (addon.txt's Dealer):"
+msgstr "これを指定するホイールアドオン（addon.txt の Dealer）："
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Its maker's page in the wheel shop while it is focused. Grey: the game's own wheels; the car and the shop's picture are left out."
+msgstr "選択中のホイールショップのメーカーページ。灰色：ゲーム本来のホイール。車とショップの画像は省略しています。"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "The wheel shop's first screen while its button is focused. Grey: the game's own makers; the shop's picture and banner are left out."
+msgstr "ボタン選択中のホイールショップの最初の画面。灰色：ゲーム本来のメーカー。ショップの画像とバナーは省略しています。"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Dealer"
+msgstr "ディーラー"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Wheel id"
+msgstr "ホイールID"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Wheels"
+msgstr "ホイール"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "%s has no wheel_menu\\{id} file: its picture is drawn from that model."
+msgstr "%s には wheel_menu\\{id} ファイルがありません：画像はそのモデルから描かれます。"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "This engine's wheel add-ons (its wheel_addons folder): Wheels are new wheels for the wheel shop, sold by one of its makers or a dealer add-on. Dealers are new wheel makers, each a button on the shop's first screen and a page of its wheels. You can inspect each addon's art and manage them here."
+msgstr "このエンジンのホイールアドオン（wheel_addons フォルダー）：ホイールはホイールショップの新しいホイールで、ショップのメーカーかディーラーアドオンが販売します。ディーラーは新しいホイールメーカーで、ショップの最初の画面のボタンとホイールのページになります。ここで各アドオンの画像を確認し、管理できます。"
+
+#: src/modtools/wheel_addons_page.cpp
+msgid "Make &wheel.png"
+msgstr "wheel.png を作成(&W)"
+
 #: src/platform/audio.cpp
 msgid ""
 "AUDIO: KERNEL STREAMING: THE DEVICE IS BUSY\n"
@@ -3561,11 +5160,7 @@ msgstr "カメラ操作も可"
 msgid "THE OTHER PAD: TAKE OVER"
 msgstr "もう一方のパッド：操作を引き継ぐ"
 
-#: src/platform/cockpit_osd.cpp
-msgid "SAVE"
-msgstr "保存"
-
-#: src/platform/cockpit_osd.cpp
+#: src/platform/cockpit_osd.cpp src/platform/coop_osd.cpp
 msgid "CANCEL"
 msgstr "キャンセル"
 
@@ -3580,6 +5175,14 @@ msgstr "プレイヤー2"
 #: src/platform/cockpit_osd.cpp src/platform/settings_menu.cpp
 msgid "PLAYER 1"
 msgstr "プレイヤー1"
+
+#: src/platform/coop_osd.cpp
+msgid "ACCEPT"
+msgstr "承諾"
+
+#: src/platform/coop_osd.cpp
+msgid "DECLINE"
+msgstr "拒否"
 
 #: src/platform/debug_camera.cpp
 msgid "DEBUG CAMERA ENABLED"
@@ -3624,6 +5227,14 @@ msgstr "%s 次のティック   %s 再開"
 #: src/platform/frame_step.cpp
 msgid "%s NEXT TICK"
 msgstr "%s 次のティック"
+
+#: src/platform/game_state.cpp
+msgid "SAVE SUCCESSFUL."
+msgstr "セーブしました。"
+
+#: src/platform/game_state.cpp
+msgid "EXITING GAME... %d"
+msgstr "ゲームを終了します... %d"
 
 #: src/platform/gamepad.cpp src/platform/hotkey_hint.cpp
 msgid "CROSS"
@@ -4282,6 +5893,18 @@ msgid "Screenshot"
 msgstr "スクリーンショット"
 
 #: src/platform/input_map.cpp
+msgid "Live ParamDB editor"
+msgstr "ライブ ParamDB エディター"
+
+#: src/platform/input_map.cpp
+msgid "Race rewind: save point"
+msgstr "レース巻き戻し：セーブポイント"
+
+#: src/platform/input_map.cpp
+msgid "Race rewind: back to save point"
+msgstr "レース巻き戻し：セーブポイントへ戻る"
+
+#: src/platform/input_map.cpp
 msgid "Button %d"
 msgstr "ボタン %d"
 
@@ -4349,6 +5972,46 @@ msgstr "イタリア語"
 msgid "SPANISH"
 msgstr "スペイン語"
 
+#: src/platform/param_editor.cpp
+msgid "LIVE PARAMDB EDITOR"
+msgstr "ライブ PARAMDB エディター"
+
+#: src/platform/progress.cpp
+msgid "WON"
+msgstr "優勝"
+
+#: src/platform/progress.cpp
+msgid "PLACE %d"
+msgstr "%d位"
+
+#: src/platform/progress.cpp
+msgid "%d / %d WON"
+msgstr "%d / %d 勝"
+
+#: src/platform/progress.cpp
+msgid "SUSPENDED"
+msgstr "中断中"
+
+#: src/platform/progress.cpp
+msgid "RECORDS: %d"
+msgstr "記録: %d"
+
+#: src/platform/progress.cpp
+msgid "%d / %d TESTS, %d GOLD"
+msgstr "%d / %d テスト、金 %d"
+
+#: src/platform/progress.cpp
+msgid "%d / %d PASSED"
+msgstr "%d / %d 合格"
+
+#: src/platform/progress.cpp
+msgid "%d / %d IN 1ST PLACE"
+msgstr "%d / %d で1位"
+
+#: src/platform/progress.cpp
+msgid "%s COMPLETE"
+msgstr "達成率 %s"
+
 #: src/platform/save_folders.cpp
 msgid "A save folder needs a name."
 msgstr "セーブフォルダーには名前が必要です。"
@@ -4376,6 +6039,10 @@ msgstr "その名前は Windows がデバイス用に予約しています（CON
 #: src/platform/save_folders.cpp
 msgid "That name has characters gt3pc_engine.ini cannot keep: use plainer letters."
 msgstr "その名前には gt3pc_engine.ini に保存できない文字が含まれています：より単純な文字を使ってください。"
+
+#: src/platform/score_osd.cpp
+msgid "WINS: %d"
+msgstr "勝利数：%d"
 
 #: src/platform/screenshot.cpp
 msgid "SCREENSHOT: %s %d X %d"
@@ -4426,8 +6093,16 @@ msgid "REDUCED"
 msgstr "軽減"
 
 #: src/platform/settings_menu.cpp
+msgid "QUICK"
+msgstr "クイック"
+
+#: src/platform/settings_menu.cpp
+msgid "CINEMATIC"
+msgstr "シネマティック"
+
+#: src/platform/settings_menu.cpp
 msgid "ALWAYS"
-msgstr "常にメニュー用"
+msgstr "常に"
 
 #: src/platform/settings_menu.cpp
 msgid "SAVING..."
@@ -4466,12 +6141,16 @@ msgid "HORIZONTAL"
 msgstr "上下"
 
 #: src/platform/settings_menu.cpp
-msgid "ANALOG"
-msgstr "アナログ"
+msgid "MT"
+msgstr "MT"
 
 #: src/platform/settings_menu.cpp
-msgid "DIGITAL"
-msgstr "デジタル"
+msgid "AT"
+msgstr "AT"
+
+#: src/platform/settings_menu.cpp
+msgid "ANALOG"
+msgstr "アナログ"
 
 #: src/platform/settings_menu.cpp
 msgid "ITS RED, 0 .. 255. ENTER: THE GAME'S."
@@ -4578,6 +6257,46 @@ msgid "CUSTOM"
 msgstr "カスタム"
 
 #: src/platform/settings_menu.cpp
+msgid "ERASING..."
+msgstr "消去中..."
+
+#: src/platform/settings_menu.cpp
+msgid "NOT NOW"
+msgstr "今はできません"
+
+#: src/platform/settings_menu.cpp
+msgid "SAVED"
+msgstr "保存しました"
+
+#: src/platform/settings_menu.cpp
+msgid "MEMORY CARD BUSY"
+msgstr "メモリーカード使用中"
+
+#: src/platform/settings_menu.cpp
+msgid "NO QUICK SAVE"
+msgstr "クイックセーブなし"
+
+#: src/platform/settings_menu.cpp
+msgid "FROM ANOTHER VERSION"
+msgstr "別のバージョンのもの"
+
+#: src/platform/settings_menu.cpp
+msgid "DELETED"
+msgstr "削除しました"
+
+#: src/platform/settings_menu.cpp
+msgid "REWINDING..."
+msgstr "巻き戻し中..."
+
+#: src/platform/settings_menu.cpp
+msgid "1 SECOND"
+msgstr "1 秒"
+
+#: src/platform/settings_menu.cpp
+msgid "%d SECONDS"
+msgstr "%d 秒"
+
+#: src/platform/settings_menu.cpp
 msgid "FORCE FEEDBACK STRENGTH"
 msgstr "フォースフィードバックの強さ"
 
@@ -4630,6 +6349,10 @@ msgid "REALISTIC + CLUTCH"
 msgstr "リアル + クラッチ"
 
 #: src/platform/settings_menu.cpp
+msgid "SAME AS PLAYER 1"
+msgstr "プレイヤー1と同じ"
+
+#: src/platform/settings_menu.cpp
 msgid "THE CLUTCH IS MAPPED TO"
 msgstr "クラッチの割り当て"
 
@@ -4644,6 +6367,14 @@ msgstr ""
 "ランチャーで追加してください：操作、コントローラー\n"
 "またはステアリング、クラッチ。それまでは\n"
 "「リアル」として変速します。"
+
+#: src/platform/settings_menu.cpp
+msgid "CUSTOM (EXTENDED)"
+msgstr "カスタム（拡張）"
+
+#: src/platform/settings_menu.cpp
+msgid "DEFAULT"
+msgstr "デフォルト"
 
 #: src/platform/settings_menu.cpp
 msgid "%.2f (GAME'S)"
@@ -4752,16 +6483,26 @@ msgid "2 (COARSEST)"
 msgstr "2（最も粗い）"
 
 #: src/platform/settings_menu.cpp
-msgid "WHEEL"
-msgstr "ステアリング"
-
-#: src/platform/settings_menu.cpp
 msgid "CONTROLLER"
 msgstr "コントローラー"
 
 #: src/platform/settings_menu.cpp
-msgid "THE DEVICE IN USE WHILE BOTH A CONTROLLER AND A WHEEL ARE CONNECTED."
-msgstr "コントローラーとステアリングの両方が接続されているときに使うデバイス。"
+msgid "WHEEL"
+msgstr "ステアリング"
+
+#: src/platform/settings_menu.cpp
+msgid "BOTH"
+msgstr "両方"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE DEVICE IN USE WHILE BOTH A CONTROLLER AND A WHEEL ARE CONNECTED.\n"
+"BOTH: THE ONE LAST TOUCHED. EITHER WORKS IN THE MENUS,\n"
+"A RACE IS DRIVEN WITH ONE AT A TIME."
+msgstr ""
+"コントローラーとステアリングの両方が接続されているときに使うデバイス。\n"
+"両方：最後に触れたほうを使用。メニューではどちらも使え、\n"
+"レースは一度にどちらか一方で運転します。"
 
 #: src/platform/settings_menu.cpp
 msgid ""
@@ -4867,6 +6608,138 @@ msgstr ""
 "（PCSX2の'WORKAROUND FOR INTERMITTENT FFB LOSS'と同じ）。\n"
 "必要な場合のみオンにしてください: 多くのステアリングでは\n"
 "力があいまいになったり途切れたりします。"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"ERASE RACE PROGRESS BY MODE OR LEAGUE: ENTER TWICE ON A ROW.\n"
+"THE GARAGE, MONEY, DAYS AND STATISTICS STAY. PRIZE CARS CAN BE WON\n"
+"AGAIN. THE MEMORY CARD KEEPS IT ONCE THE GAME IS SAVED."
+msgstr ""
+"モードやリーグごとにレースの進行状況を消去：行でENTERを2回。\n"
+"ガレージ、所持金、日数、統計は残ります。賞品車は再び獲得できます。\n"
+"ゲームを保存するとメモリーカードに反映されます。"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE SINGLE RACES' PLACES AND TIMES, BY DIFFICULTY. THE COURSES\n"
+"AND CARS THEIR WINS OPENED CLOSE AGAIN. ENTER TWICE ERASES."
+msgstr ""
+"シングルレースの順位とタイム（難易度別）。勝利で開放された\n"
+"コースと車は再び閉じます。ENTER 2回で消去。"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE TIME TRIAL RANKINGS, BY COURSE: YOUR TIMES GO, THE GAME'S\n"
+"OWN THREE STAY. ENTER TWICE ERASES."
+msgstr ""
+"タイムトライアルのランキング（コース別）：あなたのタイムは消え、\n"
+"ゲームの3つの記録は残ります。ENTER 2回で消去。"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE LICENSE TESTS' MEDALS AND RANKINGS. THE EVENTS A LICENSE\n"
+"OPENED CLOSE AGAIN. ENTER TWICE ERASES."
+msgstr ""
+"ライセンス試験のメダルとランキング。ライセンスで開放された\n"
+"イベントは再び閉じます。ENTER 2回で消去。"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE RESULTS OF ITS EVENTS, AND A SUSPENDED CHAMPIONSHIP OF THEM.\n"
+"THEIR PRIZE CARS CAN BE WON AGAIN (THE ONES WON STAY).\n"
+"ENTER TWICE ERASES."
+msgstr ""
+"各イベントの結果と、中断中のチャンピオンシップ。\n"
+"賞品車は再び獲得できます（獲得済みの車は残ります）。\n"
+"ENTER 2回で消去。"
+
+#: src/platform/settings_menu.cpp
+msgid "THE FREE RUN RANKINGS, BY COURSE. ENTER TWICE ERASES."
+msgstr "フリーランのランキング（コース別）。ENTER 2回で消去。"
+
+#: src/platform/settings_menu.cpp
+msgid "THE MACHINE TEST RANKINGS. ENTER TWICE ERASES."
+msgstr "マシンテストのランキング。ENTER 2回で消去。"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"EVERY RESULT, RECORD AND LICENSE ABOVE. ENTER TWICE ERASES.\n"
+"THE GARAGE, MONEY, DAYS AND STATISTICS STAY.\n"
+"THE MEMORY CARD KEEPS IT ONCE THE GAME IS SAVED."
+msgstr ""
+"上のすべての結果、記録、ライセンス。ENTER 2回で消去。\n"
+"ガレージ、所持金、日数、統計は残ります。\n"
+"ゲームを保存するとメモリーカードに反映されます。"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"SAVE A RACE AND COME BACK TO IT: QUICK SAVE / RESUME KEEPS IT IN A\n"
+"FILE (EVEN AFTER THE GAME IS CLOSED), RACE REWIND IN MEMORY WHILE\n"
+"IT RUNS."
+msgstr ""
+"レースを保存して後で戻る：クイックセーブ / 再開はファイルに\n"
+"保存（ゲームを閉じた後も）、レース巻き戻しはレース中に\n"
+"メモリに保存します。"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"A GT MODE RACE OR CHAMPIONSHIP RACE KEPT IN ONE FILE WITH YOUR GAME\n"
+"AS IT IS THEN: COME BACK TO IT LATER, EVEN AFTER THE GAME IS CLOSED."
+msgstr ""
+"GTモードのレースや選手権のレースを、その時点のゲームと一緒に\n"
+"1つのファイルに保存：ゲームを閉じた後でも後から戻れます。"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"SAVES THE GAME STATE AT THIS MOMENT.\n"
+"ENTER TWICE TO SAVE."
+msgstr ""
+"この時点のゲームの状態をセーブします。\n"
+"ENTER 2回でセーブ。"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"SAVES THE GAME STATE AT THIS MOMENT AND ALSO QUITS THE GAME.\n"
+"ENTER TWICE TO SAVE."
+msgstr ""
+"この時点のゲームの状態をセーブし、ゲームを終了します。\n"
+"ENTER 2回でセーブ。"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"RESUME FROM THE SAVED STATE.\n"
+"ENTER TWICE TO LOAD."
+msgstr ""
+"セーブした状態から再開します。\n"
+"ENTER 2回でロード。"
+
+#: src/platform/settings_menu.cpp
+msgid "DELETES THE QUICK SAVE. ENTER TWICE."
+msgstr "クイックセーブを削除します。ENTERを2回。"
+
+#: src/platform/settings_menu.cpp
+msgid "WHEN THE QUICK SAVE WAS MADE (THIS PC'S DATE AND TIME)."
+msgstr "クイックセーブを作成した日時（このPCの日付と時刻）。"
+
+#: src/platform/settings_menu.cpp
+msgid "REVERT BACK TO AN EARLIER POINT IN THE RACE."
+msgstr "レースの少し前の時点に戻ります。"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"REWIND THE RACE BY THIS AMOUNT OF TIME.\n"
+"USE LEFT / RIGHT TO ADJUST THE REWIND AMOUNT"
+msgstr ""
+"この時間だけレースを巻き戻します。\n"
+"左 / 右で巻き戻す時間を調整"
+
+#: src/platform/settings_menu.cpp
+msgid "SAVES THIS MOMENT IN THE RACE. REWIND TO IT WITH THE HOTKEY"
+msgstr "レースのこの瞬間をセーブします。ホットキーでここに巻き戻せます"
+
+#: src/platform/settings_menu.cpp
+msgid "REWIND BACK TO THE SAVE POINT."
+msgstr "セーブポイントまで巻き戻します。"
 
 #: src/platform/settings_menu.cpp
 msgid "DISPLAY"
@@ -5108,7 +6981,7 @@ msgstr "レースでショールームのホイールモデルを使用"
 
 #: src/platform/settings_menu.cpp
 msgid "RACE WHEELS FROM"
-msgstr "レース用ホイール切替"
+msgstr "メニュー用ホイールの上限"
 
 #: src/platform/settings_menu.cpp
 msgid "WHEEL MODEL SWITCH THRESHOLD"
@@ -5209,6 +7082,22 @@ msgid ""
 msgstr ""
 "チェイスカメラの高さの調整。\n"
 "0 より大きいと車を見下ろします。ENTER：0。"
+
+#: src/platform/settings_menu.cpp
+msgid "LOOK AROUND"
+msgstr "見回し"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE CAMERA CONTROLS LOOKING ROUND: CHASE, COCKPIT, CUSTOM.\n"
+"CINEMATIC: THE STICK TURNS THE VIEW SMOOTHLY,\n"
+"IT SWINGS BACK WHEN LET GO.\n"
+"QUICK: THE SAME, TWICE AS FAST."
+msgstr ""
+"カメラ操作での見回し：チェイス、コックピット、カスタムカメラ。\n"
+"シネマティック：スティックで視点がなめらかに回り、\n"
+"離すと元に戻ります。\n"
+"クイック：同じ動きで、2 倍の速さです。"
 
 #: src/platform/settings_menu.cpp
 msgid "COCKPIT CAMERA"
@@ -5345,6 +7234,124 @@ msgstr ""
 "次のレースまたはリプレイから適用。"
 
 #: src/platform/settings_menu.cpp
+msgid "START SIDE BY SIDE"
+msgstr "横並びスタート"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"IN THE 2-PLAYER BATTLE BOTH PLAYERS START LEVEL:\n"
+"PLAYER 1 IS PLACED BESIDE PLAYER 2.\n"
+"NOT WITH A HANDICAP START. FROM THE NEXT RACE."
+msgstr ""
+"2P対戦で両プレイヤーが同じ位置からスタート：\n"
+"プレイヤー1をプレイヤー2の横に配置します。\n"
+"ハンディキャップスタートでは無効。次のレースから適用。"
+
+#: src/platform/settings_menu.cpp
+msgid "RACE TO 1ST PLACE"
+msgstr "1位到達で決着"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"RACE ENDS IMMEDIATELY WHEN A PLAYER REACHES 1ST PLACE.\n"
+"NEEDS BOTS IN 2-PLAYER BATTLE (GAME > EXTRAS)."
+msgstr ""
+"プレイヤーが1位になった時点でレース終了。\n"
+"2P対戦のCOMカーが必要です（ゲーム > エクストラ）。"
+
+#: src/platform/settings_menu.cpp
+msgid "SCOREBOARD"
+msgstr "スコアボード"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"COUNTS EACH PLAYER'S WINS IN THE ARCADE'S 2-PLAYER BATTLE\n"
+"AND SHOWS THEM BETWEEN THE TWO SCREENS."
+msgstr ""
+"アーケードの2P対戦で各プレイヤーの勝利数を数え、\n"
+"2つの画面の間に表示します。"
+
+#: src/platform/settings_menu.cpp
+msgid "RESET SCORES"
+msgstr "スコアをリセット"
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 1'S AND PLAYER 2'S WINS. ENTER TWICE: BOTH BACK TO 0."
+msgstr "プレイヤー1とプレイヤー2の勝利数。ENTER 2回：両方を0に戻す。"
+
+#: src/platform/settings_menu.cpp
+msgid "CO-OP"
+msgstr "協力プレイ"
+
+#: src/platform/settings_menu.cpp
+msgid "2-PLAYER CO-OP MODE SETTINGS"
+msgstr "2人協力プレイモードの設定"
+
+#: src/platform/settings_menu.cpp
+msgid "CO-OP MODE"
+msgstr "協力プレイモード"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"PLAY SIMULATION MODE WITH A FRIEND\n"
+"TO EARN EXTRA CREDITS AND PRIZE CARS!"
+msgstr ""
+"友達とシミュレーションモードをプレイして\n"
+"ボーナスクレジットと賞品車を手に入れよう！"
+
+#: src/platform/settings_menu.cpp
+msgid "MENU SPLIT SCREEN"
+msgstr "メニューの画面分割"
+
+#: src/platform/settings_menu.cpp
+msgid "SPLIT SCREEN LAYOUT FOR THE MENUS. SEPARATE FROM THE RACING SPLIT SCREEN LAYOUT"
+msgstr "メニューの画面分割のレイアウト。レースの画面分割とは別の設定です"
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 2'S TRANSMISSION"
+msgstr "プレイヤー2のミッション"
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 2'S TRANSMISSION SETTING"
+msgstr "プレイヤー2のミッション設定"
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 2'S SHIFT BEHAVIOR"
+msgstr "プレイヤー2のシフトチェンジの挙動"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"PLAYER 2'S GEAR SHIFT BEHAVIOR. SAME AS PLAYER 1: GAME > EXTRAS >\n"
+"GEAR SHIFT BEHAVIOR. PLAYER 1 AND THE COMPUTER'S CARS KEEP THAT ONE.\n"
+"REALISTIC + CLUTCH NEEDS PLAYER 2'S TRANSMISSION ON MT.\n"
+"FROM THE NEXT RACE ENTERED."
+msgstr ""
+"プレイヤー2のシフトチェンジの挙動。プレイヤー1と同じ：\n"
+"ゲーム > エクストラ > シフトチェンジの挙動。プレイヤー1と\n"
+"コンピューターの車はその設定のままです。リアル + クラッチには\n"
+"プレイヤー2のミッションを MT に。次に出場するレースから適用。"
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 2'S H-SHIFTER"
+msgstr "プレイヤー2のHシフター"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"PLAYER 2'S GEARS FROM THEIR H-SHIFTER'S GATES (THE LAUNCHER:\n"
+"CONTROLS, H-SHIFTER 2). FROM THE NEXT RACE ENTERED."
+msgstr ""
+"プレイヤー2のHシフターのゲートでギアを選択（ランチャー：\n"
+"操作、Hシフター2）。次に出場するレースから適用。"
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 2'S MONEY"
+msgstr "プレイヤー2のお金"
+
+#: src/platform/settings_menu.cpp
+msgid "PLAYER 2'S MONEY. THIS IS STORED INSIDE A SINGLE SAVE FILE."
+msgstr "プレイヤー2のお金。1つのセーブファイルの中に保存されます。"
+
+#: src/platform/settings_menu.cpp
 msgid "AUDIO"
 msgstr "サウンド"
 
@@ -5469,6 +7476,14 @@ msgid ""
 msgstr ""
 "使用中の出力とその遅延\n"
 "（出力 + スケジューリング）"
+
+#: src/platform/settings_menu.cpp
+msgid "SMOOTH SOUND"
+msgstr "なめらかなサウンド"
+
+#: src/platform/settings_menu.cpp
+msgid "SMOOTH TRANSITIONS OF VOLUME AND PITCH BETWEEN FRAMES. FIXES CRACKLING ENGINE SOUNDS."
+msgstr "フレーム間の音量とピッチの変化をなめらかにし、エンジン音のノイズを解消します。"
 
 #: src/platform/settings_menu.cpp
 msgid "GAME"
@@ -5810,12 +7825,12 @@ msgstr "エクストラ"
 msgid ""
 "THE COURSES SCALED: THEIR MODELS, ROAD, CAMERAS...\n"
 "THE CARS KEEP THEIR SIZE.\n"
-"RANDOM PRIZE CARS. RANDOM COURSES. CAR MULTIPLIERS.\n"
+"RANDOM PRIZE CARS. RANDOM COURSES. CAR MODIFIERS.\n"
 "SURFACE GRIP AND RESISTANCE. THE REV CUT BEHAVIOR. THE GEAR SHIFT BEHAVIOR."
 msgstr ""
 "コースの縮尺：モデル、路面、カメラなど...\n"
 "車のサイズは変わりません。\n"
-"ランダムなプレゼントカー。ランダムなコース。車両倍率。\n"
+"ランダムなプレゼントカー。ランダムなコース。車両モディファイア。\n"
 "路面グリップと路面抵抗。レブリミッターの挙動。シフトチェンジの挙動。"
 
 #: src/platform/settings_menu.cpp
@@ -5869,6 +7884,18 @@ msgid "THE PRIZE CARS ARE DRAWN FROM ALL CARS IN THE GAME'S DATABASE."
 msgstr "プレゼントカーをゲームのデータベースの全車からランダムに選びます。"
 
 #: src/platform/settings_menu.cpp
+msgid "EXCLUDE SAMPLE CARS"
+msgstr "サンプルカーを除外"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE RANDOMIZER NEVER GIVES THE DATABASE'S SAMPLE CARS\n"
+"(SAMPLE001 - SAMPLE010)."
+msgstr ""
+"ランダム化でデータベースのサンプルカーを選びません\n"
+"（SAMPLE001～SAMPLE010）。"
+
+#: src/platform/settings_menu.cpp
 msgid "COURSE RANDOMIZER"
 msgstr "コースのランダム化"
 
@@ -5916,6 +7943,22 @@ msgstr "出走台数"
 
 #: src/platform/settings_menu.cpp
 msgid ""
+"ORIGINAL: THE GAME'S OWN (6; RALLY 2, WET COURSES 4).\n"
+"CUSTOM: YOUR OWN NUMBER OF CARS, 2 - 32.\n"
+"CUSTOM (EXTENDED): YOUR OWN NUMBER OF CARS, 2 - 99.\n"
+"FROM THE NEXT RACE ENTERED."
+msgstr ""
+"オリジナル：ゲーム本来の台数（6台、ラリー 2台、ウェットコース 4台）。\n"
+"カスタム：台数を自分で指定（2 - 32）。\n"
+"カスタム（拡張）：台数を自分で指定（2 - 99）。\n"
+"次に出場するレースから適用。"
+
+#: src/platform/settings_menu.cpp
+msgid "NUMBER OF CARS"
+msgstr "台数"
+
+#: src/platform/settings_menu.cpp
+msgid ""
 "THE AMOUNT OF CARS IN A RACE.\n"
 " IF A RACE HAS A LIMIT, IT WILL NEED TO BE OVERRIDDEN WITH THE SETTING BELOW."
 msgstr ""
@@ -5923,12 +7966,56 @@ msgstr ""
 " 台数制限のあるレースでは、下の設定で制限を解除する必要があります。"
 
 #: src/platform/settings_menu.cpp
-msgid "  OVERRIDE RACE LIMITS"
-msgstr "  出走台数の制限を解除"
+msgid "OVERRIDE RACE LIMITS"
+msgstr "出走台数の制限を解除"
 
 #: src/platform/settings_menu.cpp
 msgid "RALLY AND WET COURSES CAN HAVE MORE CARS TOO."
 msgstr "ラリーやウェットのコースでも台数を増やせます。"
+
+#: src/platform/settings_menu.cpp
+msgid "PRIORITIZE CAR VARIETY"
+msgstr "車種の多様性を優先"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"OPPONENTS ARE PICKED FOR VARIETY: CARS NOT IN THE RACE YET FIRST\n"
+"(YOUR CAR COUNTS), THEN COLORS NOT USED YET, THEN AS FEW REPEATS\n"
+"AS POSSIBLE. AN EVENT'S FIXED COLORS STAY.\n"
+"FROM THE NEXT RACE ENTERED."
+msgstr ""
+"対戦相手を多様性重視で選びます：まだレースにいない車種を優先\n"
+"（自分の車も含む）、次に未使用のカラー、その後は重複を最小限に。\n"
+"イベントで指定されたカラーはそのまま。\n"
+"次に出場するレースから適用。"
+
+#: src/platform/settings_menu.cpp
+msgid "BOTS IN 2-PLAYER BATTLE"
+msgstr "2P対戦のCOMカー"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"COMPUTER CARS JOIN THE ARCADE'S 2-PLAYER BATTLE.\n"
+"THE FIELD IS AN ARCADE RACE'S: 6 CARS, OR CARS IN A RACE'S NUMBER.\n"
+"FROM THE NEXT BATTLE ENTERED."
+msgstr ""
+"アーケードの2P対戦にCOMカーが参加します。\n"
+"台数はアーケードレースと同じ：6台、または出走台数の設定値。\n"
+"次の対戦から適用。"
+
+#: src/platform/settings_menu.cpp
+msgid "ALLOW QUALIFY"
+msgstr "予選を許可"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"ORIGINAL: NO QUALIFY ON DIRT COURSES, AS THE GAME HAS IT.\n"
+"ALWAYS: QUALIFY ON EVERY COURSE.\n"
+"A COURSE WITHOUT A PIT LANE STARTS YOU AT THE START LINE."
+msgstr ""
+"オリジナル：ゲームどおり、ダートコースでは予選なし。\n"
+"常に：すべてのコースで予選可能。\n"
+"ピットレーンのないコースではスタートラインから開始。"
 
 #: src/platform/settings_menu.cpp
 msgid "REV CUT BEHAVIOR"
@@ -5981,12 +8068,16 @@ msgstr ""
 "次に出場するレースから適用。"
 
 #: src/platform/settings_menu.cpp
-msgid "CAR MULTIPLIERS"
-msgstr "車両倍率"
+msgid "CAR MODIFIERS"
+msgstr "車両モディファイア"
 
 #: src/platform/settings_menu.cpp
-msgid "THE CARS' TIRE WEAR, POWER AND GRIP."
-msgstr "車のタイヤ摩耗、パワー、グリップ。"
+msgid ""
+"THE CARS' TIRE WEAR, POWER AND GRIP.\n"
+"THEIR DOWNFORCE. THE RUBBERBANDING."
+msgstr ""
+"車のタイヤ摩耗、パワー、グリップ。\n"
+"ダウンフォース。ラバーバンド。"
 
 #: src/platform/settings_menu.cpp
 msgid "TIRE WEAR (PLAYER)"
@@ -6035,6 +8126,97 @@ msgid ""
 msgstr ""
 "タイヤのグリップ。コンピューターはそのグリップに\n"
 "合わせてコーナーを走ります。ENTER：100%。"
+
+#: src/platform/settings_menu.cpp
+msgid "DOWNFORCE (PLAYER)"
+msgstr "ダウンフォース（プレイヤー）"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"ADDED TO THE CAR'S FRONT AND REAR DOWNFORCE (THE CAR SETTINGS' VALUES:\n"
+"MOST ROAD CARS 0.12 - 0.60, FIXED; RACING CARS UP TO 1.00 / 1.50).\n"
+"NEVER BELOW 0.00. MORE DOWNFORCE, MORE DRAG. ENTER: 0.00.\n"
+"FROM THE NEXT RACE ENTERED."
+msgstr ""
+"車の前後のダウンフォースに加算（セッティングの値：ほとんどの市販車は\n"
+"0.12 - 0.60 で固定、レーシングカーは最大 1.00 / 1.50）。0.00 より下には\n"
+"なりません。ダウンフォースが多いほど空気抵抗も増加。ENTER：0.00。\n"
+"次に出場するレースから適用。"
+
+#: src/platform/settings_menu.cpp
+msgid "DOWNFORCE (ENEMIES)"
+msgstr "ダウンフォース（ライバル）"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE SAME FOR THE COMPUTER'S CARS; THEY DRIVE THE CORNERS\n"
+"AT THE DOWNFORCE THEY HAVE. ENTER: 0.00. FROM THE NEXT RACE ENTERED."
+msgstr ""
+"コンピューターの車も同様。そのダウンフォースに\n"
+"合わせてコーナーを走ります。ENTER：0.00。次に出場するレースから適用。"
+
+#: src/platform/settings_menu.cpp
+msgid "RUBBERBANDING"
+msgstr "ラバーバンド"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE CARS AHEAD OF YOU ARE SLOWED AND THE CARS BEHIND SPED UP.\n"
+"DEFAULT: BY EACH RACE'S OWN AMOUNTS (THE EVENT DATABASE: BOOST, SLOW,\n"
+"TIME SCALE). CUSTOM: BY THE AMOUNTS BELOW IN EVERY RACE THAT HAS IT.\n"
+"OFF: NONE OF IT, EVERY CAR AT ITS OWN PACE. FROM THE NEXT RACE ENTERED."
+msgstr ""
+"前の車を遅く、後ろの車を速くします。\n"
+"デフォルト：レースごとの値\n"
+"（EVENTデータベース：ブースト、スロー、タイムスケール）。\n"
+"カスタム：下の値を、この機能のあるすべてのレースで使用。\n"
+"オフ：一切なし、各車が自分のペースで走ります。次に出場するレースから適用。"
+
+#: src/platform/settings_menu.cpp
+msgid "BOOST"
+msgstr "ブースト"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE CARS BEHIND YOU ARE SPED UP BY UP TO THIS % - THE EVENT DATABASE'S\n"
+"SLOW ENEMY BOOST MAX (THE GAME'S RACES: 0 - 20, MOSTLY 10). MORE THE\n"
+"FURTHER BEHIND, BY THE RACE'S DISTANCES (NONE: FROM 40 M, FULL AT 100 M).\n"
+"0: NONE. ENTER: 10."
+msgstr ""
+"後ろの車を最大でこの%速くします\n"
+"（EVENTデータベースのSLOW ENEMY BOOST MAX。ゲームのレース：0 - 20、主に10）。\n"
+"離れるほど強く、レースの距離に従います（距離なし：40 Mから、100 Mで最大）。\n"
+"0：なし。ENTER：10。"
+
+#: src/platform/settings_menu.cpp
+msgid "SLOW"
+msgstr "スロー"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE CARS AHEAD OF YOU ARE SLOWED BY UP TO THIS % - THE EVENT DATABASE'S\n"
+"FAST ENEMY RESTRAIN MAX (THE GAME'S RACES: 0 - 30, MOSTLY 20). MORE THE\n"
+"FURTHER AHEAD, BY THE RACE'S DISTANCES (NONE: FROM 40 M, FULL AT 100 M).\n"
+"0: NONE. ENTER: 20."
+msgstr ""
+"前の車を最大でこの%遅くします\n"
+"（EVENTデータベースのFAST ENEMY RESTRAIN MAX。ゲームのレース：0 - 30、主に20）。\n"
+"離れるほど強く、レースの距離に従います（距離なし：40 Mから、100 Mで最大）。\n"
+"0：なし。ENTER：20。"
+
+#: src/platform/settings_menu.cpp
+msgid "TIME SCALE"
+msgstr "タイムスケール"
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE OTHER CARS' PACE - THE EVENT DATABASE'S ENEMY DT MASTER VOLUME:\n"
+"100 THE NORMAL PACE (EVERY RACE OF THE GAME HAS 100). 10 - 200.\n"
+"ENTER: 100."
+msgstr ""
+"他の車のペース（EVENTデータベースのENEMY DT MASTER VOLUME）：\n"
+"100が通常のペース（ゲームのレースはすべて100）。10 - 200。\n"
+"ENTER：100。"
 
 #: src/platform/settings_menu.cpp
 msgid "SURFACE GRIP"
@@ -6099,6 +8281,142 @@ msgstr ""
 "各路面で車を減速させる力（転がり抵抗、\n"
 "0.00 .. 327.67）。ゲームの既定値：路面 0.10、芝 0.20、砂利 0.30、\n"
 "ダート 0.20、砂 25.50。全車に適用。次に出場するレースから。"
+
+#: src/platform/settings_menu.cpp
+msgid "PROGRESS"
+msgstr "進行状況"
+
+#: src/platform/settings_menu.cpp
+msgid "ARCADE"
+msgstr "アーケード"
+
+#: src/platform/settings_menu.cpp
+msgid "ALL OF THEM"
+msgstr "すべて"
+
+#: src/platform/settings_menu.cpp
+msgid "EASY"
+msgstr "イージー"
+
+#: src/platform/settings_menu.cpp
+msgid "HARD"
+msgstr "ハード"
+
+#: src/platform/settings_menu.cpp
+msgid "PROFESSIONAL"
+msgstr "プロフェッショナル"
+
+#: src/platform/settings_menu.cpp
+msgid "TIME TRIAL"
+msgstr "タイムトライアル"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSES"
+msgstr "ライセンス"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSE B"
+msgstr "ライセンス B"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSE A"
+msgstr "ライセンス A"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSE IB"
+msgstr "ライセンス IB"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSE IA"
+msgstr "ライセンス IA"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSE S"
+msgstr "ライセンス S"
+
+#: src/platform/settings_menu.cpp
+msgid "LICENSE R"
+msgstr "ライセンス R"
+
+#: src/platform/settings_menu.cpp
+msgid "BEGINNER LEAGUE"
+msgstr "ビギナーリーグ"
+
+#: src/platform/settings_menu.cpp
+msgid "AMATEUR LEAGUE"
+msgstr "アマチュアリーグ"
+
+#: src/platform/settings_menu.cpp
+msgid "PROFESSIONAL LEAGUE"
+msgstr "プロフェッショナルリーグ"
+
+#: src/platform/settings_menu.cpp
+msgid "RALLY EVENTS"
+msgstr "ラリーイベント"
+
+#: src/platform/settings_menu.cpp
+msgid "ENDURANCE RACES"
+msgstr "耐久レース"
+
+#: src/platform/settings_menu.cpp
+msgid "FREE RUN"
+msgstr "フリーラン"
+
+#: src/platform/settings_menu.cpp
+msgid "MACHINE TEST"
+msgstr "マシンテスト"
+
+#: src/platform/settings_menu.cpp
+msgid "MAX SPEED"
+msgstr "最高速"
+
+#: src/platform/settings_menu.cpp
+msgid "ALL PROGRESS"
+msgstr "すべての進行状況"
+
+#: src/platform/settings_menu.cpp
+msgid "GAME STATE"
+msgstr "ゲームステート"
+
+#: src/platform/settings_menu.cpp
+msgid "QUICK SAVE / RESUME"
+msgstr "クイックセーブ / 再開"
+
+#: src/platform/settings_menu.cpp
+msgid "QUICK SAVE"
+msgstr "クイックセーブ"
+
+#: src/platform/settings_menu.cpp
+msgid "SAVE AND QUIT"
+msgstr "セーブして終了"
+
+#: src/platform/settings_menu.cpp
+msgid "RESUME"
+msgstr "再開"
+
+#: src/platform/settings_menu.cpp
+msgid "SAVED ON"
+msgstr "保存日時"
+
+#: src/platform/settings_menu.cpp
+msgid "DELETE QUICK SAVE"
+msgstr "クイックセーブを削除"
+
+#: src/platform/settings_menu.cpp
+msgid "RACE REWIND"
+msgstr "レース巻き戻し"
+
+#: src/platform/settings_menu.cpp
+msgid "REWIND"
+msgstr "巻き戻し"
+
+#: src/platform/settings_menu.cpp
+msgid "SAVE POINT"
+msgstr "セーブポイント"
+
+#: src/platform/settings_menu.cpp
+msgid "BACK TO SAVE POINT"
+msgstr "セーブポイントへ戻る"
 
 #: src/platform/settings_menu.cpp
 msgid "ADDITIONAL GAME RULES"
@@ -6497,10 +8815,6 @@ msgstr ""
 "保存していない内容は失われます。"
 
 #: src/platform/system_menu.cpp
-msgid "EXIT"
-msgstr "終了"
-
-#: src/platform/system_menu.cpp
 msgid ""
 "CLOSES THE GAME.\n"
 "WHAT IS NOT SAVED IS LOST."
@@ -6671,6 +8985,196 @@ msgstr "上 / 下  左 / 右  %s%sESC：閉じる"
 #: src/platform/texture_menu.cpp
 msgid "TEXTURES"
 msgstr "テクスチャ"
+
+#~ msgid ""
+#~ "HOW MUCH THE CARS BEHIND YOU ARE SPED UP: % OF THE RACE'S OWN\n"
+#~ "(THE GAME'S RACES: UP TO 20% PER CAR). SCALED, NO CAR GOES OVER\n"
+#~ "TWICE ITS PACE. 0%: NONE. ENTER: 100%."
+#~ msgstr ""
+#~ "後ろの車を速くする量：レース本来の値の%\n"
+#~ "（ゲームのレース：1台につき最大20%）。変更時は\n"
+#~ "どの車もペースの2倍を超えません。0%：なし。ENTER：100%。"
+
+#~ msgid ""
+#~ "HOW MUCH THE CARS AHEAD OF YOU ARE SLOWED: % OF THE RACE'S OWN\n"
+#~ "(THE GAME'S RACES: UP TO 30% PER CAR). SCALED, NO CAR GOES UNDER\n"
+#~ "A TENTH OF ITS PACE. 0%: NONE. ENTER: 100%."
+#~ msgstr ""
+#~ "前の車を遅くする量：レース本来の値の%\n"
+#~ "（ゲームのレース：1台につき最大30%）。変更時は\n"
+#~ "どの車もペースの10分の1を下回りません。0%：なし。ENTER：100%。"
+
+#~ msgid ""
+#~ "THE RACE'S TIME SCALE FOR THE OTHER CARS: % OF ITS DIFFERENCE FROM 100%.\n"
+#~ "EVERY RACE OF THE GAME HAS 100% (NONE): ONLY A MODDED EVENT'S CHANGES.\n"
+#~ "0%: NONE. ENTER: 100%."
+#~ msgstr ""
+#~ "他の車に対するレースのタイムスケール：100%との差の%。\n"
+#~ "ゲームのレースはすべて100%（なし）：MODしたイベントの変更のみ。\n"
+#~ "0%：なし。ENTER：100%。"
+
+#~ msgid "Make dealer.png"
+#~ msgstr "dealer.png を作成"
+
+#~ msgid "Every figure of the dealer picture's cars, as the game draws them. Drag the logo or a car in the picture to move it; the mouse wheel over it sizes the car. A change makes the add-on's style Custom (kept while the Mods window is open); Make dealer.png writes it."
+#~ msgstr "ディーラー画像の車の各数値です（ゲームが描くとおり）。画像内のロゴや車をドラッグすると移動し、画像の上でマウスホイールを回すと車のサイズが変わります。変更するとアドオンのスタイルはカスタムになり（MOD ウィンドウが開いている間は保持）、「dealer.png を作成」で書き出します。"
+
+#~ msgid "%d, %d (addon.txt's own)"
+#~ msgstr "%d, %d（addon.txt の指定）"
+
+#~ msgid "This engine's add-on cars (its car_addons folder). Ticked: switched on - the game adds the car at its next start. The pictures of the selected one are drawn by the game itself, in the styles of the discs' own."
+#~ msgstr "このエンジンのアドオンカー（car_addons フォルダー）。チェックあり：有効 - 次回起動時にゲームに車が追加されます。選択した車の画像は、ディスクの画像と同じスタイルでゲーム自身が描画します。"
+
+#~ msgid "Second car's color:"
+#~ msgstr "2 台目の色："
+
+#~ msgid "Logo's place:"
+#~ msgstr "ロゴの位置："
+
+#~ msgid "%d x %d (the game's own)"
+#~ msgstr "%d x %d（ゲーム本来のサイズ）"
+
+#~ msgid "This engine's dealer add-ons (its dealer_addons folder): regions of the dealers' first screen, dealers of a region (maker), sub-tuners of the tune shop (subtuner). Ticked: switched on - the game shows it at its next start. An add-on car's addon.txt names its dealer (Dealer) and its sub-tuner (Tuner)."
+#~ msgstr "このエンジンのディーラーアドオン（dealer_addons フォルダー）：ディーラー最初の画面の地域、地域のディーラー（maker）、チューンショップのサブチューナー（subtuner）。チェック：有効 - 次回起動時にゲームに表示されます。アドオンカーの addon.txt でディーラー（Dealer）とサブチューナー（Tuner）を指定します。"
+
+#~ msgid "Left car's wheels:"
+#~ msgstr "左の車のホイール："
+
+#~ msgid "Right car's wheels:"
+#~ msgstr "右の車のホイール："
+
+#~ msgid "This engine's modscripts (its modscripts folder). Ticked: switched on - the game builds them into its databases at its next start, in this order; where two change the same value, the later one's."
+#~ msgstr "このエンジンのモッドスクリプト（modscripts フォルダー）。チェック：有効 - 次回起動時にこの順序でゲームのデータベースに組み込まれます。2 つが同じ値を変更する場合は後のものが優先されます。"
+
+#~ msgid "Pictures there: %d"
+#~ msgstr "既存の画像：%d"
+
+#~ msgid "The game's pictures of its cars, drawn again by the game itself from the cars' models at a size of your choice. With the folders beside gt3pc_engine.ini, the licence centre shows car_thumbs' pictures in place of the discs' own, the dealers and the arcade mode car_mini's, the dealers' car pages car_dealerbg's (at the game's next start). A picture that is there at the size asked for (a dealer picture: with the same settings) is left as it is."
+#~ msgstr "ゲームの車の画像を、ゲーム自身が車のモデルから好きなサイズで描き直します。フォルダーを gt3pc_engine.ini の横に置くと、ライセンスセンターはディスクの画像の代わりに car_thumbs の画像を、ディーラーとアーケードモードは car_mini の画像を、ディーラーの車のページは car_dealerbg の画像を表示します（ゲームの次回起動時から）。指定したサイズで既にある画像（ディーラー画像は同じ設定のもの）はそのまま残ります。"
+
+#~ msgid "Draw again the pictures that are there"
+#~ msgstr "既存の画像も描き直す"
+
+#~ msgid ""
+#~ "ENTER: THE RACE AS IT WAS WHEN THIS MENU OPENED, AND YOUR GAME, INTO\n"
+#~ "THE QUICK SAVE. ENTER TWICE WHEN ONE IS THERE: IT REPLACES IT."
+#~ msgstr ""
+#~ "ENTER：このメニューを開いた時のレースとゲームをクイックセーブに\n"
+#~ "保存。既にある場合はENTERを2回：上書きします。"
+
+#~ msgid "THE QUICK SAVE (ABOVE), THEN THE GAME CLOSES. ENTER TWICE."
+#~ msgstr "クイックセーブ（上）の後、ゲームを終了します。ENTERを2回。"
+
+#~ msgid ""
+#~ "THE GAME STARTS AGAIN AND GOES ON WITH THE SAVED RACE, PAUSED, WITH\n"
+#~ "YOUR GAME AS IT WAS AT THE SAVE: WHAT WAS PLAYED SINCE AND NOT SAVED\n"
+#~ "ON A MEMORY CARD IS LOST. ENTER TWICE. THE FILE STAYS."
+#~ msgstr ""
+#~ "ゲームを再起動し、保存したレースを一時停止状態で再開します。\n"
+#~ "ゲームは保存時の状態に戻り、その後プレイしてメモリーカードに\n"
+#~ "保存していない内容は失われます。ENTERを2回。ファイルは残ります。"
+
+#~ msgid ""
+#~ "BACK IN THE RACE BEING DRIVEN (IN MEMORY, NOT SAVED): A FEW SECONDS,\n"
+#~ "OR TO A SAVE POINT. THE RACE THEN WAITS IN ITS PAUSE MENU. A REPLAY\n"
+#~ "SHOWS THE RACE AS IT WENT ON. NOT ONCE YOUR CAR HAS FINISHED."
+#~ msgstr ""
+#~ "走行中のレースを巻き戻します（メモリ内、保存はされません）：\n"
+#~ "数秒前、またはセーブポイントへ。その後レースはポーズメニューで\n"
+#~ "待機します。リプレイは続いたレースを映します。ゴール後は不可。"
+
+#~ msgid ""
+#~ "LEFT / RIGHT: HOW FAR. ENTER: THAT FAR BACK FROM WHEN THIS MENU\n"
+#~ "OPENED (THE RACE'S LAST MINUTE IS KEPT)."
+#~ msgstr ""
+#~ "左 / 右：どれだけ戻るか。ENTER：このメニューを開いた時から\n"
+#~ "その分だけ戻ります（レースの直近1分間を保持）。"
+
+#~ msgid ""
+#~ "ENTER: KEEPS THE RACE AS IT WAS WHEN THIS MENU OPENED (ONE POINT,\n"
+#~ "A NEW ONE REPLACES IT, UNTIL THE RACE ENDS). ITS HOTKEY (IN BRACKETS)\n"
+#~ "KEEPS IT AS IT IS WHILE YOU DRIVE."
+#~ msgstr ""
+#~ "ENTER：このメニューを開いた時のレースを保持します（1つだけ、\n"
+#~ "新しいものが上書き、レース終了まで）。ホットキー（括弧内）は\n"
+#~ "走行中のその時点を保持します。"
+
+#~ msgid ""
+#~ "ENTER: THE RACE GOES BACK TO THE SAVE POINT, THEN WAITS IN ITS PAUSE\n"
+#~ "MENU. ITS HOTKEY (IN BRACKETS): BACK, AND DRIVING ON AT ONCE."
+#~ msgstr ""
+#~ "ENTER：レースがセーブポイントに戻り、ポーズメニューで待機します。\n"
+#~ "ホットキー（括弧内）：戻ってすぐに走行を続けます。"
+
+#~ msgid ""
+#~ "2 PLAYERS IN THE SIMULATION MODE, IN SPLIT SCREEN: ONE GARAGE, ONE\n"
+#~ "PROGRESS, EACH PLAYER'S OWN MONEY. PLAYER 2'S IS KEPT BESIDE EACH SAVE."
+#~ msgstr ""
+#~ "GTモードを2人で、画面分割で遊べます。ガレージと進行は共通、\n"
+#~ "お金は各プレイヤーのもの。プレイヤー2のお金は各セーブの横に保存。"
+
+#~ msgid ""
+#~ "ON: THE SIMULATION MODE FOR 2 PLAYERS, EACH WITH A MENU OF THEIR OWN\n"
+#~ "(PLAYER 2: PAD 2), LAID OUT AS SPLIT SCREEN > SPLIT SCREEN. TAKES\n"
+#~ "EFFECT WHEN THE SIMULATION MODE IS ENTERED FROM THE MAIN MENU."
+#~ msgstr ""
+#~ "オン：GTモードを2人で、各プレイヤーが自分のメニューで遊びます\n"
+#~ "（プレイヤー2：パッド2）。配置は画面分割＞画面分割の設定どおり。\n"
+#~ "メインメニューからGTモードに入ったときに反映されます。"
+
+#~ msgid ""
+#~ "THE CO-OP MENUS' SPLIT, APART FROM THE RACES' (SPLIT SCREEN >\n"
+#~ "SPLIT SCREEN). HORIZONTAL: ONE MENU ABOVE THE OTHER.\n"
+#~ "VERTICAL: SIDE BY SIDE.\n"
+#~ "TWO MONITORS: PLAYER 2'S MENU ON A SECOND MONITOR."
+#~ msgstr ""
+#~ "協力プレイのメニューの画面分割。レースの画面分割\n"
+#~ "（画面分割 > 画面分割）とは別。上下：メニューを上下に配置。\n"
+#~ "左右：横に並べて配置。\n"
+#~ "2台のモニター：プレイヤー2のメニューを2台目のモニターに。"
+
+#~ msgid ""
+#~ "PLAYER 2'S GEARBOX IN CO-OP RACES: AT (AUTOMATIC) OR MT (MANUAL).\n"
+#~ "PLAYER 1'S IS THE GAME'S OWN OPTION. FROM THE NEXT RACE."
+#~ msgstr ""
+#~ "協力プレイのレースでのプレイヤー2のミッション：\n"
+#~ "AT（オートマチック）またはMT（マニュアル）。\n"
+#~ "プレイヤー1はゲームのオプションの設定。次のレースから適用。"
+
+#~ msgid ""
+#~ "PLAYER 2'S OWN MONEY. MONEY EARNED IS BOTH PLAYERS': EVERY PRIZE AND\n"
+#~ "EVERY CAR SALE OF PLAYER 1 IN SINGLE PLAYER GOES TO PLAYER 2 TOO.\n"
+#~ "KEPT IN A FILE BESIDE EACH SAVE (A SAVE WITHOUT ONE: PLAYER 1'S)."
+#~ msgstr ""
+#~ "プレイヤー2自身のお金。稼いだお金は2人のもの：1人プレイでの\n"
+#~ "プレイヤー1の賞金と車の売却額はすべてプレイヤー2にも入ります。\n"
+#~ "各セーブの横のファイルに保存（ないセーブ：プレイヤー1と同じ）。"
+
+#~ msgid ""
+#~ "ON: A SOUND'S VOLUME AND PITCH MOVE SMOOTHLY\n"
+#~ "FROM ONE FRAME'S VALUE TO THE NEXT.\n"
+#~ "OFF: IN STEPS ONCE A FRAME, AS THE PS2:\n"
+#~ "AN ENGINE CRACKLES WHEN ITS REVS MOVE FAST."
+#~ msgstr ""
+#~ "オン: 音の音量とピッチが、フレームごとの値の間を\n"
+#~ "なめらかに変化します。\n"
+#~ "オフ: PS2と同じく、フレームごとに段階的に変化します:\n"
+#~ "回転数が急に変わるとエンジン音にノイズが乗ります。"
+
+#~ msgid "T&ools..."
+#~ msgstr "ツール(&O)..."
+
+#~ msgid "PLAYER %d IS IN THE GARAGE."
+#~ msgstr "プレイヤー%dがガレージにいます。"
+
+#~ msgid "ENTER: THE RACE GOES BACK TO THE SAVE POINT."
+#~ msgstr "ENTER：レースがセーブポイントに戻ります。"
+
+#~ msgid "THE DEVICE IN USE WHILE BOTH A CONTROLLER AND A WHEEL ARE CONNECTED."
+#~ msgstr "コントローラーとステアリングの両方が接続されているときに使うデバイス。"
+
+#~ msgid "TYPE"
+#~ msgstr "タイプ"
 
 #~ msgid ""
 #~ "FOR A WHEEL WHOSE FORCES STOP PARTWAY INTO A RACE:\n"

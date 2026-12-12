@@ -12,6 +12,7 @@
 #include "game/race/dynamics/dynamics_conductor_internal.h"
 #include "game/race/dynamics/T310_dynamics_conductor_battlemp.h"
 #include "game/app/pc_course_pick.h"        /* PC: pc_race_laps */
+#include "game/app/pc_car_tuning.h"         /* PC (2026-12-10, ROADMAP 152): pc_rubberband_hold */
 // DATA_START 0x0033CEA0
 
 // FUNC 0x001F03A8 DynamicsConductorBattleMP::DynamicsConductorBattleMP
@@ -55,7 +56,7 @@ f32 DynamicsConductorBattleMP::virtual_3(DynCarState *ref, DynCarState *st, f32 
     if (factor <= cap)
         return factor;
     factor = cap;
-    st->timeScale = factor * b->scale;
+    st->timeScale = pc_rubberband_hold(factor * b->scale);  /* PC (2026-12-10, ROADMAP 152): held */
     return factor;
 }
 

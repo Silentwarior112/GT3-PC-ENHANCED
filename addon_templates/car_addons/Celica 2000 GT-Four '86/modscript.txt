@@ -1,0 +1,2124 @@
+# GT3 PC Enhanced Addon Car Modscript (Car Data)
+
+# 1986 Toyota Celica 2000GT-Four ModelSet2 > ModelSet1 Conversion Test Car
+# Part data is template data and not accurate to the actual car.
+# Template part data covers every part in the game.
+
+# The game automatically derives a unique car label / ID suitable for the database by the folder name.
+# Any usage of {id} in the modscript means "this car", and should be left alone.
+
+# There are additional hints throughout the modscript data.
+
+# CAR.Maker / CAR.Brand numbers (US data). The dealer is chosen by the Brand Value
+# If you need more customization, use addon.txt to define the Maker & Sub-tuner.
+# Brand MakerName	Sub-tuner
+# 0     Acura           
+# 1     Alfa Romeo      
+# 2     Aston Martin    
+# 3     Audi            
+# 4     BMW             
+# 5     Chevrolet       
+# 6     Chrysler        Mopar Parts
+# 7     Citroën         
+# 8     Daihatsu        DRS
+# 9     Dodge           Mopar Parts
+# 10    Fiat            
+# 11    Ford            Ford Racing
+# 12    Gillet          
+# 13    HONDA		MUGEN
+# 26    MUGEN           
+# 39    Spoon           
+# 15    Jaguar          
+# 16    Lancia          
+# 18    Lister          
+# 19    Lotus           
+# 20    MAZDA           MAZDASPEED
+# 21    Mercedes-Benz   
+# 23    Mini            
+# 25    MITSUBISHI      RALLIART
+# 24    Mine's          
+# 28    NISSAN          NISMO        
+# 27    NISMO           
+# 24    Mine's          
+# 29    Opel            
+# 30    Pagani          
+# 31    Panoz           
+# 32    Peugeot         
+# 34    none (Prize Cars, 911 GT3, Diablo JGTC, the F-cars, samples)
+# 35    Renault         
+# 37    RUF             
+# 38    Shelby          
+# 40    SUBARU          STI
+# 41    SUZUKI          SUZUKISPORT
+# 42    Tickford        
+# 43    Tommy kaira     
+# 45    TOYOTA          TRD          
+# 44    Tom's           
+# 47    TVR             
+# 48    Vauxhall        
+# 51    Volkswagen  
+
+# The tune shop sells a part when the part's table has a row with this Car and the part's Kind
+# Kind 0 is the car's default part.
+
+# PARTS LIST
+#   BRAKE 1             racing brakes               
+#   BRAKECONTROLLER 1   brake balance controller
+#   LIGHTWEIGHT 1 2 3   weight reduction            
+#   PORTPOLISH 1        port polish
+#   ENGINEBALANCE 1     engine balance              
+#   DISPLACEMENT 1      displacement up
+#   COMPUTER 1          ROM chip                    
+#   NATUNE 1 2 3        NA tune
+#   TURBINEKIT 1 2 3 4  turbo kits                  
+#   INTERCOOLER 1 2     sports / racing intercooler
+#   MUFFLER 1 2 3       mufflers                    
+#   FLYWHEEL 1 2 3      flywheels
+#   CLUTCH 1 2 3        clutches                    
+#   PROPELLERSHAFT 1    carbon drive shaft
+#   LSD 1 2 3 4 5       1 way, 2 way, 1.5 way, full, AYC controller
+#   GEAR 1 2 3          close, super close, full    
+#   DRIVETRAIN 1        VCD controller
+#   SUSPENSION 1 2 3    sports, semi racing, full
+#   FRONTTIRE / REARTIRE  Tires (1-9, 12 = dirt)
+
+# Tire Kinds Information:
+# 0	Stock tyres
+# 1	Sports
+# 2–8	Racing: Super hard through Super Soft
+# 9	Simulation
+# 10	Arcade mode's "RACING"
+# 11	Arcade mode's "DRIFT"
+# 12	Dirt
+# 13–24	Wet-course copies of kinds 0–11	fitted automatically on wet courses
+
+
+# This template contains an entry for every part type in the game.
+# Delete any entries the car should not have.
+
++ BRAKE br_{id}_a
+    Car = {id}
+    Kind = 0
+    BrakeTorqueF = 36
+    BrakeTorqueR = 23
+    HandbrakeTorque = 50
+    Price = 0
+
++ BRAKE br_{id}_b
+    Car = {id}
+    Kind = 1
+    BrakeTorqueF = 72
+    BrakeTorqueR = 46
+    HandbrakeTorque = 50
+    Price = 4600
+
++ BRAKECONTROLLER bc_{id}_a
+    Car = {id}
+    Kind = 1
+    ABSMaxLevelF = 24
+    ABSMinF = 10
+    ABSMaxF = 240
+    ABSDefaultF = 9
+    ABSMaxLevelR = 24
+    ABSMinR = 10
+    ABSMaxR = 240
+    ABSDefaultR = 9
+    Price = 10300
+
++ CHASSIS ch_{id}_a
+    Car = {id}
+    FrontWeight = 60
+    AdjustableDownforce = 0
+    GripF = 1000
+    Length = 4365
+    Height = 1295
+    Wheelbase = 2525
+    Weight = 1350
+    YawInertia = 83
+    CgHeight = 59
+    GripR = 1000
+
++ LIGHTWEIGHT lw_{id}_a
+    Car = {id}
+    Kind = 1
+    YawInertiaRate = 94
+    WeightRate = 910
+    Price = 1100
+
++ LIGHTWEIGHT lw_{id}_b
+    Car = {id}
+    Kind = 2
+    YawInertiaRate = 92
+    WeightRate = 880
+    Price = 5300
+
++ LIGHTWEIGHT lw_{id}_c
+    Car = {id}
+    Kind = 3
+    YawInertiaRate = 90
+    WeightRate = 850
+    Price = 21000
+
++ RACINGMODIFY rm_{id}_a
+    Car = {id}
+    Kind = 0
+    ClFMin = 15
+    ClFMax = 15
+    ClFDefault = 15
+    Price = 0
+    Model = {id}
+    BodyFront = 2223.1973
+    BodyRear = 2144.2173
+    BodyWidth = 1110.112
+    BodyHeight = 1692.5806
+    WeightRate = 1000
+    TreadF = 1465
+    TreadR = 1430
+    Width = 1690
+    YawInertiaRate = 100
+    Cd = 30
+    ClRMin = 15
+    ClRMax = 15
+    ClRDefault = 15
+    WheelOffsetF = 0
+    WheelOffsetR = 0
+    SwingArmF = 20
+    SwingArmR = 20
+    FrontalArea = 1.669337
+
+# If the car has engine sounds in the addon folder, use {id} for SoundNum
++ ENGINE en_{id}_a
+    Car = {id}
+    EngineType = L4
+    Cam = DOHC
+    Aspiration = TURBO
+    SoundNum = 10012
+    Torque1 = 1029
+    Torque2 = 1397
+    Torque3 = 1655
+    Torque4 = 1998
+    Torque5 = 2197
+    Torque6 = 2308
+    Torque7 = 2365
+    Torque8 = 2450
+    Torque9 = 2441
+    Torque10 = 2399
+    Torque11 = 2342
+    Torque12 = 2211
+    Torque13 = 2014
+    Torque14 = 1714
+    Torque15 = 1285
+    Torque16 = 65437
+    Displacement = 1998cc
+    MaxPower = 185
+    MaxPowerRpm = 6000rpm
+    MaxTorque = 2450
+    MaxTorqueRpm = 4000rpm
+    TorqueMul = 100
+    ClutchMeetRpm = 250
+    IdleRpm = 60
+    RevLimit = 75
+    ShiftLimit = 68
+    Rpm1 = 5
+    Rpm2 = 10
+    Rpm3 = 15
+    Rpm4 = 20
+    Rpm5 = 25
+    Rpm6 = 30
+    Rpm7 = 35
+    Rpm8 = 40
+    Rpm9 = 45
+    Rpm10 = 50
+    Rpm11 = 55
+    Rpm12 = 60
+    Rpm13 = 65
+    Rpm14 = 70
+    Rpm15 = 75
+    Rpm16 = 0
+    TorquePoints = 15
+
++ PORTPOLISH pp_{id}_a
+    Car = {id}
+    Kind = 1
+    TorqueTopRate = 103
+    TorqueBottomRate = 103
+    Price = 5250
+
++ ENGINEBALANCE eb_{id}_a
+    Car = {id}
+    Kind = 1
+    CurveRpmAdd = 1
+    RevLimitAdd = 1
+    TorqueTopRate = 102
+    TorqueBottomRate = 102
+    Price = 11000
+
++ DISPLACEMENT ds_{id}_a
+    Car = {id}
+    Kind = 1
+    TorqueTopRate = 104
+    TorqueBottomRate = 104
+    Price = 8500
+
++ COMPUTER co_{id}_a
+    Car = {id}
+    Kind = 1
+    TorqueTopRate = 104
+    TorqueBottomRate = 104
+    Price = 1250
+
++ NATUNE nt_{id}_a
+    Car = {id}
+    Kind = 1
+    CurveRpmAdd = 1
+    RevLimitAdd = 2
+    TorqueTopRate = 139
+    TorqueBottomRate = 139
+    Price = 4700
+
++ NATUNE nt_{id}_b
+    Car = {id}
+    Kind = 2
+    CurveRpmAdd = 3
+    RevLimitAdd = 5
+    TorqueTopRate = 169
+    TorqueBottomRate = 169
+    Price = 9700
+
++ NATUNE nt_{id}_c
+    Car = {id}
+    Kind = 3
+    CurveRpmAdd = 5
+    RevLimitAdd = 8
+    TorqueTopRate = 199
+    TorqueBottomRate = 199
+    Price = 14700
+
++ TURBINEKIT tk_{id}_b
+    Car = {id}
+    Kind = 1
+    Wastegate = 2
+    Boost1 = 2
+    PeakRpm1 = 45
+    Response1 = 125
+    Boost2 = 0
+    PeakRpm2 = 0
+    Response2 = 0
+    RevLimitAdd = 0
+    ShiftLimitAdd = 0
+    TorqueBottomRate = 126
+    TorqueTopRate = 152
+    Price = 4600
+
++ TURBINEKIT tk_{id}_c
+    Car = {id}
+    Kind = 2
+    Wastegate = 5
+    Boost1 = 5
+    PeakRpm1 = 45
+    Response1 = 110
+    Boost2 = 0
+    PeakRpm2 = 0
+    Response2 = 0
+    RevLimitAdd = 0
+    ShiftLimitAdd = 0
+    TorqueBottomRate = 159
+    TorqueTopRate = 217
+    Price = 13000
+
++ TURBINEKIT tk_{id}_d
+    Car = {id}
+    Kind = 3
+    Wastegate = 8
+    Boost1 = 8
+    PeakRpm1 = 45
+    Response1 = 95
+    Boost2 = 0
+    PeakRpm2 = 0
+    Response2 = 0
+    RevLimitAdd = 0
+    ShiftLimitAdd = 0
+    TorqueBottomRate = 187
+    TorqueTopRate = 272
+    Price = 41500
+
++ TURBINEKIT tk_{id}_e
+    Car = {id}
+    Kind = 4
+    Wastegate = 11
+    Boost1 = 11
+    PeakRpm1 = 45
+    Response1 = 80
+    Boost2 = 0
+    PeakRpm2 = 0
+    Response2 = 0
+    RevLimitAdd = 0
+    ShiftLimitAdd = 0
+    TorqueBottomRate = 211
+    TorqueTopRate = 319
+    Price = 77500
+
++ DRIVETRAIN dt_{id}_a
+    Car = {id}
+    Kind = 0
+    Param4WDMin = 30
+    Param4WDMax = 30
+    Param4WDDefault = 30
+    DriveType = 2
+    Type4WD = 2
+    EngineBrake = 238
+    WheelInertiaF = 800
+    WheelInertiaR = 800
+    ShaftInertiaF = 40
+    ShaftInertiaR = 300
+    FlywheelInertia = 195
+    Price = 0
+
++ DRIVETRAIN dt_{id}_b
+    Car = {id}
+    Kind = 1
+    Param4WDMin = 10
+    Param4WDMax = 50
+    Param4WDDefault = 30
+    DriveType = 2
+    Type4WD = 2
+    EngineBrake = 238
+    WheelInertiaF = 800
+    WheelInertiaR = 800
+    ShaftInertiaF = 40
+    ShaftInertiaR = 300
+    FlywheelInertia = 195
+    Price = 10000
+
++ FLYWHEEL fw_{id}_a
+    Car = {id}
+    Kind = 1
+    EngineBrakeRate = 101
+    FlywheelInertiaRate = 85
+    WheelInertiaRateF = 96
+    WheelInertiaRateR = 96
+    Price = 430
+
++ FLYWHEEL fw_{id}_b
+    Car = {id}
+    Kind = 2
+    EngineBrakeRate = 102
+    FlywheelInertiaRate = 78
+    WheelInertiaRateF = 94
+    WheelInertiaRateR = 94
+    Price = 550
+
++ FLYWHEEL fw_{id}_c
+    Car = {id}
+    Kind = 3
+    EngineBrakeRate = 103
+    FlywheelInertiaRate = 71
+    WheelInertiaRateF = 92
+    WheelInertiaRateR = 92
+    Price = 1000
+
++ CLUTCH cl_{id}_a
+    Car = {id}
+    Kind = 0
+    EngineBrakeRate = 100
+    FlywheelInertiaRate = 100
+    WheelInertiaRateF = 100
+    WheelInertiaRateR = 100
+    ClutchTorque = 150
+    Price = 0
+
++ CLUTCH cl_{id}_b
+    Car = {id}
+    Kind = 1
+    EngineBrakeRate = 102
+    FlywheelInertiaRate = 94
+    WheelInertiaRateF = 98
+    WheelInertiaRateR = 98
+    ClutchTorque = 150
+    Price = 1600
+
++ CLUTCH cl_{id}_c
+    Car = {id}
+    Kind = 2
+    EngineBrakeRate = 104
+    FlywheelInertiaRate = 85
+    WheelInertiaRateF = 96
+    WheelInertiaRateR = 96
+    ClutchTorque = 150
+    Price = 2600
+
++ CLUTCH cl_{id}_d
+    Car = {id}
+    Kind = 3
+    EngineBrakeRate = 106
+    FlywheelInertiaRate = 76
+    WheelInertiaRateF = 94
+    WheelInertiaRateR = 94
+    ClutchTorque = 150
+    Price = 4600
+
++ PROPELLERSHAFT ps_{id}_a
+    Car = {id}
+    Kind = 1
+    EngineBrakeRate = 102
+    WheelInertiaRateF = 88
+    WheelInertiaRateR = 88
+    ShaftInertiaRateF = 80
+    ShaftInertiaRateR = 80
+    Price = 2500
+
++ GEAR ge_{id}_a
+    Car = {id}
+    Kind = 0
+    GearCount = 5
+    GearRatioR = 3583
+    GearRatio1 = 3583
+    GearRatio2 = 2045
+    GearRatio3 = 1333
+    GearRatio4 = 972
+    GearRatio5 = 731
+    GearRatio6 = 64537
+    GearRatio7 = 64537
+    FinalGearDefault = 4285
+    FinalGearMax = 4285
+    FinalGearMin = 4285
+    GearFlag = 0
+    MaxSpeedDefault = 0
+    MaxSpeedMin = 0
+    MaxSpeedMax = 0
+    Price = 0
+
++ GEAR ge_{id}_b
+    Car = {id}
+    Kind = 1
+    GearCount = 5
+    GearRatioR = 64537
+    GearRatio1 = 64537
+    GearRatio2 = 64537
+    GearRatio3 = 64537
+    GearRatio4 = 64537
+    GearRatio5 = 64537
+    GearRatio6 = 64537
+    GearRatio7 = 64537
+    FinalGearDefault = 4105
+    FinalGearMax = 4105
+    FinalGearMin = 4105
+    GearFlag = 1
+    MaxSpeedDefault = 19
+    MaxSpeedMin = 19
+    MaxSpeedMax = 19
+    Price = 5600
+
++ GEAR ge_{id}_c
+    Car = {id}
+    Kind = 2
+    GearCount = 6
+    GearRatioR = 64537
+    GearRatio1 = 64537
+    GearRatio2 = 64537
+    GearRatio3 = 64537
+    GearRatio4 = 64537
+    GearRatio5 = 64537
+    GearRatio6 = 64537
+    GearRatio7 = 64537
+    FinalGearDefault = 4105
+    FinalGearMax = 4105
+    FinalGearMin = 4105
+    GearFlag = 1
+    MaxSpeedDefault = 18
+    MaxSpeedMin = 18
+    MaxSpeedMax = 18
+    Price = 5600
+
++ GEAR ge_{id}_d
+    Car = {id}
+    Kind = 3
+    GearCount = 6
+    GearRatioR = 64537
+    GearRatio1 = 64537
+    GearRatio2 = 64537
+    GearRatio3 = 64537
+    GearRatio4 = 64537
+    GearRatio5 = 64537
+    GearRatio6 = 64537
+    GearRatio7 = 64537
+    FinalGearDefault = 4105
+    FinalGearMax = 5500
+    FinalGearMin = 2500
+    GearFlag = 1
+    MaxSpeedDefault = 19
+    MaxSpeedMin = 15
+    MaxSpeedMax = 39
+    Price = 10200
+
++ SUSPENSION su_{id}_a
+    Car = {id}
+    Kind = 0
+    CamberFMin = 0
+    CamberFMax = 0
+    CamberFDefault = 0
+    CamberRMin = 0
+    CamberRMax = 0
+    CamberRDefault = 0
+    ToeFMin = 128
+    ToeFMax = 128
+    ToeFDefault = 128
+    ToeRMin = 128
+    ToeRMax = 128
+    ToeRDefault = 128
+    BumpTravelF = 20
+    BumpTravelR = 20
+    ReboundTravelF = 80
+    ReboundTravelR = 80
+    SpringRateFMin = 20
+    SpringRateFMax = 20
+    SpringRateFDefault = 20
+    SpringRateRMin = 18
+    SpringRateRMax = 18
+    SpringRateRDefault = 18
+    LeverRatioF = 90
+    LeverRatioR = 90
+    BumpRubberF = 16
+    BumpRubberR = 15
+    DamperFBoundLevels = 1
+    DamperFBound1Min = 34
+    DamperFBound1Max = 34
+    DamperFBound1Default = 1
+    DamperFBound2Min = 66
+    DamperFBound2Max = 66
+    DamperFBound2Default = 1
+    DamperFReboundLevels = 1
+    DamperFRebound1Min = 54
+    DamperFRebound1Max = 54
+    DamperFRebound1Default = 1
+    DamperFRebound2Min = 104
+    DamperFRebound2Max = 104
+    DamperFRebound2Default = 1
+    DamperRBoundLevels = 1
+    DamperRBound1Min = 30
+    DamperRBound1Max = 30
+    DamperRBound1Default = 1
+    DamperRBound2Min = 56
+    DamperRBound2Max = 56
+    DamperRBound2Default = 1
+    DamperRReboundLevels = 1
+    DamperRRebound1Min = 50
+    DamperRRebound1Max = 50
+    DamperRRebound1Default = 1
+    DamperRRebound2Min = 100
+    DamperRRebound2Max = 100
+    DamperRRebound2Default = 1
+    StabilizerFLevels = 1
+    StabilizerFMin = 5
+    StabilizerFMax = 5
+    StabilizerFDefault = 1
+    StabilizerRLevels = 1
+    StabilizerRMin = 3
+    StabilizerRMax = 3
+    StabilizerRDefault = 1
+    SpringRateVol = 0
+    RideHeightFMin = 160
+    RideHeightFMax = 160
+    RideHeightFDefault = 160
+    RideHeightRMin = 160
+    RideHeightRMax = 160
+    RideHeightRDefault = 160
+    UnsprungMassF = 40
+    UnsprungMassR = 40
+    CamberGainF = 0
+    CamberGainR = 0
+    CamberGripFX1 = 0
+    CamberGripFX2 = 128
+    CamberGripFX3 = 162
+    CamberGripFX4 = 255
+    CamberGripFY1 = 160
+    CamberGripFY2 = 200
+    CamberGripFY3 = 199
+    CamberGripFY4 = 164
+    CamberGripRX1 = 0
+    CamberGripRX2 = 128
+    CamberGripRX3 = 162
+    CamberGripRX4 = 255
+    CamberGripRY1 = 160
+    CamberGripRY2 = 200
+    CamberGripRY3 = 199
+    CamberGripRY4 = 164
+    DamperFBoundV1 = 30
+    DamperFBoundV2 = 70
+    DamperFReboundV1 = 30
+    DamperFReboundV2 = 70
+    DamperRBoundV1 = 30
+    DamperRBoundV2 = 70
+    DamperRReboundV1 = 30
+    DamperRReboundV2 = 70
+    BumpRubberTouchF = 40
+    BumpRubberTouchR = 40
+    BumpRubberDampF = 0
+    BumpRubberDampR = 0
+    Price = 0
+
++ SUSPENSION su_{id}_b
+    Car = {id}
+    Kind = 1
+    CamberFMin = 0
+    CamberFMax = 30
+    CamberFDefault = 0
+    CamberRMin = 0
+    CamberRMax = 30
+    CamberRDefault = 0
+    ToeFMin = 128
+    ToeFMax = 128
+    ToeFDefault = 128
+    ToeRMin = 128
+    ToeRMax = 128
+    ToeRDefault = 128
+    BumpTravelF = 20
+    BumpTravelR = 20
+    ReboundTravelF = 65
+    ReboundTravelR = 65
+    SpringRateFMin = 30
+    SpringRateFMax = 30
+    SpringRateFDefault = 30
+    SpringRateRMin = 27
+    SpringRateRMax = 27
+    SpringRateRDefault = 27
+    LeverRatioF = 90
+    LeverRatioR = 90
+    BumpRubberF = 16
+    BumpRubberR = 15
+    DamperFBoundLevels = 10
+    DamperFBound1Min = 34
+    DamperFBound1Max = 50
+    DamperFBound1Default = 3
+    DamperFBound2Min = 66
+    DamperFBound2Max = 112
+    DamperFBound2Default = 3
+    DamperFReboundLevels = 10
+    DamperFRebound1Min = 54
+    DamperFRebound1Max = 82
+    DamperFRebound1Default = 3
+    DamperFRebound2Min = 104
+    DamperFRebound2Max = 174
+    DamperFRebound2Default = 3
+    DamperRBoundLevels = 10
+    DamperRBound1Min = 30
+    DamperRBound1Max = 48
+    DamperRBound1Default = 3
+    DamperRBound2Min = 56
+    DamperRBound2Max = 106
+    DamperRBound2Default = 3
+    DamperRReboundLevels = 10
+    DamperRRebound1Min = 50
+    DamperRRebound1Max = 70
+    DamperRRebound1Default = 3
+    DamperRRebound2Min = 100
+    DamperRRebound2Max = 156
+    DamperRRebound2Default = 3
+    StabilizerFLevels = 1
+    StabilizerFMin = 5
+    StabilizerFMax = 5
+    StabilizerFDefault = 1
+    StabilizerRLevels = 1
+    StabilizerRMin = 3
+    StabilizerRMax = 3
+    StabilizerRDefault = 1
+    SpringRateVol = 0
+    RideHeightFMin = 120
+    RideHeightFMax = 120
+    RideHeightFDefault = 120
+    RideHeightRMin = 120
+    RideHeightRMax = 120
+    RideHeightRDefault = 120
+    UnsprungMassF = 40
+    UnsprungMassR = 40
+    CamberGainF = 0
+    CamberGainR = 0
+    CamberGripFX1 = 0
+    CamberGripFX2 = 128
+    CamberGripFX3 = 162
+    CamberGripFX4 = 255
+    CamberGripFY1 = 160
+    CamberGripFY2 = 200
+    CamberGripFY3 = 199
+    CamberGripFY4 = 164
+    CamberGripRX1 = 0
+    CamberGripRX2 = 128
+    CamberGripRX3 = 162
+    CamberGripRX4 = 255
+    CamberGripRY1 = 160
+    CamberGripRY2 = 200
+    CamberGripRY3 = 199
+    CamberGripRY4 = 164
+    DamperFBoundV1 = 30
+    DamperFBoundV2 = 70
+    DamperFReboundV1 = 30
+    DamperFReboundV2 = 70
+    DamperRBoundV1 = 30
+    DamperRBoundV2 = 70
+    DamperRReboundV1 = 30
+    DamperRReboundV2 = 70
+    BumpRubberTouchF = 40
+    BumpRubberTouchR = 40
+    BumpRubberDampF = 0
+    BumpRubberDampR = 0
+    Price = 3100
+
++ SUSPENSION su_{id}_c
+    Car = {id}
+    Kind = 2
+    CamberFMin = 0
+    CamberFMax = 70
+    CamberFDefault = 10
+    CamberRMin = 0
+    CamberRMax = 50
+    CamberRDefault = 5
+    ToeFMin = 128
+    ToeFMax = 128
+    ToeFDefault = 128
+    ToeRMin = 128
+    ToeRMax = 128
+    ToeRDefault = 128
+    BumpTravelF = 20
+    BumpTravelR = 20
+    ReboundTravelF = 55
+    ReboundTravelR = 55
+    SpringRateFMin = 36
+    SpringRateFMax = 36
+    SpringRateFDefault = 36
+    SpringRateRMin = 32
+    SpringRateRMax = 32
+    SpringRateRDefault = 32
+    LeverRatioF = 90
+    LeverRatioR = 90
+    BumpRubberF = 16
+    BumpRubberR = 15
+    DamperFBoundLevels = 10
+    DamperFBound1Min = 34
+    DamperFBound1Max = 50
+    DamperFBound1Default = 5
+    DamperFBound2Min = 66
+    DamperFBound2Max = 112
+    DamperFBound2Default = 5
+    DamperFReboundLevels = 10
+    DamperFRebound1Min = 54
+    DamperFRebound1Max = 82
+    DamperFRebound1Default = 5
+    DamperFRebound2Min = 104
+    DamperFRebound2Max = 174
+    DamperFRebound2Default = 5
+    DamperRBoundLevels = 10
+    DamperRBound1Min = 30
+    DamperRBound1Max = 48
+    DamperRBound1Default = 5
+    DamperRBound2Min = 56
+    DamperRBound2Max = 106
+    DamperRBound2Default = 5
+    DamperRReboundLevels = 10
+    DamperRRebound1Min = 50
+    DamperRRebound1Max = 70
+    DamperRRebound1Default = 5
+    DamperRRebound2Min = 100
+    DamperRRebound2Max = 156
+    DamperRRebound2Default = 5
+    StabilizerFLevels = 4
+    StabilizerFMin = 20
+    StabilizerFMax = 110
+    StabilizerFDefault = 2
+    StabilizerRLevels = 4
+    StabilizerRMin = 10
+    StabilizerRMax = 85
+    StabilizerRDefault = 2
+    SpringRateVol = 0
+    RideHeightFMin = 112
+    RideHeightFMax = 145
+    RideHeightFDefault = 120
+    RideHeightRMin = 112
+    RideHeightRMax = 145
+    RideHeightRDefault = 120
+    UnsprungMassF = 40
+    UnsprungMassR = 40
+    CamberGainF = 0
+    CamberGainR = 0
+    CamberGripFX1 = 0
+    CamberGripFX2 = 128
+    CamberGripFX3 = 162
+    CamberGripFX4 = 255
+    CamberGripFY1 = 160
+    CamberGripFY2 = 200
+    CamberGripFY3 = 199
+    CamberGripFY4 = 164
+    CamberGripRX1 = 0
+    CamberGripRX2 = 128
+    CamberGripRX3 = 162
+    CamberGripRX4 = 255
+    CamberGripRY1 = 160
+    CamberGripRY2 = 200
+    CamberGripRY3 = 199
+    CamberGripRY4 = 164
+    DamperFBoundV1 = 30
+    DamperFBoundV2 = 70
+    DamperFReboundV1 = 30
+    DamperFReboundV2 = 70
+    DamperRBoundV1 = 30
+    DamperRBoundV2 = 70
+    DamperRReboundV1 = 30
+    DamperRReboundV2 = 70
+    BumpRubberTouchF = 40
+    BumpRubberTouchR = 40
+    BumpRubberDampF = 0
+    BumpRubberDampR = 0
+    Price = 7200
+
++ SUSPENSION su_{id}_d
+    Car = {id}
+    Kind = 3
+    CamberFMin = 0
+    CamberFMax = 120
+    CamberFDefault = 20
+    CamberRMin = 0
+    CamberRMax = 100
+    CamberRDefault = 10
+    ToeFMin = 124
+    ToeFMax = 132
+    ToeFDefault = 128
+    ToeRMin = 124
+    ToeRMax = 132
+    ToeRDefault = 128
+    BumpTravelF = 20
+    BumpTravelR = 20
+    ReboundTravelF = 48
+    ReboundTravelR = 48
+    SpringRateFMin = 30
+    SpringRateFMax = 190
+    SpringRateFDefault = 36
+    SpringRateRMin = 30
+    SpringRateRMax = 190
+    SpringRateRDefault = 32
+    LeverRatioF = 90
+    LeverRatioR = 90
+    BumpRubberF = 16
+    BumpRubberR = 15
+    DamperFBoundLevels = 10
+    DamperFBound1Min = 34
+    DamperFBound1Max = 50
+    DamperFBound1Default = 7
+    DamperFBound2Min = 66
+    DamperFBound2Max = 112
+    DamperFBound2Default = 7
+    DamperFReboundLevels = 10
+    DamperFRebound1Min = 54
+    DamperFRebound1Max = 82
+    DamperFRebound1Default = 7
+    DamperFRebound2Min = 104
+    DamperFRebound2Max = 174
+    DamperFRebound2Default = 7
+    DamperRBoundLevels = 10
+    DamperRBound1Min = 30
+    DamperRBound1Max = 48
+    DamperRBound1Default = 7
+    DamperRBound2Min = 56
+    DamperRBound2Max = 106
+    DamperRBound2Default = 7
+    DamperRReboundLevels = 10
+    DamperRRebound1Min = 50
+    DamperRRebound1Max = 70
+    DamperRRebound1Default = 7
+    DamperRRebound2Min = 100
+    DamperRRebound2Max = 156
+    DamperRRebound2Default = 7
+    StabilizerFLevels = 7
+    StabilizerFMin = 20
+    StabilizerFMax = 200
+    StabilizerFDefault = 3
+    StabilizerRLevels = 7
+    StabilizerRMin = 10
+    StabilizerRMax = 160
+    StabilizerRDefault = 3
+    SpringRateVol = 0
+    RideHeightFMin = 96
+    RideHeightFMax = 145
+    RideHeightFDefault = 112
+    RideHeightRMin = 96
+    RideHeightRMax = 145
+    RideHeightRDefault = 112
+    UnsprungMassF = 40
+    UnsprungMassR = 40
+    CamberGainF = 0
+    CamberGainR = 0
+    CamberGripFX1 = 0
+    CamberGripFX2 = 128
+    CamberGripFX3 = 162
+    CamberGripFX4 = 255
+    CamberGripFY1 = 160
+    CamberGripFY2 = 200
+    CamberGripFY3 = 199
+    CamberGripFY4 = 164
+    CamberGripRX1 = 0
+    CamberGripRX2 = 128
+    CamberGripRX3 = 162
+    CamberGripRX4 = 255
+    CamberGripRY1 = 160
+    CamberGripRY2 = 200
+    CamberGripRY3 = 199
+    CamberGripRY4 = 164
+    DamperFBoundV1 = 30
+    DamperFBoundV2 = 70
+    DamperFReboundV1 = 30
+    DamperFReboundV2 = 70
+    DamperRBoundV1 = 30
+    DamperRBoundV2 = 70
+    DamperRReboundV1 = 30
+    DamperRReboundV2 = 70
+    BumpRubberTouchF = 40
+    BumpRubberTouchR = 40
+    BumpRubberDampF = 0
+    BumpRubberDampR = 0
+    Price = 16000
+
++ INTERCOOLER ic_{id}_a
+    Car = {id}
+    Kind = 1
+    TorqueTopRate = 104
+    TorqueBottomRate = 104
+    Price = 1500
+
++ INTERCOOLER ic_{id}_b
+    Car = {id}
+    Kind = 2
+    TorqueTopRate = 108
+    TorqueBottomRate = 108
+    Price = 2500
+
++ MUFFLER mu_{id}_a
+    Car = {id}
+    Kind = 1
+    TorqueTopRate = 105
+    TorqueBottomRate = 105
+    Price = 1550
+
++ MUFFLER mu_{id}_b
+    Car = {id}
+    Kind = 2
+    TorqueTopRate = 108
+    TorqueBottomRate = 108
+    Price = 2850
+
++ MUFFLER mu_{id}_c
+    Car = {id}
+    Kind = 3
+    TorqueTopRate = 110
+    TorqueBottomRate = 110
+    Price = 4600
+
++ LSD ls_{id}_a
+    Car = {id}
+    Kind = 0
+    DiffTypeF = 110
+    InitialFDefault = 0
+    InitialFMin = 0
+    InitialFMax = 0
+    AccelFDefault = 0
+    AccelFMin = 0
+    AccelFMax = 0
+    DecelFDefault = 0
+    DecelFMin = 0
+    DecelFMax = 0
+    DiffTypeR = 104
+    InitialRDefault = 5
+    InitialRMin = 5
+    InitialRMax = 5
+    AccelRDefault = 20
+    AccelRMin = 20
+    AccelRMax = 20
+    DecelRDefault = 10
+    DecelRMin = 10
+    DecelRMax = 10
+    Price = 0
+
++ LSD ls_{id}_b
+    Car = {id}
+    Kind = 1
+    DiffTypeF = 109
+    InitialFDefault = 7
+    InitialFMin = 7
+    InitialFMax = 7
+    AccelFDefault = 35
+    AccelFMin = 35
+    AccelFMax = 35
+    DecelFDefault = 0
+    DecelFMin = 0
+    DecelFMax = 0
+    DiffTypeR = 109
+    InitialRDefault = 7
+    InitialRMin = 7
+    InitialRMax = 7
+    AccelRDefault = 35
+    AccelRMin = 35
+    AccelRMax = 35
+    DecelRDefault = 0
+    DecelRMin = 0
+    DecelRMax = 0
+    Price = 4250
+
++ LSD ls_{id}_c
+    Car = {id}
+    Kind = 2
+    DiffTypeF = 109
+    InitialFDefault = 7
+    InitialFMin = 7
+    InitialFMax = 7
+    AccelFDefault = 35
+    AccelFMin = 35
+    AccelFMax = 35
+    DecelFDefault = 15
+    DecelFMin = 15
+    DecelFMax = 15
+    DiffTypeR = 109
+    InitialRDefault = 7
+    InitialRMin = 7
+    InitialRMax = 7
+    AccelRDefault = 35
+    AccelRMin = 35
+    AccelRMax = 35
+    DecelRDefault = 30
+    DecelRMin = 30
+    DecelRMax = 30
+    Price = 4250
+
++ LSD ls_{id}_d
+    Car = {id}
+    Kind = 3
+    DiffTypeF = 109
+    InitialFDefault = 7
+    InitialFMin = 7
+    InitialFMax = 7
+    AccelFDefault = 30
+    AccelFMin = 30
+    AccelFMax = 30
+    DecelFDefault = 15
+    DecelFMin = 15
+    DecelFMax = 15
+    DiffTypeR = 109
+    InitialRDefault = 7
+    InitialRMin = 7
+    InitialRMax = 7
+    AccelRDefault = 30
+    AccelRMin = 30
+    AccelRMax = 30
+    DecelRDefault = 15
+    DecelRMin = 15
+    DecelRMax = 15
+    Price = 4250
+
++ LSD ls_{id}_e
+    Car = {id}
+    Kind = 4
+    DiffTypeF = 109
+    InitialFDefault = 10
+    InitialFMin = 5
+    InitialFMax = 60
+    AccelFDefault = 40
+    AccelFMin = 5
+    AccelFMax = 60
+    DecelFDefault = 20
+    DecelFMin = 5
+    DecelFMax = 60
+    DiffTypeR = 109
+    InitialRDefault = 10
+    InitialRMin = 5
+    InitialRMax = 60
+    AccelRDefault = 40
+    AccelRMin = 5
+    AccelRMax = 60
+    DecelRDefault = 20
+    DecelRMin = 5
+    DecelRMax = 60
+    Price = 6300
+
++ LSD ls_{id}_f
+    Car = {id}
+    Kind = 5
+    DiffTypeF = 109
+    InitialFDefault = 10
+    InitialFMin = 5
+    InitialFMax = 60
+    AccelFDefault = 40
+    AccelFMin = 5
+    AccelFMax = 60
+    DecelFDefault = 20
+    DecelFMin = 5
+    DecelFMax = 60
+    DiffTypeR = 121
+    InitialRDefault = 30
+    InitialRMin = 30
+    InitialRMax = 130
+    AccelRDefault = 0
+    AccelRMin = 0
+    AccelRMax = 0
+    DecelRDefault = 0
+    DecelRMin = 0
+    DecelRMax = 0
+    Price = 8000
+
+# Tire Kinds Information:
+# 0	Stock tyres
+# 1	Sports
+# 2–8	Racing: Super hard through Super Soft
+# 9	Simulation
+# 10	Arcade mode's "RACING"
+# 11	Arcade mode's "DRIFT"
+# 12	Dirt
+# 13–24	Wet-course copies of kinds 0–11	fitted automatically on wet courses
+
++ FRONTTIRE ft_{id}_a
+    Car = {id}
+    Kind = 0
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = normal
+    TireCompound2 = normal
+    TireCompound3 = normal
+    TireCompound4 = normal
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_b
+    Car = {id}
+    Kind = 1
+    Price = 5500
+    TireSize = 215_40R_17
+    TireCompound1 = sports
+    TireCompound2 = sports
+    TireCompound3 = sports
+    TireCompound4 = sports
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_c
+    Car = {id}
+    Kind = 2
+    Price = 10250
+    TireSize = 215_40R_17
+    TireCompound1 = shard
+    TireCompound2 = shard
+    TireCompound3 = shard
+    TireCompound4 = shard
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_d
+    Car = {id}
+    Kind = 3
+    Price = 13250
+    TireSize = 215_40R_17
+    TireCompound1 = hard
+    TireCompound2 = hard
+    TireCompound3 = hard
+    TireCompound4 = hard
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_e
+    Car = {id}
+    Kind = 4
+    Price = 16250
+    TireSize = 215_40R_17
+    TireCompound1 = mediumh
+    TireCompound2 = mediumh
+    TireCompound3 = mediumh
+    TireCompound4 = mediumh
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_f
+    Car = {id}
+    Kind = 5
+    Price = 22250
+    TireSize = 215_40R_17
+    TireCompound1 = medium
+    TireCompound2 = medium
+    TireCompound3 = medium
+    TireCompound4 = medium
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_g
+    Car = {id}
+    Kind = 6
+    Price = 27250
+    TireSize = 215_40R_17
+    TireCompound1 = mediums
+    TireCompound2 = mediums
+    TireCompound3 = mediums
+    TireCompound4 = mediums
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_h
+    Car = {id}
+    Kind = 7
+    Price = 34750
+    TireSize = 215_40R_17
+    TireCompound1 = soft
+    TireCompound2 = soft
+    TireCompound3 = soft
+    TireCompound4 = soft
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_i
+    Car = {id}
+    Kind = 8
+    Price = 47250
+    TireSize = 215_40R_17
+    TireCompound1 = ssoft
+    TireCompound2 = ssoft
+    TireCompound3 = ssoft
+    TireCompound4 = ssoft
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_j
+    Car = {id}
+    Kind = 9
+    Price = 5500
+    TireSize = 195_60R_14
+    TireCompound1 = control
+    TireCompound2 = control
+    TireCompound3 = control
+    TireCompound4 = control
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_k
+    Car = {id}
+    Kind = 10
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = arc_normal
+    TireCompound2 = arc_normal
+    TireCompound3 = arc_normal
+    TireCompound4 = arc_normal
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_l
+    Car = {id}
+    Kind = 11
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = arc_d_normal
+    TireCompound2 = arc_d_normal
+    TireCompound3 = arc_d_normal
+    TireCompound4 = arc_d_normal
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_m
+    Car = {id}
+    Kind = 12
+    Price = 22250
+    TireSize = 215_40R_17
+    TireCompound1 = sports
+    TireCompound2 = dirt
+    TireCompound3 = dirt
+    TireCompound4 = dirt
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_n
+    Car = {id}
+    Kind = 13
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = normal
+    TireCompound2 = normal
+    TireCompound3 = normal
+    TireCompound4 = normal
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_o
+    Car = {id}
+    Kind = 14
+    Price = 5500
+    TireSize = 215_40R_17
+    TireCompound1 = sports
+    TireCompound2 = sports
+    TireCompound3 = sports
+    TireCompound4 = sports
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_p
+    Car = {id}
+    Kind = 15
+    Price = 10250
+    TireSize = 215_40R_17
+    TireCompound1 = shard
+    TireCompound2 = shard
+    TireCompound3 = shard
+    TireCompound4 = shard
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_q
+    Car = {id}
+    Kind = 16
+    Price = 10250
+    TireSize = 215_40R_17
+    TireCompound1 = hard
+    TireCompound2 = hard
+    TireCompound3 = hard
+    TireCompound4 = hard
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_r
+    Car = {id}
+    Kind = 17
+    Price = 12250
+    TireSize = 215_40R_17
+    TireCompound1 = mediumh
+    TireCompound2 = mediumh
+    TireCompound3 = mediumh
+    TireCompound4 = mediumh
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_s
+    Car = {id}
+    Kind = 18
+    Price = 12250
+    TireSize = 215_40R_17
+    TireCompound1 = medium
+    TireCompound2 = medium
+    TireCompound3 = medium
+    TireCompound4 = medium
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_t
+    Car = {id}
+    Kind = 19
+    Price = 14750
+    TireSize = 215_40R_17
+    TireCompound1 = mediums
+    TireCompound2 = mediums
+    TireCompound3 = mediums
+    TireCompound4 = mediums
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_u
+    Car = {id}
+    Kind = 20
+    Price = 14750
+    TireSize = 215_40R_17
+    TireCompound1 = soft
+    TireCompound2 = soft
+    TireCompound3 = soft
+    TireCompound4 = soft
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_v
+    Car = {id}
+    Kind = 21
+    Price = 17250
+    TireSize = 215_40R_17
+    TireCompound1 = ssoft
+    TireCompound2 = ssoft
+    TireCompound3 = ssoft
+    TireCompound4 = ssoft
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_w
+    Car = {id}
+    Kind = 22
+    Price = 5500
+    TireSize = 195_60R_14
+    TireCompound1 = control
+    TireCompound2 = control
+    TireCompound3 = control
+    TireCompound4 = control
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_x
+    Car = {id}
+    Kind = 23
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = arc_normal
+    TireCompound2 = arc_normal
+    TireCompound3 = arc_normal
+    TireCompound4 = arc_normal
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ FRONTTIRE ft_{id}_y
+    Car = {id}
+    Kind = 24
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = arc_d_normal
+    TireCompound2 = arc_d_normal
+    TireCompound3 = arc_d_normal
+    TireCompound4 = arc_d_normal
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_a
+    Car = {id}
+    Kind = 0
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = normal
+    TireCompound2 = normal
+    TireCompound3 = normal
+    TireCompound4 = normal
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_b
+    Car = {id}
+    Kind = 1
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = sports
+    TireCompound2 = sports
+    TireCompound3 = sports
+    TireCompound4 = sports
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_c
+    Car = {id}
+    Kind = 2
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = shard
+    TireCompound2 = shard
+    TireCompound3 = shard
+    TireCompound4 = shard
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_d
+    Car = {id}
+    Kind = 3
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = hard
+    TireCompound2 = hard
+    TireCompound3 = hard
+    TireCompound4 = hard
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_e
+    Car = {id}
+    Kind = 4
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = mediumh
+    TireCompound2 = mediumh
+    TireCompound3 = mediumh
+    TireCompound4 = mediumh
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_f
+    Car = {id}
+    Kind = 5
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = medium
+    TireCompound2 = medium
+    TireCompound3 = medium
+    TireCompound4 = medium
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_g
+    Car = {id}
+    Kind = 6
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = mediums
+    TireCompound2 = mediums
+    TireCompound3 = mediums
+    TireCompound4 = mediums
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_h
+    Car = {id}
+    Kind = 7
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = soft
+    TireCompound2 = soft
+    TireCompound3 = soft
+    TireCompound4 = soft
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_i
+    Car = {id}
+    Kind = 8
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = ssoft
+    TireCompound2 = ssoft
+    TireCompound3 = ssoft
+    TireCompound4 = ssoft
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_j
+    Car = {id}
+    Kind = 9
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = control
+    TireCompound2 = control
+    TireCompound3 = control
+    TireCompound4 = control
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_k
+    Car = {id}
+    Kind = 10
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = arc_normal
+    TireCompound2 = arc_normal
+    TireCompound3 = arc_normal
+    TireCompound4 = arc_normal
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_l
+    Car = {id}
+    Kind = 11
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = arc_d_normal
+    TireCompound2 = arc_d_normal
+    TireCompound3 = arc_d_normal
+    TireCompound4 = arc_d_normal
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_m
+    Car = {id}
+    Kind = 12
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = sports
+    TireCompound2 = dirt
+    TireCompound3 = dirt
+    TireCompound4 = dirt
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_n
+    Car = {id}
+    Kind = 13
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = normal
+    TireCompound2 = normal
+    TireCompound3 = normal
+    TireCompound4 = normal
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_o
+    Car = {id}
+    Kind = 14
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = sports
+    TireCompound2 = sports
+    TireCompound3 = sports
+    TireCompound4 = sports
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_p
+    Car = {id}
+    Kind = 15
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = shard
+    TireCompound2 = shard
+    TireCompound3 = shard
+    TireCompound4 = shard
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_q
+    Car = {id}
+    Kind = 16
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = hard
+    TireCompound2 = hard
+    TireCompound3 = hard
+    TireCompound4 = hard
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_r
+    Car = {id}
+    Kind = 17
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = mediumh
+    TireCompound2 = mediumh
+    TireCompound3 = mediumh
+    TireCompound4 = mediumh
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_s
+    Car = {id}
+    Kind = 18
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = medium
+    TireCompound2 = medium
+    TireCompound3 = medium
+    TireCompound4 = medium
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_t
+    Car = {id}
+    Kind = 19
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = mediums
+    TireCompound2 = mediums
+    TireCompound3 = mediums
+    TireCompound4 = mediums
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_u
+    Car = {id}
+    Kind = 20
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = soft
+    TireCompound2 = soft
+    TireCompound3 = soft
+    TireCompound4 = soft
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_v
+    Car = {id}
+    Kind = 21
+    Price = 0
+    TireSize = 215_40R_17
+    TireCompound1 = ssoft
+    TireCompound2 = ssoft
+    TireCompound3 = ssoft
+    TireCompound4 = ssoft
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_w
+    Car = {id}
+    Kind = 22
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = control
+    TireCompound2 = control
+    TireCompound3 = control
+    TireCompound4 = control
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_x
+    Car = {id}
+    Kind = 23
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = arc_normal
+    TireCompound2 = arc_normal
+    TireCompound3 = arc_normal
+    TireCompound4 = arc_normal
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
++ REARTIRE rt_{id}_y
+    Car = {id}
+    Kind = 24
+    Price = 0
+    TireSize = 195_60R_14
+    TireCompound1 = arc_d_normal
+    TireCompound2 = arc_d_normal
+    TireCompound3 = arc_d_normal
+    TireCompound4 = arc_d_normal
+    TireForceVol1 = n
+    TireForceVol2 = n
+    TireForceVol3 = n
+    TireForceVol4 = n
+
+# Tire size parts: Assign them to a FRONTTIRE or REARTIRE part above.
+# Rim = Wheel size in inches
+# Profile = Tire sidewall profile divided by 5 (60 / 5 = 12)
+# Width = Tire width in millimeters divided by 5 (195 / 5 = 39)
+# "195_60R_14" is the label to be keyed into FRONTTIRE and REARTIRE's "TireSize" parameter.
+# The game's original naming convention is unhelpful (such as sz0001), so it's recommended to use this naming convention instead.
++ TIRESIZE 195_60R_14
+    Rim = 14
+    Profile = 12
+    Width = 39
+
++ TIRESIZE 215_40R_17
+    Rim = 17
+    Profile = 8
+    Width = 43
+
+# Info: Sets the default parts. Leave blank if the part should be bought in the tune shop
++ CAR {id}
+    Brake = br_{id}_a
+    BrakeController = n
+    Steer = n1
+    Chassis = ch_{id}_a
+    Lightweight = 
+    RacingModify = rm_{id}_a
+    Engine = en_{id}_a
+    PortPolish =
+    EngineBalance =
+    Displacement =
+    Computer =
+    NATune =
+    TurbineKit = na
+    Drivetrain = dt_{id}_a
+    Flywheel =
+    Clutch = cl_{id}_a
+    PropellerShaft =
+    LSD = ls_{id}_a
+    Gear = ge_{id}_a
+    Suspension = su_{id}_a
+    Intercooler =
+    Muffler =
+    FrontTire = ft_{id}_a
+    RearTire = rt_{id}_a
+    ASCC = a
+    TCSC = a
+    Wheel =
+    Maker = 45
+    Brand = 45
+    Name1 = CELICA 2000GT-FOUR
+    Name2 = (ST165)
+    ShortName = {id}
+    Year = 1986
+    Price = 21660
+    ShopFlags = 0
+    CarType = 0
+    Name1JP = CELICA 2000GT-FOUR
+    Name2JP = (ST165)
+    SteerType = 0
+    RegionLock = 0
+    UnkF8 = 0
+    UnkFC = 0
+    Name1UK = CELICA 2000GT-FOUR
+    Name2UK = (ST165)
+    MakerName = TOYOTA
+
+# ENEMY_CARS is the opponent parameters tag. Once this is created, you can add this tag to a race's row in the EVENT table. 
+# AEAD0001, AEAT0001, AEAT0002, AEBT0002, etc. are arcade mode's races. [Arcade, Difficulty, Class, Surface, Roster group]
+# To add the car into a GT Mode event, add the tag to one of the events such as the Sunday Cup (Gsunday_e_0001)
+
+# This tag is intended to be added to the arcade mode races indicated by the ar_ prefix.
+# These tags can be put in any event though.
+# You can make as many tags as you need, if you need to add this car to multiple events all with different paramters.
++ ENEMY_CARS ar_{id}
+    Car = {id}
+    Brake = br_{id}_a
+    BrakeController = n
+    Steer = n1
+    Chassis = ch_{id}_a
+    Lightweight =
+    RacingModify = rm_{id}_a
+    Engine = en_{id}_a
+    PortPolish =
+    EngineBalance =
+    Displacement =
+    Computer =
+    NATune =
+    TurbineKit = na
+    Drivetrain = dt_{id}_a
+    Flywheel =
+    Clutch = cl_{id}_a
+    PropellerShaft =
+    LSD = ls_{id}_a
+    Gear = ge_{id}_a
+    Suspension = su_{id}_a
+    Intercooler =
+    Muffler =
+    FrontTire = ft_{id}_k
+    RearTire = rt_{id}_k
+    ASCC = a
+    TCSC = a
+    Wheel =
+    LSDInitialF = 0
+    LSDAccelF = 0
+    LSDDecelF = 0
+    LSDInitialR = 0
+    LSDAccelR = 0
+    LSDDecelR = 0
+    MaxSpeed = 0
+    Bound1F = 1
+    Bound2F = 1
+    Rebound1F = 1
+    Rebound2F = 1
+    Bound1R = 1
+    Bound2R = 1
+    Rebound1R = 1
+    Rebound2R = 1
+    DownforceF = 15
+    DownforceR = 21
+    CamberF = 0
+    CamberR = 0
+    ToeF = 128
+    ToeR = 128
+    StabilizerF = 1
+    StabilizerR = 1
+    RideHeightF = 145
+    RideHeightR = 145
+    SpringRateF = 20
+    SpringRateR = 18
+    TCSCLevel = 6
+    ASCCLevel = 11
+    TorqueGain = 1000
+    FinalGear = 4285
+
+# This adds a separate tag for the car's opponent parameters,
+# in case you need the car to have different performance for different races. This tag here is intended for the Sunday Cup
+# indicated by the sun_e_ prefix, but you can put this tag on any event.
++ ENEMY_CARS sun_e_{id}
+    Car = {id}
+    Brake = br_{id}_a
+    BrakeController = n
+    Steer = n1
+    Chassis = ch_{id}_a
+    Lightweight =
+    RacingModify = rm_{id}_a
+    Engine = en_{id}_a
+    PortPolish =
+    EngineBalance =
+    Displacement =
+    Computer =
+    NATune =
+    TurbineKit = na
+    Drivetrain = dt_{id}_a
+    Flywheel =
+    Clutch = cl_{id}_a
+    PropellerShaft =
+    LSD = ls_{id}_a
+    Gear = ge_{id}_a
+    Suspension = su_{id}_a
+    Intercooler =
+    Muffler =
+    FrontTire = ft_{id}_a
+    RearTire = rt_{id}_a
+    ASCC = a
+    TCSC = a
+    Wheel =
+    LSDInitialF = 0
+    LSDAccelF = 0
+    LSDDecelF = 0
+    LSDInitialR = 0
+    LSDAccelR = 0
+    LSDDecelR = 0
+    MaxSpeed = 0
+    Bound1F = 1
+    Bound2F = 1
+    Rebound1F = 1
+    Rebound2F = 1
+    Bound1R = 1
+    Bound2R = 1
+    Rebound1R = 1
+    Rebound2R = 1
+    DownforceF = 15
+    DownforceR = 21
+    CamberF = 0
+    CamberR = 0
+    ToeF = 128
+    ToeR = 128
+    StabilizerF = 1
+    StabilizerR = 1
+    RideHeightF = 145
+    RideHeightR = 145
+    SpringRateF = 20
+    SpringRateR = 18
+    TCSCLevel = 6
+    ASCCLevel = 11
+    TorqueGain = 700
+    FinalGear = 4285
+
+# Adding the opponent parameter tag to an event:
+# <Event Label>/<ENEMY_CARS label defined above>
+
+# Sunday Cup
++ EVENT_OPPONENTS Gsunday_e_0001/sun_e_{id}
++ EVENT_OPPONENTS Gsunday_e_0002/sun_e_{id}
++ EVENT_OPPONENTS Gsunday_e_0003/sun_e_{id}
+
+# 4WD Challenge
++ EVENT_OPPONENTS G_4wd_e_0001/ar_{id}
++ EVENT_OPPONENTS G_4wd_e_0002/ar_{id}
++ EVENT_OPPONENTS G_4wd_e_0003/ar_{id}
+
+# Arcade Mode Class B, Roster 0001
++ EVENT_OPPONENTS AEBT0001/ar_{id}
+
+# Integration into Simulation mode as a Prize car:
+# Use the prize roster's own name (product.SQLite3 > prizes > prize set)
+# Gsunday_e_0000, Gtt_e_0500, L0B0000, gtmode_complete, etc.
+# Color = The car's color. Leave at -1 for random
+# Weight = Chance to win. Increase the value for higher chance. Leave at 1 for equal chance against other cars
++ EVENT_PRIZES Gsunday_e_0000/{id}
+    Color = -1
+    Weight = 1
+
++ EVENT_PRIZES G_4wd_e_0000/{id}
+    Color = -1
+    Weight = 1
+
+# Integration into Arcade Mode as a player-selectable car:
+# cars [path]/{id} = Where it is in arcade mode
+# After = Optional. Sets where the row goes in the list if not the default placement, which is next to a car with a similar price set in the database.
+# race = Leave blank. For Arcade mode's time trials. The race code (AT010001 is Time trial #1 for example) goes here.
+# selectable = Available in arcade mode: 1 = Yes, 0 = No
+# level = When the car unlocks. 0 - 12, 0 is always unlocked, 12 requires all races won on hard. 
+# race_step = Which difficulties it can appear in as an opponent: 0 = All, 1 and 2 key off the race label (AEBT0001 or AEBT0002 for example)
++ cars CLASS_B/{id}
+    After = CLASS_B/celica_gt_four_95_255
+    race = 
+    selectable = 1
+    level = 0
+    race_step = 0
+
+
+# The model's colors. Add one for each color the model itself has.
+# Name[n] = The color's name
+# RGB[n] = The color chip in the showroom
++ CAR_COLOR {id}
+    Name1 = Super White II
+    RGB1 = 216 216 216
+    Name2 = Medium Grey Metallic
+    RGB2 = 60 60 64
+    Name3 = Super Red II
+    RGB3 = 216 0 0
+    Name4 = Black Mica (Special Color)
+    RGB4 = 0 0 0

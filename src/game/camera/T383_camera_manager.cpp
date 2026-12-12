@@ -665,6 +665,21 @@ OnBoardCamera *CameraManager::pcCustom()
     return views[current].onboard.pcCustom != 0 ? &views[current].onboard : NULL;
 }
 
+/* PC (2026-11-28, user: "Be able to set the HUD style independently from the
+ * TYPE"): the mount of view `view''s camera as the race display takes it
+ * (RaceDisplay::virtual_9; the race modes gave it camera->getMount()): the
+ * onboard camera's with a custom camera in view is that camera's own HUD
+ * style's (OnBoardCamera::pcHudMount, game/app/pc_customcam.h).  Not under
+ * the debug camera: the chase view it puts the player in, as before. */
+int CameraManager::pcHudMount(int view)
+{
+    VariableCameraBase *camera = views[view].camera;
+
+    if (camera == &views[view].onboard && !pc_debugcam_owns(view))
+        return views[view].onboard.pcHudMount();
+    return camera->getMount();
+}
+
 // FUNC 0x00209268 CameraManager::isDrawBackMirror
 int CameraManager::isDrawBackMirror()
 {

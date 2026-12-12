@@ -85,11 +85,15 @@ public:
     u32  activeMask(int car, u16 flags);    /* 0x001F5DB8 */
 
     DynamicsConductor *dc;                  /* 0x00 */
-    /* PC: PC_RACE_CARS_MAX (was 8), races of up to 32 cars (game/race/race_cars.h) */
+    /* PC: PC_RACE_CARS_MAX (was 8), races of up to 32 cars (game/race/race_cars.h;
+     * PC 2026-12-03: 99) */
     s16                timer[PC_RACE_CARS_MAX][PC_RACE_CARS_MAX];   /* 0x04 [i][j] frames, 0..300 */
     u8                 state[PC_RACE_CARS_MAX][PC_RACE_CARS_MAX];   /* 0x84 (PC: 0x804) [i][j] 0..3 */
 };
-EGCS_SIZE(CarPairStates, 0xC04);            /* PC: was 0xC4 (the 32 x 32 tables) */
+/* PC: was 0xC4 (8 x 8 tables); 0xC04 with 32 cars (PC 2026-12-03: by the
+ * tables' size, game/race/race_cars.h, rounded up to the pointer's 4 bytes:
+ * 99 x 99 tables end on an odd byte) */
+EGCS_SIZE(CarPairStates, (4 + 3 * PC_RACE_CARS_MAX * PC_RACE_CARS_MAX + 3) & ~3);
 
 /* vtable _vt$17DynamicsConductor 0x0033CA20 (42 slots), vptr +0xE3A8 (egcs:
  * after all of its data).  typeinfo __tf17DynamicsConductor 0x001ED9B0
@@ -285,6 +289,11 @@ public:
      * The license tests' and the time trial's checks take no fault until
      * then (user: they failed before the player had control). */
     int   pcFaultsBeforeControl(RaceCarState *car);
+    /* PC (2026-11-30, ROADMAP 109, no original; T317): every car's physics
+     * parameters (RaceCarState::params) built again from the car database as
+     * it is now - the live ParamDB editor poked values the cars were built
+     * from (game/app/pc_param_editor.h).  The cars' state stays. */
+    void  pcRespec();
 
     /* ---- T308: the race progress ---- */
     u32   lapTime(RaceCarState *car);       /* 0x001EF8C8 ms since the car's last lap end */

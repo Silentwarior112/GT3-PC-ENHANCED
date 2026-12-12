@@ -176,6 +176,16 @@ EGCS_SIZE(CarDataBase, 0x10);
 
 extern CarDataBase g_002EBD88;              /* 0x002EBD88 the car database */
 
+/* PC (2026-12-05, ROADMAP 121, no original): the missing-record guard.
+ * While it is on, getRecord gives a record of zeros for a part's record
+ * (tables 0x00 .. 0x1D) that is not there, and counts the miss - the game's
+ * readers of those do not look (T481's .cpp has the why).  pc_cardb_guard(1)
+ * starts a new count; pc_cardb_misses: the misses since, and the first
+ * one's table and code.  The car picture maker's (game/app/pc_car_pictures.h),
+ * on its one game thread: nothing else may set up a car meanwhile. */
+void pc_cardb_guard(int on);
+int  pc_cardb_misses(int *table, u64 *code);
+
 
 /* The static destructor / constructor of g_002EBD88 (.dtors entry
  * 0x0028F258, .ctors entry 0x0028F184) are egcs's _GLOBAL_$D$ / _GLOBAL_$I$

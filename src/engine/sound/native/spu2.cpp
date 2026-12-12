@@ -186,22 +186,43 @@ void Spu2::read_ram(uint32_t byteAddr, void *dst, uint32_t size) const
         d[i] = ram[(byteAddr + i) & (RAM_BYTES - 1)];
 }
 
+/* PC (set_glide): `cur' (Q12, what the mixer uses) sent to `target': at once
+ * - the hardware's, and always for a voice that is off, just keyed on or
+ * playing a stream - or in glide_ ticks on a straight line from where it
+ * is. */
+void Spu2::glide_to(const Voice &vc, int32_t target, int32_t &cur, int32_t &step, int &left) const
+{
+    if (glide_ <= 0 || vc.phase == PH_OFF || vc.fresh || vc.source != nullptr || cur == target) {
+        cur = target;
+        step = 0;
+        left = 0;
+        return;
+    }
+    step = (target - cur) / glide_;
+    left = glide_;
+}
+
 void Spu2::set_voice_param(int core, int voice, VoiceParam p, uint16_t value)
 {
     Voice &v = cores_[core & 1].voice[voice & (VOICES_MAX - 1)];
     switch (p) {
     case VP_VOLL:
         v.regVolL = value;
-        if (!(value & 0x8000))          /* sweep mode (bit 15) is not modelled */
+        if (!(value & 0x8000)) {        /* sweep mode (bit 15) is not modelled */
             v.volL = fixed_volume(value);
+            glide_to(v, v.volL * 4096, v.gVolL, v.gStepL, v.gLeftL);
+        }
         break;
     case VP_VOLR:
         v.regVolR = value;
-        if (!(value & 0x8000))
+        if (!(value & 0x8000)) {
             v.volR = fixed_volume(value);
+            glide_to(v, v.volR * 4096, v.gVolR, v.gStepR, v.gLeftR);
+        }
         break;
     case VP_PITCH:
         v.pitch = value;
+        glide_to(v, (int32_t)value * 4096, v.gPitch, v.gStepP, v.gLeftP);
         break;
     case VP_ADSR1:
         v.adsr1 = value;
@@ -224,8 +245,8 @@ uint16_t Spu2::get_voice_param(int core, int voice, VoiceParam p) const
     case VP_ADSR1: return v.adsr1;
     case VP_ADSR2: return v.adsr2;
     case VP_ENVX:  return (uint16_t)v.env;
-    case VP_VOLXL: return (uint16_t)v.volL;
-    case VP_VOLXR: return (uint16_t)v.volR;
+    case VP_VOLXL: return (uint16_t)(v.gVolL >> 12);    /* (PC: the current volume, a glide's too) */
+    case VP_VOLXR: return (uint16_t)(v.gVolR >> 12);
     }
     return 0;
 }
@@ -410,6 +431,13 @@ void Spu2::key_on(int core, int v)
     vc.env = 0;
     vc.envCounter = 0;
     vc.outX = 0;
+    /* PC (set_glide): a key-on's values are its own - whatever was on its
+     * way arrives, and the writes that follow the key-on apply at once */
+    vc.gVolL = vc.volL * 4096;
+    vc.gVolR = vc.volR * 4096;
+    vc.gPitch = (int32_t)vc.pitch * 4096;
+    vc.gLeftL = vc.gLeftR = vc.gLeftP = 0;
+    vc.fresh = true;
 }
 
 void Spu2::key_off(int core, int v)
@@ -564,7 +592,28 @@ int32_t Spu2::voice_tick(int core, int v, int32_t prevOutX)
         return 0;
     }
 
-    int32_t pitch = vc.pitch > 0x3FFF ? 0x3FFF : vc.pitch;
+    /* PC (set_glide): the volumes and the pitch a step on their way (none
+     * without a glide: they are the registers' values) */
+    vc.fresh = false;
+    if (vc.gLeftP > 0) {
+        vc.gPitch += vc.gStepP;
+        if (--vc.gLeftP == 0)
+            vc.gPitch = (int32_t)vc.pitch * 4096;
+    }
+    if (vc.gLeftL > 0) {
+        vc.gVolL += vc.gStepL;
+        if (--vc.gLeftL == 0)
+            vc.gVolL = vc.volL * 4096;
+    }
+    if (vc.gLeftR > 0) {
+        vc.gVolR += vc.gStepR;
+        if (--vc.gLeftR == 0)
+            vc.gVolR = vc.volR * 4096;
+    }
+
+    int32_t pitch = vc.gPitch >> 12;
+    if (pitch > 0x3FFF)
+        pitch = 0x3FFF;
     if (cores_[core].pmon & (1ull << v)) {
         pitch = (pitch * (32768 + prevOutX)) >> 15;
         pitch = pitch < 0 ? 0 : (pitch > 0x3FFF ? 0x3FFF : pitch);
@@ -611,8 +660,8 @@ void Spu2::mix_frame(int32_t &outL, int32_t &outR)
             if (x == 0)
                 continue;
             Voice &vc = core.voice[v];
-            int32_t l = vol15(x, vc.volL);
-            int32_t r = vol15(x, vc.volR);
+            int32_t l = vol15(x, vc.gVolL >> 12);       /* (PC: set_glide; else volL / volR) */
+            int32_t r = vol15(x, vc.gVolR >> 12);
             uint64_t bit = 1ull << v;
             if (core.vmixl & bit)  dryL += l;
             if (core.vmixr & bit)  dryR += r;

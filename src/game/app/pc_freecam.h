@@ -16,7 +16,14 @@
  * back.  The height it swings back to is [Graphics] ChaseAngle's: 0 the
  * camera's own.
  * The orbit is done on the camera's own view matrix, in its own axes (right,
- * up, back from the pivot): no assumption about the world's handedness. */
+ * up, back from the pivot): no assumption about the world's handedness.
+ * That is [Graphics] LookAround=cinematic, the default.  PC (2026-12-10,
+ * user: "Quick should simply be a quicker version of the cinematic
+ * setting"): LookAround=quick (settings::look_quick) - for the orbit and the
+ * look below - the same with its clock run twice as fast: twice the turning
+ * speed, twice the pull back, the easing of two ticks in one.  A held stick
+ * settles where cinematic's does, in half the time; let go, it swings back
+ * in half the time.  The limits and the road's hold as before. */
 #ifndef GAME_APP_PC_FREECAM_H
 #define GAME_APP_PC_FREECAM_H
 

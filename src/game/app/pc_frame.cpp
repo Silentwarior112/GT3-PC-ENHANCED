@@ -45,6 +45,10 @@ static double s_batchFirst;
 static double s_batchStep;
 static int s_batchIdx;
 static double s_curTickTime;
+/* PC (2026-11-28): the frame's real clock (pc_frame_real_clock) and when it
+ * was last taken (pc_frame_ticks). */
+static double s_realClock;
+static double s_realCall;
 /* GT3PC_FRAME_RATE's pacing: the next frame's time. */
 static double s_nextFrame;
 /* The ticks one frame catches up at most (7.5 frames a second): a longer
@@ -203,7 +207,12 @@ void pc_frame_tick_end(void)
 void pc_frame_render_begin(int tick)
 {
     pc_aspect_frame_begin();                    /* the 4:3 picture unless a race view draws */
-    pc_debugcam_frame();                        /* the debug camera's controls, by the real time */
+    /* the debug camera's controls, by the real time.  PC (2026-11-28): by the
+     * frame's clock, not by the time here - drawing begins later by the
+     * ticks' updates on the frames that ran ticks, so the camera moved that
+     * much further on those than the cars' shown time did: a jitter of it
+     * against them at the tick rate (user report) */
+    pc_debugcam_frame(s_realClock);
     g_pcTickFrame = tick;
     frame_monitor::note_frame(tick, s_interpolating);
     if (s_iterStart > 0.0)                      /* the ticks' time (the pads, the updates, the sound) */
@@ -227,6 +236,22 @@ void pc_frame_render_begin(int tick)
 f32 pc_frame_lag(void)
 {
     return s_frameLag;
+}
+
+/* PC (2026-11-28): pc_frame.h */
+double pc_frame_real_clock(void)
+{
+    return s_realClock;
+}
+
+double pc_frame_tick_time(void)
+{
+    return s_curTickTime;
+}
+
+double pc_frame_tick_step(void)
+{
+    return s_batchStep > 0.0 ? s_batchStep : sched::vblank_period();
 }
 
 /* The frame's end work (pc_frame_at_end). */
@@ -353,8 +378,26 @@ static int replay_ticks(double clock, double speed)
     return whole > PC_REPLAY_MAX_TICKS ? PC_REPLAY_MAX_TICKS : whole;
 }
 
+/* PC (2026-11-28): the frame's real clock (pc_frame.h), by the rule of the
+ * frame clock below: the last Present's return when the frames run free or
+ * Present paces them, else now.  Taken on every path - the tick step's pause
+ * too, where the frame clock stands still and the debug camera flies on. */
+static void real_clock_take(void)
+{
+    const double now = sched::now_seconds();
+    double c = now;
+    if (s_interpolating || present_paced()) {
+        const double q = pacing::last_present_time();
+        if (q > s_realCall && q <= now)
+            c = q;
+    }
+    s_realCall = now;
+    s_realClock = c;
+}
+
 int pc_frame_ticks(void)
 {
+    real_clock_take();
     if (frame_step::paused()) {
         double t = 0.0;
         s_speedOn = 0;                          /* (the tick step's own ticks, at the last tick) */

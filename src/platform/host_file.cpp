@@ -1,5 +1,7 @@
 /* host_file.cpp - "host:" files of GT3 PC (host_file.h). */
 #include "platform/host_file.h"
+#include "platform/car_addon_files.h"           /* PC (2026-12-04): the add-on cars' model files */
+#include "platform/wheel_addon_files.h"         /* PC (2026-12-11): the wheel add-ons' model files */
 #include "platform/disc_image.h"                /* PC (2026-11-14): a disc image's volume under the data folder */
 #include "platform/log.h"
 #include "platform/paths.h"
@@ -185,9 +187,113 @@ void mod_scan(int mod, const std::wstring &folder, const std::string &rel, int d
 
 void mods_load()
 {
+    /* PC (2026-12-04, ROADMAP 120): the add-on cars' model files
+     * (platform/car_addon_files.h: car_addons\<folder>\day, eve, night, menu;
+     * PC 2026-12-06: and its wheel files, wheel_race, wheel_menu),
+     * each at its path of the data folder - opened and listed
+     * (host_file_toc: the game's list of car models is the volume's
+     * cars/day folder) as the mod folders' files are.  First: an add-on's
+     * own model is the one read for its car. */
     /* PC (2026-11-14): the engine's own file (gt3pc_engine.ini; gt3pc.ini
      * until its launcher has moved them: paths.h) */
     const std::wstring ini = widen(paths::engine_ini_path());
+    uint32_t addonFiles = 0, standIns = 0, soundFiles = 0, soundStandIns = 0;
+    for (const car_addon_files::Folder &a : car_addon_files::folders(ini)) {
+        /* PC (2026-12-06, ROADMAP 122): nor one that adds the car of a
+         * folder before it (car_addon_files.h Folder::sameAs; the log line
+         * is platform/car_addons.cpp's) */
+        if (!a.on || !a.sameAs.empty())
+            continue;
+        /* (a model without its day or menu file: the add-on is left out,
+         * platform/car_addons.cpp says so in the log; without its eve or
+         * night file: its day file there too.  PC 2026-12-06: "{id}" in a
+         * file's name is the folder's id) */
+        std::vector<car_addon_files::Model> models = car_addon_files::models(a.path, a.id);
+        if (!car_addon_files::complete(&models))
+            continue;
+        for (const car_addon_files::Model &f : models) {
+            const std::string key = lower(f.rel);
+            if (g_modFiles.count(key) != 0) {
+                if (f.standIn)
+                    continue;               /* (no file of its own: nothing to name) */
+                std::string shown;
+                if (!narrow(a.name, &shown))
+                    shown = "a folder named outside the ANSI code page";
+                pclog::write("car add-ons: %s: %s is another add-on's file too: this one is left out", shown.c_str(),
+                             f.rel.c_str());
+                continue;
+            }
+            ModFile m;
+            m.full = f.full;
+            m.rel = f.rel;
+            m.size = f.size;
+            m.mod = -1;
+            g_modFiles.emplace(key, std::move(m));
+            addonFiles++;
+            standIns += f.standIn ? 1 : 0;
+        }
+        /* PC (2026-12-07, ROADMAP 127): its own engine sound - its files
+         * (sound\engine, sound\normal0 .. turbo3\{id}) as the data folder's
+         * of its number (car_addon_files.h Folder::sound; its ENGINE rows'
+         * SoundNum: platform/car_addons.cpp, which logs them) */
+        std::vector<car_addon_files::Sound> sounds;
+        if (a.sound == 0 || !car_addon_files::sounds(a.path, a.id, a.sound, &sounds))
+            continue;
+        for (const car_addon_files::Sound &s : sounds) {
+            const std::string key = lower(s.rel);
+            if (g_modFiles.count(key) != 0)
+                continue;                   /* (a mod folder's file of that name: none, the numbers are past the discs') */
+            ModFile m;
+            m.full = s.full;
+            m.rel = s.rel;
+            m.size = s.size;
+            m.mod = -1;
+            g_modFiles.emplace(key, std::move(m));
+            soundFiles++;
+            soundStandIns += s.from >= 0 ? 1 : 0;
+        }
+    }
+    if (standIns != 0)
+        pclog::write("car add-ons: %u model files listed with the data folder's (%u of them a day file where the "
+                     "evening's or the night's is missing)",
+                     addonFiles, standIns);
+    else if (addonFiles != 0)
+        pclog::write("car add-ons: %u model files listed with the data folder's", addonFiles);
+    if (soundStandIns != 0)
+        pclog::write("car add-ons: %u sound files listed with the data folder's (%u of them another muffler's "
+                     "exhaust file where its own is missing)",
+                     soundFiles, soundStandIns);
+    else if (soundFiles != 0)
+        pclog::write("car add-ons: %u sound files listed with the data folder's", soundFiles);
+    addonFiles += soundFiles;
+    /* PC (2026-12-11, ROADMAP 153): the wheel add-ons' model files
+     * (platform/wheel_addon_files.h: wheel_addons\wheel\<folder>\wheel_race,
+     * wheel_menu\{id}) as wheel\<id>, menu\wheel\<id> - a wheel without
+     * both is left out (platform/wheel_addons.cpp says so) */
+    {
+        uint32_t wheelFiles = 0;
+        for (const wheel_addon_files::Folder &w : wheel_addon_files::folders(ini)) {
+            if (!wheel_addon_files::in_game(w))
+                continue;
+            for (int k = 0; k < wheel_addon_files::kModelKinds; k++) {
+                const std::string rel = std::string(wheel_addon_files::kModelFolders[k].data) + "\\" + w.id;
+                const std::string key = lower(rel);
+                if (g_modFiles.count(key) != 0)
+                    continue;               /* (an add-on car's file of that name: none, "wheel_" is no car's) */
+                ModFile m;
+                m.full = w.models[k];
+                m.rel = rel;
+                m.size = w.modelSize[k];
+                m.mod = -1;
+                g_modFiles.emplace(key, std::move(m));
+                wheelFiles++;
+            }
+        }
+        if (wheelFiles != 0)
+            pclog::write("wheel add-ons: %u model files listed with the data folder's", wheelFiles);
+        addonFiles += wheelFiles;
+    }
+
     const int count = (int)GetPrivateProfileIntW(L"Mods", L"Count", 0, ini.c_str());
     for (int i = 1; i <= count && i <= 256; i++) {
         wchar_t key[32], on[16] = L"", folder[1024] = L"";
@@ -216,7 +322,7 @@ void mods_load()
     }
     if (!g_modFolders.empty())
         pclog::write("mods: %u folders on, %u files in all", (unsigned)g_modFolders.size(),
-                     (unsigned)g_modFiles.size());
+                     (unsigned)g_modFiles.size() - addonFiles);
 }
 
 bool ends_with_gz(const std::string &s)

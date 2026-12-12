@@ -59,6 +59,9 @@ void render_thread_lock(void);              /* 0x00101950 */
 /* The object to draw from the next frame on; NULL signals the render
  * semaphore, anything else polls it. */
 void render_set_object(GameObject *obj);    /* 0x00101978 */
+/* PC (2026-11-30, ROADMAP 113): its body without the co-op compositor's
+ * routing (game/app/pc_coop_menus.cpp) */
+void pc_render_set_object_raw(GameObject *obj);
 GameObject *render_get_object(void);        /* 0x001019B0 the object being drawn */
 
 

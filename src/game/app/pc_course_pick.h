@@ -9,7 +9,8 @@
  * start (pc_course_pick_init, game_init).  A file needs nothing else.
  *
  * The forcer: race_organization_create (T123) puts every race entered (not
- * a RaceReplayInformation or a RaceArcadeDemoInformation) on the forced
+ * a RaceReplayInformation or a RaceArcadeDemoInformation - but the GT mode's
+ * preview of a race, PC 2026-11-30: pc_race_preview below) on the forced
  * course.  A course of the database (paramDB COURSE, table 0x22) becomes the
  * race's.  A file it does not have is only read in place of the race's own
  * course's (course_read_file_of): the race keeps its own name, kind and tyres,
@@ -92,6 +93,22 @@ void pc_course_pick_init(void);
 /* The forcer on info's race (its race selected): 1 when it is on the
  * forced course now. */
 int pc_course_force(RaceInformation *info);
+
+/* PC (2026-11-30, user: "Previews ignore force car count and force track ...
+ * I have cars set to 12 and forced track set to route11 in previewing this
+ * British GT Cup race, but they are ignored"): the GT mode's race preview
+ * (the event page's "go_preview": run_menu_demo_race, T000) runs its event as
+ * a demo through the attract mode's RaceArcadeDemoInformation, which the
+ * forcer and [Game] RaceCars leave alone (a demo is the disc's).  The preview
+ * is the race the page offers, so it shows it as entering it gives it: on the
+ * forced course (pc_course_force) and with the cars of pc_race_cars
+ * (race_organization_create, T123).  run_menu_demo_race names its
+ * information here before it makes the organization, and NULL after; the
+ * attract mode's demos name none and stay as they were.  Its laps and time
+ * are none anyway (DynamicsConductor::attach), and the randomizer draws no
+ * course for it (a draw is an entered race's). */
+void pc_race_preview(RaceInformation *info);
+int  pc_race_is_preview(const RaceInformation *info);
 
 /* A GT mode career race (its race selected): the forcer's course, else the
  * randomizer's draw. */

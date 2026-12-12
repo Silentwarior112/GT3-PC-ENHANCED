@@ -8,6 +8,7 @@
 #include <windowsx.h>
 
 #include <algorithm>
+#include <unordered_map>
 #include <vector>
 
 namespace panel {
@@ -29,6 +30,9 @@ struct Panel {
     int line = 1;           /* a step (px) */
     UINT dpi = 96;          /* of height, pos and line */
     std::vector<Item> items;
+    /* PC (2026-11-29): what place last asked for each child (a combo box's
+     * height is its list's: its window never has it) */
+    std::unordered_map<HWND, Item> asked;
 };
 
 Panel *state(HWND p)
@@ -241,7 +245,33 @@ void place(HWND p, HWND child, int x, int y, int w, int h)
     if (s == nullptr)
         return;
     s->items.push_back(Item{child, x, y, w, h});
-    SetWindowPos(child, nullptr, x, y - s->pos, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+    /* PC (2026-11-29, user: "UI issue in launcher" - the Controls tab's
+     * Hotkeys head read "ntroller / device"): a child that moves or changes
+     * size is drawn again whole, it and what it holds, and none of its old
+     * pixels go along to the new place (SWP_NOCOPYBITS); one that stays is
+     * left alone.  SetWindowPos alone carries a moved window's pixels along
+     * and draws again only what it could not carry.  That was wrong here
+     * twice.  A label's background is the art at its own place (the brush of
+     * WM_CTLCOLORSTATIC, its origin the label's): carried along, a label -
+     * and every label of a panel that moved, as the Controls tab's list does
+     * by the heads' height between Calibration and the other two - kept the
+     * art of where it had stood.  And a layout moves its children one after
+     * the other: after Mapping -> Hotkeys the first 19 px of "Controller /
+     * device" were bare art, no text - as wide as the Keyboard head's new
+     * place lay over that head's old one while it was moved (measured: the
+     * window's pixels as painted against the same window drawn again). */
+    const int top = y - s->pos;
+    RECT r;
+    GetWindowRect(child, &r);
+    MapWindowPoints(nullptr, p, (POINT *)&r, 2);
+    const auto was = s->asked.find(child);
+    const bool same = was != s->asked.end() && was->second.x == x && was->second.y == y && was->second.w == w &&
+                      was->second.h == h && r.left == x && r.top == top && r.right - r.left == w;
+    s->asked[child] = Item{child, x, y, w, h};
+    if (same)
+        return;
+    SetWindowPos(child, nullptr, x, top, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS);
+    RedrawWindow(child, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
 }
 
 void scroll_to(HWND p, int pos)

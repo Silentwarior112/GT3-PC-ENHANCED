@@ -123,4 +123,9 @@ PrizeCheck prize_check_achieve_half(s8 reason);                       /* 0x00214
 PrizeCheck prize_check_achieve_3_quarters(s8 reason);                 /* 0x00214C40 */
 PrizeCheck prize_check_achieve_complete(s8 reason);                   /* 0x00214CC8 */
 
+/* PC (2026-12-07, ROADMAP 129, no original): 1 if prize set `set' is given
+ * once (flagged won, PrizeCarList's while not won), 0 if at every win of the
+ * race it is named after (T419.cpp). */
+int pc_prize_set_once(const char *set);
+
 #endif /* GAME_T419_PRIZE_CARS_H */

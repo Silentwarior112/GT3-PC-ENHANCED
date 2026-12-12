@@ -19,6 +19,8 @@
 #include "game/menu/race_menu/T111_shortmenu_control.h"    /* (seen, not used: ShortmenuControl, SmartIndexT<int>) */
 #include "game/menu/framework/T261_menu_draw_state.h"      /* g_00352750 / g_0035274C */
 #include "game/app/pc_aspect.h"                 /* PC: pc_aspect_menu_view */
+#include "game/app/pc_coop.h"                   /* PC (2026-12-01, ROADMAP 113 phase 4): pc_coop_player */
+#include "game/race/modes/race_coop.h"          /* PC (phase 4): race_coop_menu_view */
 
 namespace gt2k_menu {
 
@@ -53,7 +55,10 @@ void ShortmenuRender::end()
 // FUNC 0x0012C9F8 gt2k_menu::ShortmenuRender::update
 void ShortmenuRender::update()
 {
-    if (race != NULL && raceActive != 0)
+    /* PC (2026-12-01, ROADMAP 113 phase 4): a co-op race's stage shows the
+     * race behind both players' menus - player 1's runs it, player 2's only
+     * draws it (game/app/pc_coop_race.h) */
+    if (race != NULL && raceActive != 0 && pc_coop_player() == 0)
         race->update();
     root.virtual_1();
 }
@@ -69,6 +74,7 @@ void ShortmenuRender::render(GSBuffer &buf)
     g_0035274C = 0;
     if (race != NULL) {
         pc_aspect_menu_view(1);             /* PC: a 4:3 menu over the race (game/app/pc_aspect.h) */
+        race_coop_menu_view(race, pc_coop_player());    /* PC (phase 4): a co-op race: the player's own view */
         race->drawView(&buf);
         pc_aspect_menu_view(0);
     }

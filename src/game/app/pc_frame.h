@@ -12,7 +12,9 @@
  * replays' mechanism), the camera's view and projection blended between
  * the last two ticks (pc_view_interpolate), the HUD's values (needles,
  * bars, times, fades) blended too (pc_tween) and the models' animation
- * tracks and palettes posed at the shown time (pc_anim_*, T131).  Smoke and
+ * tracks and palettes posed at the shown time (pc_anim_*, T131).  PC
+ * (2026-11-28): the course's loose objects (the cones, T167) between their
+ * last two poses too (pc_gadget_pose).  Smoke and
  * sparks move at 60 Hz.  On a 60 Hz display with vsync on and no frame cap
  * nothing changes: one frame per tick, no lag (with neither, the frames run
  * uncapped there too).  The frames between ticks
@@ -60,6 +62,20 @@ void pc_view_interpolate(const void *key, u32 shot);
 /* The frame's lag (what pc_frame_render_begin set g_pcViewLag to): each race
  * view starts from it (a cut in the one before set g_pcViewLag to 0). */
 f32 pc_frame_lag(void);
+/* PC (2026-11-28; user: the debug camera's picture and sound jitter at the
+ * tick rate): the times of what moves by the real time beside the race (the
+ * debug camera, game/app/pc_debugcam.h), in sched::now_seconds.
+ * pc_frame_real_clock: the frame's clock as pc_frame_ticks took it before the
+ * frame's ticks ran - the last Present's return while the frames run free or
+ * are paced by Present, else the time then: what the cars' shown time counts
+ * from too (the time drawing begins is later by the ticks' updates on the
+ * frames that have ticks, and by nothing on the others).
+ * pc_frame_tick_time: the vblank time of the tick running (its sound block's
+ * time); pc_frame_tick_step: the real seconds from a tick to the next (a
+ * vblank; a replay at another speed, that much longer or shorter). */
+double pc_frame_real_clock(void);
+double pc_frame_tick_time(void);
+double pc_frame_tick_step(void);
 
 /* Animations stepped once a tick (a model's tracks, T452; a car's lamp
  * blinks): drawn between the ticks at the shown time, dt x g_pcViewLag

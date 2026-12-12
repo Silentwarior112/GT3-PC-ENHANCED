@@ -21,6 +21,7 @@
 #include <stddef.h>
 #include "game/car/model/T245_car_render.h"
 #include "game/app/pc_aspect.h"                 /* PC: the dynamic aspect (car_render_aspect) */
+#include "game/app/pc_car_pictures.h"           /* PC (2026-12-05): the car picture maker's measuring picture */
 #include "engine/pgl/G001_flare.h"                /* gfx_* / pgl_* / vu0_* / gs_* and their PGL_* constants,
                                                Tex1Image */
 #include "engine/media/G002_mpeg_frameq.h"          /* atan2f */
@@ -188,7 +189,9 @@ void CarRender::drawModel(CarModel *model, MenuTireModel *tires, int mirror, int
         pgl_set_normal_matrix(m);
         pgl_pop_matrix();
         gfx_front_face(PGL_FRONT_CW);
-    } else {
+    } else if (!pc_car_pictures_no_shadow()) {  /* PC (2026-12-05, ROADMAP 121): not in the car picture
+                                                   maker's measuring picture - the car alone, its
+                                                   outline (game/app/pc_car_pictures.h) */
         model->F_0021F328();
     }
     /* spec->car read for every call, as in hiddenWheel */
@@ -206,16 +209,20 @@ void CarRender::drawModel(CarModel *model, MenuTireModel *tires, int mirror, int
     if (tires != NULL) {
         int hidden = -1;
         MenuTireModel *tire = tires;
+        /* PC (2026-12-05, ROADMAP 121): the car picture maker's steering (the
+         * dealers' pictures show the front wheels turned); 0 for every other
+         * car, as the original passes (game/app/pc_car_pictures.h) */
+        const f32 steerIn = pc_car_pictures_steer();
         for (int wheel = 0; wheel < 4; wheel++, tire++) {
             if (mirror == 0 && hidden == wheel)
                 continue;
             pgl_push_matrix();
-            f32 wx = spec->car.wheelLateralPos(wheel, 0.0f, 0.0f);
-            f32 wy = spec->car.wheelHeight(wheel, 0.0f, 0.0f);
-            f32 wz = spec->car.wheelAxleX(wheel, 0.0f, 0.0f);
+            f32 wx = spec->car.wheelLateralPos(wheel, steerIn, 0.0f);
+            f32 wy = spec->car.wheelHeight(wheel, steerIn, 0.0f);
+            f32 wz = spec->car.wheelAxleX(wheel, steerIn, 0.0f);
             pgl_translate(wx, wy, wz);
-            f32 steer = spec->car.wheelSteerAngle(wheel, 0.0f, 0.0f) * 57.29578f;
-            f32 camber = spec->car.wheelCamber(wheel, 0.0f, 0.0f) * 57.29578f;
+            f32 steer = spec->car.wheelSteerAngle(wheel, steerIn, 0.0f) * 57.29578f;
+            f32 camber = spec->car.wheelCamber(wheel, steerIn, 0.0f) * 57.29578f;
             tire->draw(steer, camber, 0.0f, withTire, 1);
             pgl_pop_matrix();
         }

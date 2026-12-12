@@ -29,7 +29,8 @@ constexpr const wchar_t *kPartSuffix = L".part";     /* data.part while unpackin
 constexpr const wchar_t *kOldSuffix = L".old";       /* the replaced data folder, until deleted */
 
 /* The Gran Turismo 3 engine releases known by name, by their boot file;
- * any other disc with CORE.GT3 is installed too (release_name). */
+ * any other disc with CORE.GT3 - or, PC (2026-12-03), with a volume of
+ * retail GT3's version (check_disc) - is installed too (release_name). */
 struct Release {
     const char *boot;
     const wchar_t *name;
@@ -42,6 +43,11 @@ constexpr Release kReleases[] = {
     {"SCPS_150.10", L"Gran Turismo Concept 2001 Tokyo (Japan, SCPS-15010)"},
     {"SCES_508.58", L"Gran Turismo Concept 2002 Tokyo-Geneva (Europe, SCES-50858)"},
     {"SCPS_560.05", L"Gran Turismo Concept 2002 Tokyo-Seoul (Korea, SCPS-56005)"},
+    /* PC (2026-12-03): discs without CORE.GT3 (their boot file is the game) */
+    {"PAPX_905.08", L"Gran Turismo Lupo GTI Vol. 1 (PAPX-90508)"},
+    {"PAPX_905.09", L"Gran Turismo Lupo GTI Vol. 2 (PAPX-90509)"},
+    {"SCED_513.52", L"Gran Turismo Nissan Micra Edition (Europe, SCED-51352)"},
+    {"PCPX_966.09", L"Gran Turismo 3 A-Spec Tentou Shiyuu Disc Vol. 2 (Japan, PCPX-96609)"},
 };
 /* What an earlier launcher installed (the only disc it took). */
 constexpr const wchar_t *kEarlierRelease = L"Gran Turismo 3 A-Spec (USA, SCUS-97102)";
@@ -166,13 +172,19 @@ std::string find_string(const std::vector<uint8_t> &body, const char *prefix, co
 
 /* The facts of a CORE.GT3 (its bytes: two load-source bytes, the u32
  * unpacked size, raw deflate data; tools/gt3/gt3pack.py); the language by
- * the boot file alone when it cannot be unpacked. */
+ * the boot file alone when it cannot be unpacked.  PC (2026-12-03): or of a
+ * boot file that is the game itself (a disc without CORE.GT3, check_disc):
+ * an ELF, searched as it is. */
 CoreFacts core_facts(const std::vector<uint8_t> &core, const std::string &boot)
 {
     CoreFacts f;
     std::vector<uint8_t> body;
     std::wstring err;
-    if (core.size() > 6) {
+    if (core.size() > 4 && memcmp(core.data(), "\x7f" "ELF", 4) == 0) {
+        f.database = find_string(core, "database/paramdb", ".db");
+        f.strings = find_string(core, "database/paramstr", ".db");
+        f.unistrings = find_string(core, "database/paramunistr", ".db");
+    } else if (core.size() > 6) {
         uint32_t raw = 0;
         memcpy(&raw, core.data() + 2, 4);
         if (inflate::inflate_raw(core.data() + 6, core.size() - 6, raw, &body, &err)) {
@@ -780,6 +792,78 @@ bool volume_ok(const iso9660::Image &image, const iso9660::Entry &v)
            rofs_header_ok(hdr, v.size);
 }
 
+/* PC (2026-12-03, user request: "If CORE.GT3 is not found, it should check
+ * the .VOL file to see if it's the same version as retail GT3's").  Word 1
+ * of retail GT3.VOL's RoFS header, the volume format's version: every GT3
+ * and GT Concept disc's, and the manufacturer and early demos' (Lupo GTI,
+ * Nissan Micra, a 2001 internal build, Tentou Shiyuu Disc Vol. 2). */
+constexpr uint32_t kRetailRofsVersion = 0x00020002;
+
+/* The bytes are Gran Turismo 3's car database: a GTAR index of GTDT tables
+ * (platform/param_db.cpp parse_gtar; the PAL disc's magic "GTAr"). */
+bool gt3_car_database(const std::vector<uint8_t> &d)
+{
+    if (d.size() < 16 || (memcmp(d.data(), "GTAR", 4) != 0 && memcmp(d.data(), "GTAr", 4) != 0))
+        return false;
+    uint32_t n, indexSize, mask;
+    memcpy(&n, &d[4], 4);
+    memcpy(&indexSize, &d[8], 4);
+    memcpy(&mask, &d[12], 4);
+    if (n == 0 || n > 256 || 16 + 4ull * (n + 1) > d.size())
+        return false;
+    for (uint32_t t = 0; t < n; t++) {
+        uint32_t off;
+        memcpy(&off, &d[16 + 4 * t], 4);
+        const uint64_t at = (uint64_t)indexSize + (off & ~mask);
+        if (at + 16 > d.size() || memcmp(&d[(size_t)at], "GTDT", 4) != 0)
+            return false;
+    }
+    return true;
+}
+
+/* Is the volume `v` of the image the version of retail GT3's GT3.VOL?  Its
+ * RoFS header has retail's format version (kRetailRofsVersion), its table of
+ * contents lists, and it holds Gran Turismo 3's car database,
+ * database/paramdb.db (GT4's GT4.VOL has the same RoFS version, but its cars
+ * in specdb\).  Empty when it is, else why not (for the user). */
+std::wstring not_retail_volume(const iso9660::Image &image, const iso9660::Entry &v)
+{
+    uint8_t hdr[0x40];
+    std::wstring err;
+    if (v.is_directory || v.size < sizeof(hdr) || !image.read(v, 0, hdr, sizeof(hdr), &err) ||
+        !rofs_header_ok(hdr, v.size))
+        return tr(L"it is not a RoFS volume");
+    uint32_t version;
+    memcpy(&version, hdr + 4, 4);
+    if (version != kRetailRofsVersion)
+        return trf(L"its RoFS version is %08X, retail's %08X", (unsigned)version, (unsigned)kRetailRofsVersion);
+    volume::Reader read = [&image, &v](uint64_t offset, void *buf, uint32_t size) {
+        std::wstring e;
+        return image.read(v, offset, buf, size, &e);
+    };
+    /* (a table of contents the reader refuses: another game's layout - GT4's
+     * - as much as a damaged one; without CORE.GT3 they cannot be told apart) */
+    std::vector<volume::File> files;
+    if (!volume::list_files(read, v.size, &files, &err))
+        return tr(L"its table of contents is not in GT3.VOL's format");
+    std::vector<uint8_t> db;
+    for (const volume::File &f : files) {
+        if (!same_text(f.path, "database/paramdb.db") || f.stored == 0 || f.stored > (64u << 20))
+            continue;
+        std::vector<uint8_t> stored(f.stored);
+        if (read((uint64_t)f.lsn * volume::kSectorSize, stored.data(), f.stored)) {
+            if (!f.packed)
+                db.swap(stored);
+            else if (!inflate::gunzip(stored.data(), stored.size(), &db, &err))
+                db.clear();
+        }
+        break;
+    }
+    if (!gt3_car_database(db))
+        return tr(L"it has no Gran Turismo 3 car database (database/paramdb.db)");
+    return std::wstring();
+}
+
 /* The file `path` into `out`; false if missing or larger than `max`. */
 bool read_small_file(const std::wstring &path, size_t max, std::vector<uint8_t> *out)
 {
@@ -871,6 +955,87 @@ std::wstring migrate_earlier_install(const std::wstring &folder)
     return trf(L"The game files in data were moved to %s (a data folder per version).", target.c_str());
 }
 
+namespace {
+
+/* PC (2026-12-03): a disc without CORE.GT3 (check_disc) - a manufacturer
+ * demo, an early demo: its boot file is the game itself - is a Gran Turismo 3
+ * engine disc when its volume is the version of retail GT3's
+ * (not_retail_volume): GT3.VOL, else another *.VOL, at the root, else in a
+ * folder of the root.  It is extracted as data only; DiscInfo::core is then
+ * its boot file (the program the car database's names are read from). */
+bool check_volume_disc(const iso9660::Image &image, const std::vector<iso9660::Entry> &root, DiscInfo *info,
+                       std::wstring *message, bool *wrong_disc)
+{
+    std::wstring err, why, whyName;
+    auto is_vol = [](const iso9660::Entry &e) {
+        return !e.is_directory && e.name.size() > 4 && same_text(e.name.substr(e.name.size() - 4), ".VOL");
+    };
+    /* the candidates, GT3.VOL first in each place: the root's, then each folder's */
+    std::vector<std::pair<std::string, iso9660::Entry>> candidates;
+    auto add = [&](const std::string &folder, const std::vector<iso9660::Entry> &entries) {
+        for (int pass = 0; pass < 2; pass++)
+            for (const iso9660::Entry &e : entries)
+                if (is_vol(e) && same_text(e.name, "GT3.VOL") == (pass == 0))
+                    candidates.push_back({folder, e});
+    };
+    add(std::string(), root);
+    for (const iso9660::Entry &d : root) {
+        std::vector<iso9660::Entry> entries;
+        if (d.is_directory && image.list(d, &entries, &err))
+            add(d.name, entries);
+    }
+    bool found = false;
+    for (const auto &c : candidates) {
+        if (!image.inside_image(c.second)) {
+            *message = trf(L"The disc image is incomplete: it ends before %s does. Make a new image of the disc.",
+                           util::widen(c.second.name).c_str());
+            return false;
+        }
+        const std::wstring w = not_retail_volume(image, c.second);
+        if (w.empty()) {
+            info->folder = c.first;
+            info->volume = c.second;
+            found = true;
+            break;
+        }
+        if (why.empty()) {
+            why = w;
+            whyName = util::widen(c.first.empty() ? c.second.name : c.first + "\\" + c.second.name);
+        }
+    }
+    if (!found) {
+        *wrong_disc = true;
+        *message = why.empty()
+                       ? std::wstring(tr(L"This disc image is not a Gran Turismo 3 engine disc: it has no CORE.GT3 "
+                                         L"(the engine's main program) and no game volume (GT3.VOL)."))
+                       : trf(L"This disc image is not a Gran Turismo 3 engine disc: it has no CORE.GT3 (the "
+                             L"engine's main program), and its %s is not the version of retail Gran Turismo 3's "
+                             L"GT3.VOL: %s.",
+                             whyName.c_str(), why.c_str());
+        return false;
+    }
+    info->volume_only = true;
+    info->boot.clear();
+    iso9660::Entry cnf_entry;
+    std::string cnf, boot2;
+    if (image.find("SYSTEM.CNF", &cnf_entry, &err) && image.read_all(cnf_entry, &cnf, &err) &&
+        cnf_value(cnf, "BOOT2", &boot2))
+        info->boot = boot_file(boot2);
+    /* the program: the boot file, when the volume is the root's (else the
+     * boot file is the disc's menu: the game is named by its folder) */
+    info->core = iso9660::Entry();
+    if (info->folder.empty() && !info->boot.empty() &&
+        !(image.find(info->boot, &info->core, &err) && !info->core.is_directory))
+        info->core = iso9660::Entry();
+    info->release = release_name(info->boot, info->folder, image.volume_id());
+    info->version = Version::data_only;
+    info->data = data_folder_of(info->version, info->folder.empty() ? info->boot : std::string(), info->folder,
+                                image.volume_id());
+    return true;
+}
+
+} // namespace
+
 bool check_disc(const iso9660::Image &image, DiscInfo *info, std::wstring *message, bool *wrong_disc)
 {
     *wrong_disc = false;
@@ -879,6 +1044,7 @@ bool check_disc(const iso9660::Image &image, DiscInfo *info, std::wstring *messa
     /* CORE.GT3, the engine's main program: at the root, else in a folder of
      * the root (a demo disc's game) */
     info->folder.clear();
+    info->volume_only = false;
     bool found = image.find("CORE.GT3", &info->core, &err) && !info->core.is_directory;
     if (!found) {
         std::vector<iso9660::Entry> root;
@@ -892,12 +1058,9 @@ bool check_disc(const iso9660::Image &image, DiscInfo *info, std::wstring *messa
                 found = true;
                 break;
             }
-    }
-    if (!found) {
-        *wrong_disc = true;
-        *message = tr(L"This disc image is not a Gran Turismo 3 engine disc: it has no CORE.GT3 (the engine's main "
-                      L"program).");
-        return false;
+        /* PC (2026-12-03): none - known by its volume, else not one */
+        if (!found)
+            return check_volume_disc(image, root, info, message, wrong_disc);
     }
 
     /* SYSTEM.CNF's boot file names a known release (on a demo disc, the
@@ -964,10 +1127,11 @@ Result install_from_iso(const std::wstring &iso_path, const std::wstring &folder
     bool wrong_disc = false;
     if (!check_disc(image, &disc, message, &wrong_disc))
         return wrong_disc ? Result::wrong_disc : Result::failed;
-    /* what its code reads (the databases) and its language */
+    /* what its code reads (the databases) and its language (PC 2026-12-03:
+     * a disc without CORE.GT3: its boot file's, check_disc) */
     std::string core;
     std::vector<uint8_t> coreBytes;
-    if (image.read_all(disc.core, &core, &err))
+    if (!disc.core.name.empty() && image.read_all(disc.core, &core, &err))
         coreBytes.assign(core.begin(), core.end());
     const CoreFacts facts = core_facts(coreBytes, disc.folder.empty() ? disc.boot : std::string());
     listener.phase(disc.version == Version::data_only ? trf(L"Extracting %s...", disc.release.c_str())
@@ -1057,7 +1221,9 @@ Result prepare_disc(const std::wstring &iso_path, const std::wstring &folder_in,
      * (T108 mcGetNamePrefix); its folder is named by its own. */
     Version version = disc.version;
     std::string versionBoot = disc.boot;
-    if (version == Version::data_only && disc.folder.empty()) {
+    /* (PC 2026-12-03: a disc known by its volume alone - no CORE.GT3 - is
+     * data only, whatever its boot file) */
+    if (version == Version::data_only && disc.folder.empty() && !disc.volume_only) {
         static const char *const kBoots[kVersions] = {"SCUS_971.02", "SCES_502.94", "SCPS_150.09"};
         for (int v = 0; v < kVersions; v++)
             if (disc.boot.size() == strlen(kBoots[v]) && _stricmp(disc.boot.c_str() + 4, kBoots[v] + 4) == 0) {

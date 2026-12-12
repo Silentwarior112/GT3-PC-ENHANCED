@@ -119,6 +119,16 @@ struct PadState {
     SDL_JoystickID id;
     std::string name;
     PadSource src;
+    /* PC (2026-11-29; user: "Steam Controller support"): its buttons that
+     * are touch sensors, not buttons (a bit each, as src.buttons).  SDL
+     * gives a Steam controller's capacitive sensors as buttons - misc3 /
+     * misc4 a thumb on the left / right stick (the 2026 Steam Controller,
+     * the Steam Deck, the HORIPAD for Steam), misc5 / misc6 a hand on the
+     * left / right grip (the 2026 one) - down whenever the pad is held: the
+     * capture does not take them (capture_poll: a thumb laid on a stick to
+     * move it would be bound before the stick moved).  They read as ever,
+     * and a binding written by hand (`button:misc3') works. */
+    uint32_t touch;
 };
 /* Any joystick, raw. */
 struct JoyState {
@@ -172,7 +182,9 @@ bool load_sdl()
          * no SDL function called without it */
         HMODULE dll = LoadLibraryExW(L"SDL3.dll", nullptr, LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
         const int v = dll != nullptr ? SDL_GetVersion() : 0;
-        g_sdl = dll != nullptr && SDL_VERSIONNUM_MAJOR(v) == 3 && SDL_VERSIONNUM_MINOR(v) >= SDL_MINOR_VERSION ? 1 : -1;
+        /* (PC 2026-11-29: 3.2 or later, what the code needs - as the game's gamepad::init; it was the
+         * build's own minor version, and the build moved to 3.4 for the 2026 Steam Controller) */
+        g_sdl = dll != nullptr && SDL_VERSIONNUM_MAJOR(v) == 3 && SDL_VERSIONNUM_MINOR(v) >= 2 ? 1 : -1;
     }
     return g_sdl > 0;
 }
@@ -333,6 +345,9 @@ void sdl_main()
                         p.src.buttons |= 1u << b;
                 for (int a = 0; a < kPadAxes; a++)
                     p.src.axes[a] = SDL_GetGamepadAxis(o.pad, (SDL_GamepadAxis)a);
+                if (SDL_GetGamepadType(o.pad) == SDL_GAMEPAD_TYPE_STEAM)    /* PC (2026-11-29): PadState::touch */
+                    p.touch = 1u << SDL_GAMEPAD_BUTTON_MISC3 | 1u << SDL_GAMEPAD_BUTTON_MISC4 |
+                              1u << SDL_GAMEPAD_BUTTON_MISC5 | 1u << SDL_GAMEPAD_BUTTON_MISC6;
                 s.pads.push_back(p);
             }
             s.joys.push_back(j);
@@ -1218,7 +1233,7 @@ void refresh()
     t.ffbText.clear();
     SetWindowTextW(t.ffbStatus, L"");
     SetWindowTextW(t.inputLabel, t.prof == kWheel2 ? tr(L"Player 2 plays with") : tr(L"Player 1 plays with"));
-    SendMessageW(t.input, CB_SETCURSEL, t.p.controller ? 1 : 0, 0);
+    SendMessageW(t.input, CB_SETCURSEL, t.p.input, 0);     /* (PC 2026-11-29: PlayerInput, the list's order) */
     ShowWindow(t.input, dev ? SW_SHOW : SW_HIDE);
     ShowWindow(t.inputLabel, dev ? SW_SHOW : SW_HIDE);
     ShowWindow(t.live, zones ? SW_SHOW : SW_HIDE);
@@ -1483,7 +1498,8 @@ void capture_poll()
             t.rest.pads.push_back(p);       /* (connected since: its state now the rest) */
             continue;
         }
-        const uint32_t down = p.src.buttons & ~r->src.buttons & ~(1u << kPadButtonGuide);
+        /* (PC 2026-11-29: nor a Steam controller's touch sensors, PadState::touch) */
+        const uint32_t down = p.src.buttons & ~r->src.buttons & ~(1u << kPadButtonGuide) & ~p.touch;
         r->src.buttons &= p.src.buttons;
         for (int b = 0; b < kPadButtons; b++)
             if ((down >> b) & 1) {
@@ -1661,6 +1677,8 @@ void create(HWND page, HINSTANCE inst, const std::wstring &ini)
     t.input = make_combo(t.list, IDC_INPUT);
     SendMessageW(t.input, CB_ADDSTRING, 0, (LPARAM)tr(L"The wheel (while both are connected)"));
     SendMessageW(t.input, CB_ADDSTRING, 0, (LPARAM)tr(L"The controller (while both are connected)"));
+    /* PC (2026-11-29, user: "add another device mode "BOTH" for the device selector"): input_map::kInputBoth */
+    SendMessageW(t.input, CB_ADDSTRING, 0, (LPARAM)tr(L"Both: the one last touched"));
     t.deviceLabel = make_label(t.list, tr(L"Device"), IDC_DEVICE_LABEL);
     t.device = make_combo(t.list, IDC_DEVICE);
     t.live = make_label(t.list, L"", IDC_LIVE);
@@ -2003,8 +2021,8 @@ void command(int id, int code, HWND from)
         if (code != CBN_SELCHANGE)
             return;
         const int sel = (int)SendMessageW(t.input, CB_GETCURSEL, 0, 0);
-        if (sel == 0 || sel == 1) {
-            t.p.controller = sel == 1;
+        if (sel >= 0 && sel < kPlayerInputs) {   /* (PC 2026-11-29: both too) */
+            t.p.input = sel;
             save();
         }
         return;

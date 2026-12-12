@@ -21,6 +21,7 @@
 #include "vu0asm.h"
 #include "game/car/physics/T167_rigid_body.h"
 #include "engine/pgl/native/vu0_game.h"   /* PC: the VU0 register file: vf20..vf27 hold the body matrix */
+#include "game/app/pc_frame.h"            /* PC (2026-11-28): the gadgets drawn between the ticks (pc_gadget_pose) */
 
 // DATA_START 0x0032FEC8
 
@@ -1056,6 +1057,89 @@ void Gadget::shadowMatrix(Matrix44 *m)
     m->m[3][3] = d;
 }
 
+/* PC (2026-11-28, user: "Outside the debug camera, pylons also jitter ... the
+ * jitter is at the tick rate"): the dynamic frame rate (game/app/pc_frame.h).
+ * The gadgets step once a tick and were drawn where the last tick left them,
+ * while the cars and the view are shown between the ticks: on a display
+ * faster than the tick a cone knocked away moved once every two or three
+ * frames, and with any lag it stood a tick ahead of the car that hit it.
+ * Each gadget's pose before the last update is kept beside the pool
+ * (RigidBodyManager::update; the Gadget itself stays the game's 0x50 bytes),
+ * and a frame drawn between two ticks shows the gadget between the two
+ * poses, as far back from the last as the frame's lag (g_pcViewLag): the
+ * position on a straight line, the rotation's rows blended and made
+ * orthonormal again (a tick turns it by a third of a radian at the most:
+ * RB_SPIN_MAX).  Only when that pool was updated in the last tick
+ * (pc_anim_stepped / pc_anim_offset) and the gadget moved; not past
+ * PC_GADGET_JUMP, a move no tick's flight makes. */
+#define PC_GADGET_JUMP 10.0f                /* m a tick */
+static const Gadget *s_pcPosePool;          /* the pool the poses below are of (the one updated last) */
+static Vec3 s_pcPrevPos[RB_POOL_SIZE];
+static Vec3 s_pcPrevRot[RB_POOL_SIZE];
+
+static void pc_gadget_keep(const Gadget *pool, const Gadget *g)
+{
+    const int i = (int)(g - pool);
+    s_pcPrevPos[i] = g->pos;
+    s_pcPrevRot[i] = g->rot;
+}
+
+/* body: the gadget's matrix at the last tick (rotation rows, the position
+ * in row 3), replaced by the one to draw.  (Not static: race_pause_internal.h
+ * declares it, for a test to read what a frame draws.) */
+void pc_gadget_pose(const Gadget *g, Matrix44 *body)
+{
+    if (g_pcViewLag <= 0.0f || s_pcPosePool == NULL || g < s_pcPosePool || g >= s_pcPosePool + RB_POOL_SIZE)
+        return;
+    const int i = (int)(g - s_pcPosePool);
+    const Vec3 *pp = &s_pcPrevPos[i], *pr = &s_pcPrevRot[i];
+    if (pp->x == g->pos.x && pp->y == g->pos.y && pp->z == g->pos.z && pr->x == g->rot.x && pr->y == g->rot.y &&
+        pr->z == g->rot.z)
+        return;                             /* at rest */
+    if (pc_anim_offset(s_pcPosePool) == 0.0f)
+        return;                             /* not stepped in the last tick */
+    const f32 dx = pp->x - g->pos.x, dy = pp->y - g->pos.y, dz = pp->z - g->pos.z;
+    if (dx * dx + dy * dy + dz * dz > PC_GADGET_JUMP * PC_GADGET_JUMP)
+        return;
+    const f32 lag = g_pcViewLag < 1.0f ? g_pcViewLag : 1.0f;
+    alignas(16) Matrix44 prev;
+    rb_euler_matrix(&prev, pr->x, pr->y, pr->z);
+    f32 r[3][3];
+    for (int a = 0; a < 3; a++)
+        for (int b = 0; b < 3; b++)
+            r[a][b] = body->m[a][b] + (prev.m[a][b] - body->m[a][b]) * lag;
+    /* rows 0 and 1 made orthonormal (Gram-Schmidt), row 2 their cross
+     * product on the side the tick's own row 2 lies */
+    f32 l0 = sqrtf(r[0][0] * r[0][0] + r[0][1] * r[0][1] + r[0][2] * r[0][2]);
+    if (!(l0 > 1e-6f))
+        return;
+    for (int b = 0; b < 3; b++)
+        r[0][b] /= l0;
+    const f32 d01 = r[1][0] * r[0][0] + r[1][1] * r[0][1] + r[1][2] * r[0][2];
+    for (int b = 0; b < 3; b++)
+        r[1][b] -= d01 * r[0][b];
+    const f32 l1 = sqrtf(r[1][0] * r[1][0] + r[1][1] * r[1][1] + r[1][2] * r[1][2]);
+    if (!(l1 > 1e-6f))
+        return;
+    for (int b = 0; b < 3; b++)
+        r[1][b] /= l1;
+    f32 c[3] = {r[0][1] * r[1][2] - r[0][2] * r[1][1], r[0][2] * r[1][0] - r[0][0] * r[1][2],
+                r[0][0] * r[1][1] - r[0][1] * r[1][0]};
+    if (c[0] * body->m[2][0] + c[1] * body->m[2][1] + c[2] * body->m[2][2] < 0.0f) {
+        c[0] = -c[0];
+        c[1] = -c[1];
+        c[2] = -c[2];
+    }
+    for (int b = 0; b < 3; b++) {
+        body->m[0][b] = r[0][b];
+        body->m[1][b] = r[1][b];
+        body->m[2][b] = c[b];
+    }
+    body->m[3][0] = g->pos.x + dx * lag;
+    body->m[3][1] = g->pos.y + dy * lag;
+    body->m[3][2] = g->pos.z + dz * lag;
+}
+
 // FUNC 0x001A1DD0 Gadget::draw
 //   When visible: the shadow (the projection pushed with a depth shift of
 //   0.005, model view * shadow matrix * body matrix, no depth writes, the
@@ -1072,6 +1156,7 @@ void Gadget::draw()
     body.m[3][0] = pos.x;
     body.m[3][1] = pos.y;
     body.m[3][2] = pos.z;
+    pc_gadget_pose(this, &body);            /* PC (2026-11-28): between two ticks, the pose between them */
     shadowMatrix(&shadow);
     pgl_matrix_mode(PGL_MTX_PROJECTION);
     pgl_push_matrix();
@@ -1217,9 +1302,14 @@ void RigidBodyManager::update(f32 dt)
     Gadget *g, *next;
 
     updateCarBoxes();
+    /* PC (2026-11-28): each gadget's pose before this step, for the frames
+     * drawn between this tick and the last (pc_gadget_pose) */
+    s_pcPosePool = pool;
+    pc_anim_stepped(pool, dt);
     g = active;
     while (g != NULL) {
         next = g->next;
+        pc_gadget_keep(pool, g);            /* PC */
         if (g->step(dt) == 0)
             release(g, prev);
         else

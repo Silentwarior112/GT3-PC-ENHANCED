@@ -9,7 +9,10 @@
  * It is connected while its joystick is.  The steering and pedal dead zones
  * apply to the virtual steering (right - left) and pedals.  PC (2026-11-20):
  * the game's force feedback (engine/input/usb_pc.cpp decodes its Driving
- * Force commands) is played on the wheel's own (platform/wheel_ffb.h). */
+ * Force commands) is played on the wheel's own (platform/wheel_ffb.h).
+ * PC (2026-11-29): the wheel navigates the settings menu and the Esc menu
+ * too (menu_buttons), and a player may play with both the wheel and the
+ * controller, one at a time (preferred, touched). */
 #pragma once
 
 namespace wheel {
@@ -27,8 +30,45 @@ bool read(int port, State *out);
 bool connected(int port);
 /* Player `port' + 1 plays with the wheel while both it and the controller
  * are connected ([WheelN] Input=wheel, the default); false: with the
- * controller (Input=controller). */
+ * controller (Input=controller).  PC (2026-11-29, user: "add another device
+ * mode "BOTH" ... the gamepad and wheel can both be used in the menus.
+ * Racing still uses only one or the other as it does now"): Input=both - the
+ * one of the two the player last touched (touched), the wheel until either
+ * was. */
 bool preferred(int port);
+/* PC (2026-11-29): player `port' + 1 touched the wheel (`wheel') or the
+ * controller: a button newly pressed, or a stick, the steering or a pedal
+ * moved further from its rest (not back to it: a release, a centring
+ * spring's swing and a resting device's jitter are no touch).  By the two
+ * devices' reads (read here; platform/pad_pc.cpp's answer), from what the
+ * game gets of them: the dead zones applied, nothing while a menu has the
+ * input.  Any thread. */
+void touched(int port, bool wheel);
+/* An analog control's distance from its rest, m, is a touch once it grew by
+ * `step' from the least it has been at since the last one (*ref, which
+ * follows it down). */
+inline bool touch_grew(int *ref, int m, int step)
+{
+    if (m < *ref)
+        *ref = m;
+    if (m < *ref + step)
+        return false;
+    *ref = m;
+    return true;
+}
+
+/* PC (2026-11-29, user: "Wheel devices need to be able to navigate the F2 /
+ * Esc menu"): the wheel of `port' for the settings menu and the Esc menu, as
+ * a controller's buttons (gamepad::State's bits: 4 Up, 5 Right, 6 Down, 7
+ * Left, 13 Circle, 14 Cross) - its mapping's D-pad, Cross and Circle
+ * ([WheelN] Up / Down / Left / Right / Cross / Circle), from the device
+ * slot alone (the wheel's joystick and the devices its bindings name; the
+ * keyboard is the menus' own) and whatever the player plays with; not the
+ * steering nor the pedals (a wheel left turned would run a value away).
+ * false when the wheel is not connected.  A button held when the menu
+ * closes stays released for the game until it is let go (read; pad_pc.cpp
+ * the same for a controller's). */
+bool menu_buttons(int port, unsigned *out);
 
 /* PC (2026-11-20): the force feedback the game asks of the wheel of `port':
  * the steering force -1..1, + to the right (sent every tick), the centring

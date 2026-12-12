@@ -52,6 +52,7 @@
 #include "engine/pgl/native/pgl_texrepl.h"   /* PC (2026-11-13): the texture replacements' status */
 #include "platform/settings_menu.h"
 #include "platform/system_menu.h"
+#include "platform/coop_osd.h"              /* PC (2026-12-01): (its present: a stub below) */
 
 #include <windows.h>
 #include <dbghelp.h>
@@ -104,6 +105,49 @@ void present() {}
 void set_present_interval(int) {}
 void present_info(int *i, bool *t, bool *e) { *i = 0; *t = false; *e = false; }
 double refresh_hz() { return 60.0; }
+/* PC (2026-11-28): the device removed and built again (platform/gpu.h): --lose N does it after frame N's
+ * present - the renderer's hook lets go of everything, the bench's device, context and "back buffer" are
+ * made anew, the hook makes the renderer's again.  The device is not really removed: what is tested is that
+ * nothing of the old one is used after, and that the pictures come back the same (the hash). */
+static std::vector<void (*)(bool)> g_hooks;
+static unsigned g_gen;
+void add_device_hook(void (*hook)(bool)) { g_hooks.push_back(hook); }
+bool lost() { return false; }
+unsigned generation() { return g_gen; }
+void debug_lose()
+{
+    if (g_guard != nullptr)
+        g_guard();
+    for (auto h : g_hooks)
+        h(true);
+    g_bb->Release();
+    g_bbTex->Release();
+    g_ctx->ClearState();
+    g_ctx->Flush();
+    g_ctx->Release();
+    const ULONG left = g_dev->Release();
+    printf("racebench: --lose: the device let go, %lu reference(s) to it left\n", (unsigned long)left);
+    const D3D_FEATURE_LEVEL levels[] = {D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_1,
+                                        D3D_FEATURE_LEVEL_10_0};
+    if (FAILED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, levels, 4, D3D11_SDK_VERSION, &g_dev,
+                                 nullptr, &g_ctx))) {
+        printf("racebench: --lose: no new device\n");
+        exit(1);
+    }
+    D3D11_TEXTURE2D_DESC d = {};
+    d.Width = (UINT)g_screenW;
+    d.Height = (UINT)g_screenH;
+    d.MipLevels = 1;
+    d.ArraySize = 1;
+    d.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    d.SampleDesc.Count = 1;
+    d.BindFlags = D3D11_BIND_RENDER_TARGET;
+    g_dev->CreateTexture2D(&d, nullptr, &g_bbTex);
+    g_dev->CreateRenderTargetView(g_bbTex, nullptr, &g_bb);
+    g_gen++;
+    for (auto h : g_hooks)
+        h(false);
+}
 }
 
 static volatile LONG g_traceNow;            /* --trace: the F9 trace of one frame */
@@ -123,6 +167,21 @@ namespace cockpit_osd {                     /* PC (2026-11-08): the cockpit cali
 void present(ID3D11RenderTargetView *) {}
 }
 namespace challenge_osd {                   /* PC (2026-11-14): the challenge modes' panel */
+void present(ID3D11RenderTargetView *) {}
+}
+namespace wear_osd {                        /* PC (2026-11-28): the tyre wear's readout */
+void present(ID3D11RenderTargetView *) {}
+}
+namespace score_osd {                       /* PC (2026-11-30): the 2-player battle's scoreboard */
+void present(ID3D11RenderTargetView *) {}
+}
+namespace coop_osd {                        /* PC (2026-12-01): the co-op session's messages */
+void present(ID3D11RenderTargetView *, const Part *) {}
+}
+namespace param_editor {                    /* PC (2026-11-30): the live ParamDB editor */
+void present(ID3D11RenderTargetView *) {}
+}
+namespace game_state {                      /* PC (2026-11-30): SAVE AND QUIT's exit */
 void present(ID3D11RenderTargetView *) {}
 }
 /* PC (2026-11-15): --shot N: a screenshot (platform/screenshot.h) asked for before frame N is recorded (the
@@ -1024,6 +1083,7 @@ int main(int argc, char **argv)
     int frames = 400;
     bool sync = false, trace = false;
     const char *pixels = nullptr;
+    std::vector<int> loseAt;                    /* PC (2026-11-28): --lose N */
     std::string carsDir = "build\\bin\\data_US\\cars\\day";
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--sync") == 0)
@@ -1094,6 +1154,8 @@ int main(int argc, char **argv)
             g_texRefresh = argv[++i];
         else if (strcmp(argv[i], "--textoggle") == 0 && i + 1 < argc)
             g_texToggle = atoi(argv[++i]);
+        else if (strcmp(argv[i], "--lose") == 0 && i + 1 < argc)
+            loseAt.push_back(atoi(argv[++i]));          /* PC (2026-11-28): the device lost after frame N (may repeat) */
         else if (strcmp(argv[i], "--capture") == 0 && i + 1 < argc) {
             /* PC (2026-11-06): the frame capture of frame N (pgl_capture.h: capture\frame_N\ next to this exe) */
             static char capEnv[64];
@@ -1269,6 +1331,9 @@ int main(int argc, char **argv)
             pglr_readback(0, 10, 0, 0, 0, 640, 448, px.data(), nullptr, 0, 0);
         }
         pglr_display(0, 0, 640, 0, 0, 640, 448);
+        /* PC (2026-11-28): --lose N (where the game's present finds the device removed) */
+        if (std::find(loseAt.begin(), loseAt.end(), fr) != loseAt.end())
+            gpu::debug_lose();
         pglr_end_frame();
         pglr_kick();
         if (sync || last)

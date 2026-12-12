@@ -15,6 +15,8 @@
 #include "engine/input/T475_pad_manager.h"          /* PadManager g_002EA7F8 */
 #include "engine/pgl/G001_flare.h"                /* gfx_vsync */
 #include "game/menu/framework/render_base_internal.h"
+#include "game/app/pc_progress.h"                     /* PC (2026-11-30): the progress eraser's frame */
+#include "game/app/pc_coop.h"                         /* PC (2026-11-30, ROADMAP 113): pc_coop_player */
 
 namespace gt2k_menu {
 
@@ -47,7 +49,12 @@ ControlBase::~ControlBase()
 // FUNC 0x001CBAD8 gt2k_menu::ControlBase::attach
 void ControlBase::attach()
 {
-    g_002EA7F8.attach(&control1, PAD_SLOT_MENU1);
+    /* PC (2026-11-30, ROADMAP 113): co-op player 2's menu reads pad 2 alone
+     * (game/app/pc_coop_menus.h) */
+    if (pc_coop_player() == 1)
+        g_002EA7F8.attach(&control1, PAD_SLOT_MENU2);
+    else
+        g_002EA7F8.attach(&control1, PAD_SLOT_MENU1);
     g_002EA7F8.attach(&control2, PAD_SLOT_MENU2);
     menu_signal_clear();
 }
@@ -106,6 +113,10 @@ void ControlBase::waitFrame()
 
     if (pad->getButtons() != 0)
         frameCount = 0;
+    /* PC (2026-11-30, ROADMAP 111): the settings menu's progress eraser -
+     * its requests applied and its view of the save data published, on the
+     * game's thread between two menu frames (game/app/pc_progress.h) */
+    pc_progress_frame();
     gfx_vsync(1);
     frameCount = frameCount + 1;
     if (timeout > 0 && timeout < frameCount)

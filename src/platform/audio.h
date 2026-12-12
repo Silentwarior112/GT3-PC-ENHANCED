@@ -56,6 +56,12 @@ namespace audio {
  * the output thread.  Call after sched::init, before the game threads
  * start. */
 void init();
+/* PC (2026-12-05, ROADMAP 121): before init, a run that must not be heard
+ * and must not take the sound device from anybody (the launcher's car
+ * picture maker, src/main/car_picture_run.cpp; kernel streaming may hold
+ * the device alone): no output is opened, ever - the engine renders at
+ * real-time pace as it does when there is no device. */
+void set_no_device();
 /* Stops the output thread (the process may also just end). */
 void shutdown();
 /* The output running, for the settings menu: "KS 4.2 + 3.1 MS" (the

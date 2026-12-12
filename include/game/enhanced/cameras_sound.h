@@ -17,7 +17,7 @@
                                           0.4 + 0.6 (1 - (1 - x)^16) (cameras_sound.md S2) */
 #define ENH_SOUND_MIX_TABLE        1   /* gains per listening mode: in-car engine 2.8, exhaust 2.3 / 3.0 ...
                                           (cameras_sound.md S3) */
-#define ENH_SOUND_TARMAC_SQUEAL    1   /* tarmac squeal from the longitudinal slip speed, new pitch curves
+#define ENH_SOUND_TARMAC_SQUEAL    0   /* tarmac squeal from the longitudinal slip speed, new pitch curves
                                           (cameras_sound.md S4) */
 #define ENH_SOUND_SQUEAL_DETUNE    1   /* right-hand wheels' squeal onset at 0.75 pitch for one frame
                                           (cameras_sound.md S5) */

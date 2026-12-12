@@ -29,6 +29,7 @@ extern "C" char _gp[4];                     /* 0x003579F0 */
 #include "engine/gfx/T514_gs_buffer.h"            /* GSBuffer */
 #include "game/app/pc_frame.h"                  /* PC: the dynamic frame rate */
 #include "platform/pad_pc.h"                    /* PC: hold_reads (the ticks caught up) */
+#include "game/app/pc_coop_menus.h"             /* PC (2026-11-30, ROADMAP 113): pc_coop_render_route */
 
 enum { RENDER_THREAD_STACK = 0x8000, RENDER_THREAD_PRIO = 7, RENDER_THREAD_PRIO_VSYNC = 1,
        MAIN_THREAD_PRIO = 9 };
@@ -122,6 +123,8 @@ void render_thread_main(void *arg)
             gfx_begin_packet();
             vram->lock();
             g_00350B10->render(frame->buf[frame->cur]);
+            pc_coop_frame_screen();         /* PC (2026-12-01, ROADMAP 113): a co-op player's full-screen
+                                               screen on their monitor (game/app/pc_coop_menus.h) */
             gfx_dma_sync_frame();
             if (ticks > 0)
                 g_00350B10->virtual_3();
@@ -286,6 +289,18 @@ void render_thread_lock(void)
 /* NULL releases the render semaphore, anything else polls (takes) it. */
 // FUNC 0x00101978 render_set_object
 void render_set_object(GameObject *obj)
+{
+    /* PC (2026-11-30, ROADMAP 113): while a co-op session runs, a menu
+     * thread's object is its player's part of the compositor
+     * (game/app/pc_coop_menus.h) */
+    if (pc_coop_render_route(obj))
+        return;
+    pc_render_set_object_raw(obj);
+}
+
+/* PC (2026-11-30, ROADMAP 113): render_set_object's own body - the co-op
+ * compositor sets itself (or player 1's object back) through it. */
+void pc_render_set_object_raw(GameObject *obj)
 {
     g_00350B14 = obj;
     if (obj == NULL)
