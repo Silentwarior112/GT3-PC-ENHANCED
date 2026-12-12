@@ -114,6 +114,9 @@ The significant features used are:
 - Optional Gear Shift behavior: Realistic mode, and Realistic + Clutch mode
 - Clutch support
 - H-shifter support
+- Bots in 2-Player Battle
+- 2-Player Co-op mode for Simulation Mode
+- Smooth engine audio: A setting that fixes engine sounds that normally crackle
 ```
 - Options menu via the Hotkey (Default is F2 or the controller's Home Button)
 <p align="center">
@@ -124,7 +127,8 @@ The significant features used are:
   + Display
   + Graphics
   + Cameras: Adjust FOV, enable cockpit cam, calibrate / edit / add new race cameras
-  + Split Screen layout: Horizontal, Vertical, or a Separate monitor
+  + Split Screen layout and 2-Player Battle settings
+  + Co-op Simulation Mode settings
   + Audio output / Volume
   + Game settings and modifiers
   + Challenge Modes
@@ -233,6 +237,12 @@ gameconf\
 text\
   realtime.sqlite3
 ```
+- Live Parameter Database editor: Edit values and save / toggle modscripts, save to the database
+<p align="center">
+  <img src="https://github.com/Silentwarior112/GT3-PC-ENHANCED/blob/main/ss10.PNG">
+</p>
+
+
 - External Texture replacement system (Default hotkey is F10)
 <p align="center">
   <img src="https://github.com/Silentwarior112/GT3-PC-ENHANCED/blob/main/ss8.PNG">
@@ -252,11 +262,32 @@ text\
 - Textures are hashed by content only, so no ghost / duplicate dumps can occur.
 ```
 - Mod manager
+  - The launcher features a suite of tools with the Mods... button.
+<p align="center">
+  <img src="https://github.com/Silentwarior112/GT3-PC-ENHANCED/blob/main/ss9.PNG">
+</p>
+
 ```
-The launcher features a manager for mod folders.
+1. Mod folder manager
 Mods that have unique game files specific to it are added here.
 Mod folders can use `mod.png` and `mod.txt` for its thumbnail image and description.
 The manager also has a template mod folder maker.
+
+2. Modscripts
+Mods that specifically target the Parameter Database can be isolated as Modscript files instead of complete paramDB replacement files.
+This allows the ability to externally apply paramDB edits without disturbing the original game files, and they can be toggled on and off cleanly.
+
+3. Compare Databases
+This is the tool that lets modders generate modscript files, by diffing two databases and outputting the differences.
+
+4. Picture Packs
+This is a tool to replace the various textures that are renderings of in-game models in bulk,
+including Dealership backgrounds, car selection thumbnails, and wheel thumbnails.
+This is perfect for getting HD textures of these images, and also generating new content that blends right in with the original game.
+
+5. Addon Dealerships, Cars, and Wheels
+Modders can create new cars and wheels that get appended into the game's existing frameworks.
+See the addon_templates folder to get working templates to start from.
 ```
 - Texture pack manager
 ```
@@ -312,12 +343,13 @@ Inside the plugin's folder is `engine.txt`, this allows you to set the mod's tit
 - Render distance modifier
 - Showroom Wheel models in races
 - Showroom Tire models in races
+- Rear view mirror toggles
 
 ### Cameras
 - Field of View modifiers
-- Rear view mirror toggles
 - Replay cameras during races
 - Chase cam angle modifier
+- Chase cam look-around speed
 - Cockpit camera & settings
   - Use the car's showroom model while in the cockpit view (good for the few convertibles in the game)
 - Custom Cameras: Create your own global camera or per-car cameras
@@ -325,10 +357,20 @@ Inside the plugin's folder is `engine.txt`, this allows you to set the mod's tit
 
 ### Split Screen
 - Split screen display modes
+- 2-Player Battle: Side-by-side spawn
+- 2-Player Battle game mode: Race to 1st Place
+- 2-Player Battle Scoreboard tally
+
+### Co-op
+- Co-op mode toggle
+- Split screen display layout during menus
+- Player 2's Transmission setting
+- Player 2's Shift behavior
 
 ### Audio
 - Volume controls
 - Two audio output options: Kernel Streaming for ultra-low latency, or Windows WASAPI
+- Smooth Sound: Fixes crackling engine sounds
 
 ### Game Settings
 - Language
@@ -341,14 +383,27 @@ Inside the plugin's folder is `engine.txt`, this allows you to set the mod's tit
   - Course Scaler: Distort tracks by scaling their x, y, or z axes
   - Prize Car Randomizer: Awarded prize cars are fully random, not seeded.
     - Prize pool includes unused cars found in the game's files and database, such as developer sample cars
+    - Sample cars can be excluded with the sub-option
   - Course Randomizer: GT Mode Races use a random course + Icon change to ?
   - Unrestricted wheels: Any car can enter the wheel shop
   - Buy cars not for sale
-  - Cars in a race
+  - New Cars have TCS & ASM turned off
+  - Cars in a race: 2-32, or up to 99 in Extended setting only, not recommended
+  - Prioritize car variety in opponent rosters
+  - Bots in 2-Player battle toggle
+  - Allow Qualify always
   - Rev Cut behavior
   - Gear Shift behavior
-  - Car Grip / Power / Tire wear modifiers
+  - Car Grip / Power / Tire wear / Downforce / Rubberbanding modifiers
   - Surface modifiers
+- Progress Eraser
+  - You can select an event and erase its progress. This will let you win the prize car again.
+ 
+### Game State
+- Quick Save / Resume
+  - For saving and quitting to come back later
+- Race rewinder
+  - For quick save states during a race (Fast reload)
 
 ### Challenge Modes
 - Money Decay: You lose more money each day. Can you stay ahead of the daily tax?
@@ -374,6 +429,11 @@ Inside the plugin's folder is `engine.txt`, this allows you to set the mod's tit
 - Course Mode forcer: Forces a certain finish line position
 - Race model in menus: Loads the race model of a car in menus w/ LOD level selector
 
+### Interface Language
+- Language setting for the launcher and overlay interface
+
+### Take Screenshot
+- Takes a screenshot at the rendering resolution, displays a popup showing where it saved to
 
 # Technical
 
