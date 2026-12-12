@@ -2222,7 +2222,7 @@ msgid "Open dum&ps folder"
 msgstr ""
 
 #: src/launcher/ui.cpp
-msgid "Gran Turismo 3 A-Spec - Launcher"
+msgid "Gran Turismo 3: A-Spec - Launcher"
 msgstr ""
 
 #: src/launcher/ui.cpp

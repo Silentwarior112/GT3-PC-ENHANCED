@@ -62,8 +62,8 @@ namespace ui {
 namespace {
 
 const wchar_t kClassName[] = L"GT3LauncherWindow";
-const wchar_t kTitle[] = N_(L"Gran Turismo 3 A-Spec - Launcher");
-const wchar_t kAppName[] = L"Gran Turismo 3 A-Spec";   /* message box captions */
+const wchar_t kTitle[] = N_(L"Gran Turismo 3: A-Spec - Launcher");
+const wchar_t kAppName[] = L"Gran Turismo 3: A-Spec";   /* message box captions */
 const wchar_t kGameExe[] = L"gt3pc.exe";
 
 /* Layout, in 96-DPI units. */
@@ -109,7 +109,7 @@ constexpr int kVersionRowH = 48, kPlayW = 90;
  * Disc, the disc images played straight from their files (disc_list.h,
  * install.h prepare_disc), a row each: its release, its path under it, Play
  * and Remove (a small X with a tooltip: the two as wide as a version's Play,
- * so the longest release, "Gran Turismo 3 A-Spec (Europe, SCES-50294)", 322
+ * so the longest release, "Gran Turismo 3: A-Spec (Europe, SCES-50294)", 322
  * px at 96 DPI, fits beside them, a scroll bar too) at the right.  Each
  * sub-tab's own button is at the right of the
  * sub-tabs' line: Install game files... (was at the window's bottom left) and
@@ -692,7 +692,7 @@ struct SongFolder {
     std::wstring name, data;
 };
 
-/* "Disc image: Gran Turismo 3 A-Spec (USA, SCUS-97102)" */
+/* "Disc image: Gran Turismo 3: A-Spec (USA, SCUS-97102)" */
 std::wstring disc_song_name(const std::wstring &release)
 {
     return trf(L"Disc image: %s", release.c_str());

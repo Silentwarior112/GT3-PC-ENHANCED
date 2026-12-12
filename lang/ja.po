@@ -2268,8 +2268,16 @@ msgid "Open dum&ps folder"
 msgstr "ダンプフォルダーを開く(&P)"
 
 #: src/launcher/ui.cpp
-msgid "Gran Turismo 3 A-Spec - Launcher"
-msgstr "Gran Turismo 3 A-Spec - ランチャー"
+msgid "Gran Turismo 3: A-Spec - Launcher"
+msgstr "グランツーリスモ3 A-spec - ランチャー"
+# Japanese Wikipedia (https://ja.wikipedia.org/wiki/グランツーリスモ3 A-spec) and one SCEI PR
+# (https://web.archive.org/web/20040727013027/http://www.scei.co.jp/corporate/release/pdf/011113.pdf)
+# has lowercase "spec" but GT.com (https://www.gran-turismo.com/jp/products/gt3/) does not. Which is it?
+
+#: src/launcher/ui.cpp (Japanese language specific)
+msgid "Gran Turismo 3: A-Spec"
+msgstr "グランツーリスモ3 A-spec"
+# "A-spec" capitalization note also apply here
 
 #: src/launcher/ui.cpp
 msgid "Play"

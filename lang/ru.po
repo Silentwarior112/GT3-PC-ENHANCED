@@ -2268,8 +2268,8 @@ msgid "Open dum&ps folder"
 msgstr "Открыть папку д&ампов"
 
 #: src/launcher/ui.cpp
-msgid "Gran Turismo 3 A-Spec - Launcher"
-msgstr "Gran Turismo 3 A-Spec — лаунчер"
+msgid "Gran Turismo 3: A-Spec - Launcher"
+msgstr "Gran Turismo 3: A-Spec — лаунчер"
 
 #: src/launcher/ui.cpp
 msgid "Play"

@@ -35,16 +35,17 @@ struct Release {
     const wchar_t *name;
 };
 constexpr Release kReleases[] = {
-    {"SCUS_971.02", L"Gran Turismo 3 A-Spec (USA, SCUS-97102)"},
-    {"PBPX_955.03", L"Gran Turismo 3 A-Spec (USA, PBPX-95503)"},
-    {"SCES_502.94", L"Gran Turismo 3 A-Spec (Europe, SCES-50294)"},
-    {"SCPS_150.09", L"Gran Turismo 3 A-Spec (Japan, SCPS-15009)"},
-    {"SCPS_150.10", L"Gran Turismo Concept 2001 Tokyo (Japan, SCPS-15010)"},
-    {"SCES_508.58", L"Gran Turismo Concept 2002 Tokyo-Geneva (Europe, SCES-50858)"},
-    {"SCPS_560.05", L"Gran Turismo Concept 2002 Tokyo-Seoul (Korea, SCPS-56005)"},
+    {"SCUS_971.02", L"Gran Turismo 3: A-Spec (USA, SCUS-97102)"},
+    {"PBPX_955.03", L"Gran Turismo 3: A-Spec (USA, PBPX-95503)"},
+    {"SCES_502.94", L"Gran Turismo 3: A-Spec (Europe, SCES-50294)"},
+    {"SCPS_150.09", L"Gran Turismo 3: A-Spec (Japan, SCPS-15009)"},
+    {"SCPS_150.10", L"Gran Turismo Concept: 2001 Tokyo (Japan, SCPS-15010)"},
+    {"SCES_508.58", L"Gran Turismo Concept: 2002 Tokyo-Geneva (Europe, SCES-50858)"},
+    {"SCPS_559.02", L"Gran Turismo Concept: 2002 Tokyo-Geneva (Asia, SCPS-55902)"},
+    {"SCPS_560.05", L"Gran Turismo Concept: 2002 Tokyo-Seoul (Korea, SCPS-56005)"},
 };
 /* What an earlier launcher installed (the only disc it took). */
-constexpr const wchar_t *kEarlierRelease = L"Gran Turismo 3 A-Spec (USA, SCUS-97102)";
+constexpr const wchar_t *kEarlierRelease = L"Gran Turismo 3: A-Spec (USA, SCUS-97102)";
 
 bool same_text(const std::string &a, const char *b)
 {
@@ -679,11 +680,11 @@ const wchar_t *version_name(Version v)
 {
     switch (v) {
     case Version::us:
-        return L"Gran Turismo 3 A-Spec (USA)";
+        return L"Gran Turismo 3: A-Spec (USA)";
     case Version::eu:
-        return L"Gran Turismo 3 A-Spec (Europe)";
+        return L"Gran Turismo 3: A-Spec (Europe)";
     case Version::jp:
-        return L"Gran Turismo 3 A-Spec (Japan)";
+        return L"Gran Turismo 3: A-Spec (Japan)";
     default:
         return L"data only";
     }
@@ -1051,8 +1052,8 @@ Result prepare_disc(const std::wstring &iso_path, const std::wstring &folder_in,
     bool wrong_disc = false;
     if (!check_disc(image, &disc, message, &wrong_disc))
         return wrong_disc ? Result::wrong_disc : Result::failed;
-    /* A variant of a version - its number under other letters: a prototype's
-     * SCEF_502.94 for Europe's SCES_502.94 - is played as that version: its
+    /* A variant of a version - its number under other letters: GT3 Concept mod's
+     * SCEF_502.94 vs stock European SCES_502.94 - is played as that version: its
      * marker has the version's boot file, which the game names the saves by
      * (T108 mcGetNamePrefix); its folder is named by its own. */
     Version version = disc.version;
@@ -1071,8 +1072,7 @@ Result prepare_disc(const std::wstring &iso_path, const std::wstring &folder_in,
                        disc.release.c_str());
         return Result::wrong_disc;
     }
-    /* (a variant's name: its version's with its own serial, "Gran Turismo 3
-     * A-Spec (Europe, SCEF-50294)") */
+    /* "SCEF-50294" (GT3 Concept mod) support */
     std::wstring release = disc.release;
     if (versionBoot != disc.boot) {
         release = version_name(version);

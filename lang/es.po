@@ -2268,8 +2268,8 @@ msgid "Open dum&ps folder"
 msgstr "Abrir carpeta de &volcados"
 
 #: src/launcher/ui.cpp
-msgid "Gran Turismo 3 A-Spec - Launcher"
-msgstr "Gran Turismo 3 A-Spec - Lanzador"
+msgid "Gran Turismo 3: A-Spec - Launcher"
+msgstr "Gran Turismo 3: A-Spec - Lanzador"
 
 #: src/launcher/ui.cpp
 msgid "Play"
