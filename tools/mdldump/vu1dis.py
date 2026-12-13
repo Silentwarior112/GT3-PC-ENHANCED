@@ -1,11 +1,25 @@
 #!/usr/bin/env python3
 """vu1dis.py - disassembler for GT3's VU1 microcode (g_gsVu1Microcode).
 
-The microcode is the initialiser of g_gsVu1Microcode in the decomp
-(src/engine/pgl/vu1_microcode.inc): 0x3DA8 bytes, XOR-scrambled with the low
-byte of successive values of the LCG of gs_driver.c (lcg_rand 0x0025A1B8:
-state = state * 0x5D588B65 + 1, initial state 0x32277070); gfx_init
-(0x00250820) unscrambles it in place and uploads it to VU1 micro memory 0.
+The original game stores its VU1 program in CORE.GT3 on the disc. The native
+renderer implements the operations in C++ and shaders. This tool reads a local
+copy when a developer wants the original disassembly.
+
+  python vu1dis.py --disc game.iso -o build/vu1-listing.txt
+  python vu1dis.py --disc E:/ -o build/vu1-listing.txt         (the disc in a drive)
+  python vu1dis.py --core /path/to/CORE.GT3 [--bin vu1.bin] [-o listing.txt]
+
+The microcode comes from the user's own disc: no copy of it is kept with the
+sources (2026-12-13; before, the tool read a vu1_microcode.inc initialiser).
+Any CORE.GT3 works - every region of GT3, the GT Concept discs, a rebuilt or
+modded core - because the program is found by its form and not by a table of
+known files (find_program below):
+
+  CORE.GT3 is u16 loadFlags, u32 size of the inflated body, then a raw
+  DEFLATE stream.  The program is somewhere in the body, XOR-scrambled with
+  the low byte of successive values of the LCG of gs_driver.c (lcg_rand:
+  state = state * 0x5D588B65 + 1, initial state 0x32277070); gfx_init
+  unscrambles it in place and uploads it to VU1 micro memory 0.
 
 A VU instruction is 64 bits: the lower instruction in bits 0..31, the upper
 in bits 32..63.  Addresses below are instruction indices (VIF MSCAL / ITOP
@@ -13,23 +27,104 @@ units: byte address / 8).  The opcode tables follow the field layout of the
 VU instruction set (upper: OP 0..5, FD 6..10, FS 11..15, FT 16..20, dest
 21..24 = w z y x, flags I E M D T in 31..27; lower: OP 25..31).
 
-  python vu1dis.py [--inc path/vu1_microcode.inc] [--bin out.bin] [-o listing.txt]
+The entry names (ENTRIES) are those of the GT3 program: 0x7B5 instructions,
+the same bytes on the Japanese, American and European GT3 discs and on two of
+the three GT Concept discs.  Another program (GT Concept 2002 Tokyo-Geneva has
+a longer one, 0x7F8 instructions) is listed with its branch labels alone.
 """
 import argparse
-import os
+import hashlib
+from pathlib import Path
 import re
 import struct
 import sys
+import zlib
 
-DEFAULT_INC = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'decomp',
-                           'core_gt3enhanced', 'src', 'engine', 'pgl', 'vu1_microcode.inc')
+SECTOR = 2048                   # of a disc image
+MAX_BODY = 32 << 20             # a PlayStation 2 has 32 MB: no core inflates to more
+PROGRAM_MAX = 2048              # instructions VU1 micro memory holds
+# The GT3 program, as stored (scrambled): the one ENTRIES names.
+RETAIL_SIZE = 0x3DA8
+RETAIL_SHA256 = 'f3be431ef5e6b8db9dc58bfc35c81e439fa185da1f98709156590c4fbd520e34'
 
 
-def load_microcode(inc_path):
-    """Bytes of the .inc initialiser, unscrambled."""
-    text = open(inc_path, encoding='utf-8').read()
-    text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
-    data = bytearray(int(x, 16) for x in re.findall(r'0x([0-9A-Fa-f]{2})\b', text))
+# ----------------------------------------------------------------------------
+# The sources: a disc image, a CORE.GT3, a C initialiser
+# ----------------------------------------------------------------------------
+def directory(image, extent, size):
+    """(name, extent, size, is a folder) of every record of an ISO 9660 directory; names without the version."""
+    image.seek(extent * SECTOR)
+    data = image.read(size)
+    pos = 0
+    while pos + 34 <= len(data):
+        length = data[pos]
+        if length == 0:                             # a record never crosses a sector: on to the next one
+            pos = (pos // SECTOR + 1) * SECTOR
+            continue
+        record = data[pos:pos + length]
+        pos += length
+        if len(record) < 34 or 33 + record[32] > len(record):
+            raise ValueError('damaged folder in the disc image')
+        name = record[33:33 + record[32]].decode('latin-1').split(';')[0].rstrip('.')
+        yield name, struct.unpack_from('<I', record, 2)[0], struct.unpack_from('<I', record, 10)[0], bool(record[25] & 2)
+
+
+def read_disc(path):
+    """The bytes of CORE.GT3 in the root folder of a disc image (ISO 9660 with 2048-byte sectors).  The image is
+    only read, and nothing but its volume descriptor, its root folder and the one file.  A folder is taken as the
+    disc itself: the drive it is in, or its files copied out."""
+    if path.is_dir():
+        for entry in path.iterdir():
+            if entry.name.upper() == 'CORE.GT3' and entry.is_file():
+                return entry.read_bytes()
+        raise ValueError('no CORE.GT3 in the folder %s' % path)
+    with path.open('rb') as image:
+        root = None
+        for sector in range(16, 48):                # the volume descriptors start at sector 16
+            image.seek(sector * SECTOR)
+            descriptor = image.read(SECTOR)
+            if len(descriptor) != SECTOR or descriptor[1:6] != b'CD001' or descriptor[0] == 255:
+                break
+            if descriptor[0] == 1:                  # the primary one: its root directory record
+                root = struct.unpack_from('<I', descriptor, 158)[0], struct.unpack_from('<I', descriptor, 166)[0]
+                break
+        if root is None or root[1] > 1 << 20:
+            raise ValueError('%s is not a disc image this tool reads (ISO 9660, 2048-byte sectors)' % path.name)
+        for name, extent, size, folder in directory(image, *root):
+            if name.upper() == 'CORE.GT3' and not folder:
+                image.seek(extent * SECTOR)
+                core = image.read(size) if size <= MAX_BODY else b''
+                if len(core) != size:
+                    raise ValueError('the disc image ends before the end of its CORE.GT3')
+                return core
+    raise ValueError('no CORE.GT3 in the root folder of %s' % path.name)
+
+
+def inflate_core(core):
+    """The body of a CORE.GT3: u16 loadFlags (0x0101 on a disc; not checked), u32 size of the body, raw DEFLATE."""
+    if len(core) < 6:
+        raise ValueError('missing CORE.GT3 header')
+    size = struct.unpack_from('<I', core, 2)[0]
+    if size > MAX_BODY:
+        raise ValueError('not a CORE.GT3 (its header gives a body of %u bytes)' % size)
+    inflater = zlib.decompressobj(-zlib.MAX_WBITS)
+    try:
+        body = inflater.decompress(core[6:], size + 1)
+    except zlib.error:
+        raise ValueError('not a CORE.GT3, or a damaged one (its packed data does not inflate)') from None
+    if len(body) != size or not inflater.eof:
+        raise ValueError('damaged or truncated CORE.GT3')
+    return body
+
+
+def read_initializer(path):
+    # Keep the explicit --inc input for developers with an external initializer.
+    text = re.sub(r'/\*.*?\*/', '', path.read_text(encoding='utf-8'), flags=re.S)
+    return bytes(int(x, 16) for x in re.findall(r'0x([0-9A-Fa-f]{2})\b', text))
+
+
+def unscramble(program):
+    data = bytearray(program)
     state = 0x32277070
     for i in range(len(data)):
         state = (state * 0x5D588B65 + 1) & 0xFFFFFFFF
@@ -345,20 +440,137 @@ ENTRIES = {
 }
 
 
+# ----------------------------------------------------------------------------
+# Finding the program in a CORE.GT3
+# ----------------------------------------------------------------------------
+# The key.  The low byte of the game's LCG is itself an LCG of 8 bits (x * 0x65 + 1, full period), so the key is
+# these 256 bytes over and over; its low 6 bits repeat every 64 bytes.
+KEY = unscramble(bytes(256))
+# The top byte of an upper instruction is I E M D T, two unused bits and dest x.  M is VU0's, D and T stop the
+# processor for a debugger: all five bits are clear in every instruction of a program a game runs on VU1.
+FLAG_MASK = 0x3E
+UPPER_NOP = 0x000002FF
+PROBE = 32                      # instructions in a row that must keep the rule before a place is looked at
+
+
+def decodes(lower, upper):
+    """Does the pair read as instructions (the lower one is a float where the I bit is set)?"""
+    if '??' in dis_upper(upper & 0x07FFFFFF):
+        return False
+    return bool(upper & 0x80000000) or '??' not in dis_lower(lower, 0, {})[0]
+
+
+def candidates(body):
+    """Every place of the body that could be the scrambled program, best first: (upper NOPs, instructions that
+    decode, instructions, offset).
+
+    A place is a candidate when PROBE instructions in a row keep the top byte rule under the key (one pass of a
+    regular expression: a set of 32 allowed bytes at every 8th position).  That finds the program, and with it:
+      - the same run entered 256 bytes (a key period) later: skipped, the run is measured from its first place;
+      - the run entered 64, 128 or 192 bytes late.  The key's low 6 bits are the same there, so the rule holds, but
+        bits 6 and 7 of every byte come out wrong: 128 bytes late every I bit is inverted, which still "decodes"
+        (a lower word under an I bit is a float).  What such a reading never has is the upper NOP (0x2FF), the
+        most common word of any VU program, so the candidates are ranked by their upper NOPs first;
+      - a few places inside the program where a table of like instructions passes at another alignment: short
+        runs, without NOPs.
+    The run ends where the rule breaks or VU1 micro memory would be full; the zero padding behind the array (zero
+    as stored) and anything that does not decode are taken off its end.  (Other data right behind the array, with
+    no padding, keeps the rule once in 32 times a word: such a core could list a stray last instruction.)"""
+    allowed = [b'[' + b''.join(re.escape(bytes([value ^ KEY[8 * k + 7]])) for value in range(256)
+                               if not value & FLAG_MASK) + b']' for k in range(PROBE)]
+    pattern = re.compile(b'(?s)(?=' + b'.{7}'.join(allowed) + b')')
+    hits = {m.start() - 7 for m in pattern.finditer(body, 7)}
+    found = []
+    for start in sorted(hits):
+        if start - 256 in hits:
+            continue
+        count = 0
+        while (count < PROGRAM_MAX and start + 8 * count + 8 <= len(body) and
+               not (body[start + 8 * count + 7] ^ KEY[(8 * count + 7) & 255]) & FLAG_MASK):
+            count += 1
+        words = list(struct.iter_unpack('<II', unscramble(body[start:start + 8 * count])))
+        while count and (not any(body[start + 8 * count - 8:start + 8 * count]) or not decodes(*words[count - 1])):
+            count -= 1
+        words = words[:count]
+        found.append((sum(1 for lower, upper in words if upper & 0x07FFFFFF == UPPER_NOP),
+                      sum(1 for lower, upper in words if decodes(lower, upper)), count, start))
+    found.sort(key=lambda c: (-c[0], -c[1], -c[2], c[3]))
+    return found
+
+
+def find_program(body):
+    """(offset, size in bytes, other places that look like a program too) of the scrambled VU1 program in the
+    inflated body of a CORE.GT3."""
+    found = candidates(body)
+    # A program: at least the PROBE instructions, all but a few of them known to the tables above (every one is,
+    # in the programs seen so far), an upper NOP in every 16th at the least (two in five, in those).
+    real = [c for c in found if c[2] >= PROBE and c[1] * 20 >= c[2] * 19 and c[0] * 16 >= c[2]]
+    if not real:
+        raise ValueError('no VU1 program found in this CORE.GT3 (%d bytes inflated, %d places looked at)'
+                         % (len(body), len(found)))
+    nops, decoded, count, start = real[0]
+    return start, 8 * count, [c[3] for c in real[1:]]
+
+
+def address_of(body, offset):
+    """The memory address of a place of the body, by its section table (u16 length + modulus, u16 length +
+    signature, u32 sections, u32 entry, then per section u32 target, u32 size, data); None if that does not read."""
+    try:
+        pos = 2 + struct.unpack_from('<H', body, 0)[0]
+        pos += 2 + struct.unpack_from('<H', body, pos)[0]
+        sections = struct.unpack_from('<I', body, pos)[0]
+        pos += 8
+        for _ in range(sections if sections <= 256 else 0):
+            target, size = struct.unpack_from('<II', body, pos)
+            pos += 8
+            if target + size > MAX_BODY or pos + size > len(body):
+                break
+            if pos <= offset < pos + size:
+                return target + offset - pos
+            pos += size
+    except struct.error:
+        pass
+    return None
+
+
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--inc', default=DEFAULT_INC)
+    ap = argparse.ArgumentParser(description="Disassemble the VU1 microcode of GT3 from the user's own disc.")
+    source = ap.add_mutually_exclusive_group(required=True)
+    source.add_argument('--disc', type=Path, metavar='ISO', help='disc image of the game (only read), or the drive of the disc')
+    source.add_argument('--core', type=Path, metavar='CORE.GT3', help='CORE.GT3 copied from a disc, or a rebuilt one')
+    source.add_argument('--inc', type=Path, help='external C initializer')
     ap.add_argument('--bin', help='write the unscrambled microcode here')
     ap.add_argument('-o', '--out', help='listing file (default stdout)')
     a = ap.parse_args()
-    code = load_microcode(a.inc)
-    if len(code) != 0x3DA8:
-        print('warning: %d bytes (expected 0x3DA8)' % len(code), file=sys.stderr)
+    try:
+        if a.inc:
+            program = read_initializer(a.inc)
+            if not program or len(program) % 8:
+                raise ValueError('%s: %d bytes, not a row of VU instructions' % (a.inc.name, len(program)))
+            where = 'in %s' % a.inc.name
+        else:
+            body = inflate_core(read_disc(a.disc) if a.disc else a.core.read_bytes())
+            offset, size, others = find_program(body)
+            if hashlib.sha256(body[offset:offset + RETAIL_SIZE]).hexdigest() == RETAIL_SHA256:
+                size = RETAIL_SIZE                  # the known program: its length is known too
+            program = body[offset:offset + size]
+            address = address_of(body, offset)
+            where = 'at 0x%X of the inflated CORE.GT3' % offset + (' (address 0x%08X)' % address if address is not None else '')
+            if others:
+                print('note: %d more place(s) look like a VU1 program: %s' % (
+                    len(others), ', '.join('0x%X' % o for o in others)), file=sys.stderr)
+    except (OSError, ValueError) as exc:
+        ap.error(str(exc))
+    retail = len(program) == RETAIL_SIZE and hashlib.sha256(program).hexdigest() == RETAIL_SHA256
+    print('VU1 program: 0x%X instructions (0x%X bytes) %s; %s' % (
+        len(program) // 8, len(program), where,
+        'the GT3 program.' if retail else 'not the GT3 program the entry names are for: listed without them.'), file=sys.stderr)
+    code = unscramble(program)
     if a.bin:
         open(a.bin, 'wb').write(code)
-    entries = dict(ENTRIES)
+    entries = dict(ENTRIES) if retail else {}
     # the prologue entries (matrix -1, registers -5) and the format offsets
-    for e, n in list(ENTRIES.items()):
+    for e, n in list(entries.items()):
         if n.startswith('PRIM') or n.startswith('LIT'):
             entries.setdefault(e - 1, n + '_M')
             entries.setdefault(e - 5, n + '_R')
