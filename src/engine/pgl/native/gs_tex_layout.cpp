@@ -123,6 +123,20 @@ uint32_t column_index4(uint32_t x, uint32_t y)
     return w * 8 + ((y >> 1) & 1) + ((x >> 3) & 3) * 2;
 }
 
+const uint8_t *block_row(uint32_t psm, uint32_t by)
+{
+    switch (psm) {
+    case PSMCT32: case PSMCT24: case PSMT8H: case PSMT4HL: case PSMT4HH: case PSMT8:
+        return kBlock32[by & 3];
+    case PSMZ32: case PSMZ24: return kBlock32Z[by & 3];
+    case PSMCT16: case PSMT4: return kBlock16[by & 7];
+    case PSMCT16S:            return kBlock16S[by & 7];
+    case PSMZ16:              return kBlock16Z[by & 7];
+    case PSMZ16S:             return kBlock16SZ[by & 7];
+    default:                  return nullptr;
+    }
+}
+
 uint32_t block_number(uint32_t psm, uint32_t bp, uint32_t bw, uint32_t x, uint32_t y)
 {
     switch (psm) {
@@ -226,19 +240,25 @@ int layout_self_test()
         column_index4(0, 4) != 192 || column_index4(4, 4) != 128)
         return 12;
     /* a page of each format covers its 32 blocks exactly once */
-    const uint32_t psms[] = { PSMCT32, PSMZ32, PSMCT16, PSMCT16S, PSMZ16, PSMZ16S, PSMT8, PSMT4 };
+    const uint32_t psms[] = { PSMCT32, PSMCT24, PSMCT16, PSMCT16S, PSMT8, PSMT4, PSMT8H,
+                              PSMT4HL, PSMT4HH, PSMZ32, PSMZ24, PSMZ16, PSMZ16S };
     for (uint32_t psm : psms) {
         PsmGeom g = psm_geom(psm);
         uint32_t count[32] = {};
-        for (uint32_t y = 0; y < g.pageH; y += g.blockH)
-            for (uint32_t x = 0; x < g.pageW; x += g.blockW)
-                count[block_number(psm, 0, psm == PSMT8 || psm == PSMT4 ? 2 : 1, x, y)]++;
+        for (uint32_t y = 0; y < g.pageH; y += g.blockH) {
+            const uint8_t *row = block_row(psm, y / g.blockH);
+            for (uint32_t x = 0; x < g.pageW; x += g.blockW) {
+                uint32_t b = block_number(psm, 0, g.pageW / 64, x, y);
+                if (row == nullptr || row[x / g.blockW] != b) return 15;
+                count[b]++;
+            }
+        }
         for (uint32_t b = 0; b < 32; b++)
             if (count[b] != 1) return 13;
         /* Bounds against a block walk: whole pages and an unaligned cut
          * across them, with and without a page stride. */
         for (uint32_t bw : {0u, 1u, 4u})
-            for (uint32_t inset : {0u, 1u}) {
+            for (uint32_t inset : {0u, 1u, 2u}) {
                 const uint32_t x = inset * (g.blockW + 1), y = inset * (g.blockH + 1);
                 const uint32_t w = 2 * g.pageW - 2 * x, h = 2 * g.pageH - 2 * y;
                 const uint32_t bp = GS_MEM_BLOCKS - 3;

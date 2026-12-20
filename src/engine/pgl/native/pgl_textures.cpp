@@ -931,9 +931,8 @@ uint64_t tex_key(const gstex::Tex0 &t, const gstex::Rect &rect, uint64_t palHash
     return mix(mix(key, palHash), texaKey | (uint64_t)t.csa << 24);
 }
 
-/* Calls fn(block) for every block the rectangle touches: one block_number
- * per block cell of the format's block grid (a block holds one blockW x
- * blockH rectangle of a page), not per pixel. */
+/* Calls fn(block) in block row order.  Pages are 8 x 4 or 4 x 8 blocks:
+ * the same row of the block table repeats across each row of pages. */
 template <class Fn> void for_each_block(uint32_t psm, uint32_t bp, uint32_t bw, uint32_t x, uint32_t y, uint32_t w,
                                         uint32_t h, Fn fn)
 {
@@ -942,9 +941,18 @@ template <class Fn> void for_each_block(uint32_t psm, uint32_t bp, uint32_t bw, 
     const gstex::PsmGeom g = gstex::psm_geom(psm);
     const uint32_t bx0 = x / g.blockW, bx1 = (x + w - 1) / g.blockW;
     const uint32_t by0 = y / g.blockH, by1 = (y + h - 1) / g.blockH;
-    for (uint32_t by = by0; by <= by1; by++)
-        for (uint32_t bx = bx0; bx <= bx1; bx++)
-            fn(gstex::block_number(psm, bp, bw, bx * g.blockW, by * g.blockH) & BLOCK_MASK);
+    const uint32_t pitch = g.pageW == 128 ? bw >> 1 : bw;
+    const uint32_t xShift = g.pageW == 8 * g.blockW ? 3 : 2;
+    const uint32_t yShift = 5 - xShift;
+    const uint32_t mask = (1u << xShift) - 1;
+    for (uint32_t by = by0; by <= by1; by++) {
+        const uint8_t *row = gstex::block_row(psm, by);
+        const uint32_t base = bp + (by >> yShift) * pitch * gstex::GS_PAGE_BLOCKS;
+        for (uint32_t bx = bx0; bx <= bx1; bx++) {
+            const uint32_t b = row ? base + (bx >> xShift) * gstex::GS_PAGE_BLOCKS + row[bx & mask] : bp;
+            fn(b & BLOCK_MASK);
+        }
+    }
 }
 
 /* PC (CPU time, 2026-11-03): the blocks a texture's rectangle reads, a bit
