@@ -235,6 +235,23 @@ int layout_self_test()
                 count[block_number(psm, 0, psm == PSMT8 || psm == PSMT4 ? 2 : 1, x, y)]++;
         for (uint32_t b = 0; b < 32; b++)
             if (count[b] != 1) return 13;
+        /* Bounds against a block walk: whole pages and an unaligned cut
+         * across them, with and without a page stride. */
+        for (uint32_t bw : {0u, 1u, 4u})
+            for (uint32_t inset : {0u, 1u}) {
+                const uint32_t x = inset * (g.blockW + 1), y = inset * (g.blockH + 1);
+                const uint32_t w = 2 * g.pageW - 2 * x, h = 2 * g.pageH - 2 * y;
+                const uint32_t bp = GS_MEM_BLOCKS - 3;
+                BlockRange r = image_blocks(psm, bp, bw, x, y, w, h);
+                uint32_t lo = UINT32_MAX, hi = 0;
+                for (uint32_t by = y; by < y + h; by += g.blockH)
+                    for (uint32_t bx = x; bx < x + w; bx += g.blockW) {
+                        uint32_t b = block_number(psm, bp, bw, bx, by);
+                        if (b < lo) lo = b;
+                        if (b > hi) hi = b;
+                    }
+                if (r.first != lo || r.last != hi) return 14;
+            }
     }
     return 0;
 }

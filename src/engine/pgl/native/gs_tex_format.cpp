@@ -253,8 +253,24 @@ BlockRange image_blocks(uint32_t psm, uint32_t bp, uint32_t bw, uint32_t x, uint
         r.last = bp - 1;
         return r;
     }
+    const PsmGeom g = psm_geom(psm);
+    /* Stay within the GS field sizes so the unwrapped addresses fit. */
+    if (bp < GS_MEM_BLOCKS && bw < 64 && (x | y | w | h) <= UINT16_MAX) {
+        const uint32_t pitch = g.pageW == 128 ? bw >> 1 : bw;
+        /* kBlock32 and kBlock16 increase along both axes.  With at
+         * least one page per row this holds across pages too. */
+        if (pitch != 0 && psm != PSMCT16S && !psm_depth(psm)) {
+            r.first = (x | y) == 0 ? bp : block_number(psm, bp, bw, x, y);
+            r.last = block_number(psm, bp, bw, x + w - 1, y + h - 1);
+            return r;
+        }
+        /* Whole pages (including depth targets) use all 32 blocks. */
+        if (x == 0 && y == 0 && (w & (g.pageW - 1)) == 0 && (h & (g.pageH - 1)) == 0 && psm_valid(psm)) {
+            const uint32_t end = (h / g.pageH - 1) * pitch + w / g.pageW;
+            return {bp, bp + end * GS_PAGE_BLOCKS - 1};
+        }
+    }
     /* one sample per block cell covered (the block grid of the format) */
-    PsmGeom g = psm_geom(psm);
     uint32_t x0 = x & ~(g.blockW - 1), y0 = y & ~(g.blockH - 1);
     uint32_t lo = 0xFFFFFFFFu, hi = 0;
     for (uint32_t by = y0; by < y + h; by += g.blockH)
