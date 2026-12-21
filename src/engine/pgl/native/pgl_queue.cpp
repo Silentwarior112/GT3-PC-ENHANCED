@@ -375,7 +375,6 @@ void take_stats(double *busyMs, double *syncMs, uint32_t *syncs)
  * must fit the ring's quarter), each a reservation as any record's */
 void splice(const void *recs, size_t bytes, uint32_t count)
 {
-    (void)count;
     if (bytes == 0)
         return;
     release_held();
@@ -390,13 +389,20 @@ void splice(const void *recs, size_t bytes, uint32_t count)
         }
         return;
     }
+    constexpr size_t kChunk = 1u << 20;
     size_t at = 0;
     while (at < bytes) {
         size_t end = at;
         uint32_t n = 0;
+        /* A capture that fits in one reservation already has its record
+         * count.  Only walk the headers to find a split. */
+        if (bytes <= kChunk) {
+            end = bytes;
+            n = count;
+        }
         while (end < bytes) {
             const Rec *r = reinterpret_cast<const Rec *>(p + end);
-            if (end > at && end - at + r->size > (1u << 20))
+            if (end > at && end - at + r->size > kChunk)
                 break;
             end += r->size;
             n++;

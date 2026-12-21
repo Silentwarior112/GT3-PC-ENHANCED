@@ -29,6 +29,10 @@ namespace gstex {
  * pixels wide; their bw is even). */
 uint32_t block_number(uint32_t psm, uint32_t bp, uint32_t bw, uint32_t x, uint32_t y);
 
+/* A row of the page's block table for walking a rectangle.  by is in
+ * blocks, the row repeats every page.  nullptr for an unknown format. */
+const uint8_t *block_row(uint32_t psm, uint32_t by);
+
 /* Bit address of pixel (x, y): block_number * 2048 + the position inside
  * the block (the column tables), + 24 for T8H / T4HL, + 28 for T4HH. */
 uint32_t pixel_bit_address(uint32_t psm, uint32_t bp, uint32_t bw, uint32_t x, uint32_t y);
